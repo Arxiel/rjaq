@@ -110,6 +110,9 @@ fn store(root: &mut Value, keys: &[Value], value: &Value, padding: usize) -> Res
 // consume input as a side effect while constructing an unrelated event list.
 fn live_events(source: &Expr, env: &Env) -> bool {
     let producer = match source {
+        Expr::Pipe(left, right) if matches!(&**right, Expr::Id) => {
+            return live_events(left, env);
+        }
         Expr::Pipe(_, right) => &**right,
         _ => source,
     };

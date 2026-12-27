@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- JSON sequence recovery now resets unfinished `fromstream` values when a live
+  `inputs` event source is followed by an identity pipe.
 - YAML collections now quote strings containing a question mark or starting
   with a colon. Flow collections also quote internal colons, including those
   in URLs, so readers preserve the original keys and values. Root strings

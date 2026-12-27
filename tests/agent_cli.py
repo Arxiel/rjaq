@@ -1782,7 +1782,9 @@ class AgentCLI(unittest.TestCase):
 
     def test_sequence_reconstruction_after_recovery(self):
         row = "fromstream(1 | truncate_stream(inputs)) | .id"
+        wrapped_row = "fromstream(1 | truncate_stream(inputs | .)) | .id"
         root = "fromstream(inputs)"
+        wrapped_root = "fromstream(inputs | .)"
         bad = b'\x1e[{"id":77,}]\n'
         good = b'\x1e[{"ok":1}]\n'
         stale = b'\x1e{"stale":1,}\n'
@@ -1795,12 +1797,17 @@ class AgentCLI(unittest.TestCase):
 
         for query, data, status, output, errors in [
             (row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (wrapped_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (row, bad, 4, b"", warning(1, 12)),
+            (wrapped_row, bad, 4, b"", warning(1, 12)),
             (row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
+             1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
+            (wrapped_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
             (row, bad + b"\x1e[]\n" + good, 1, b"\x1enull\n", warning(1, 12)),
             (root, stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
             (root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            (wrapped_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (root, b'\x1e{"a":1', 4, b"",
              b"jq: ignoring parse error: Unfinished JSON term at EOF at line 1, column 7\n"),
             ('fromstream([["a"],1], (inputs | empty), [["b"],2], [["b"]])',
@@ -1810,13 +1817,15 @@ class AgentCLI(unittest.TestCase):
                 p = run(self.program, ["--seq", "--stream", "-nce", query], data)
                 self.assertEqual((p.returncode, p.stdout, p.stderr), (status, output, errors))
 
-        p = run(self.program, ["--json-errors", "--seq", "--stream", "-nce", row], bad + good)
-        self.assertEqual((p.returncode, p.stdout), (1, b"\x1enull\n"))
-        self.assertEqual(json.loads(p.stderr), {
-            "kind": "diagnostic", "recoverable": True, "status": 0, "code": "invalid_input",
-            "line": 1, "column": 12, "path": [0, None], "file": "<stdin>",
-            "category": "input", "message": message(1, 12),
-        })
+        for query in (row, wrapped_row):
+            p = run(self.program, ["--json-errors", "--seq", "--stream", "-nce", query],
+                    bad + good)
+            self.assertEqual((p.returncode, p.stdout), (1, b"\x1enull\n"))
+            self.assertEqual(json.loads(p.stderr), {
+                "kind": "diagnostic", "recoverable": True, "status": 0,
+                "code": "invalid_input", "line": 1, "column": 12, "path": [0, None],
+                "file": "<stdin>", "category": "input", "message": message(1, 12),
+            })
 
         prefix = b'\x1e[[0,"id"],77]\n'
         tail = b'\x1e[[0,"ok"],1]\n\x1e[[0,"ok"]]\n\x1e[[0]]\n'
@@ -1833,6 +1842,10 @@ class AgentCLI(unittest.TestCase):
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
              b'\x1e[{"n":1},', b'\x1e{"n":1}\n'),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
+             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+            (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs|.)))",
+             b'\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+            (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs|.)))",
              b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n'),
         ]:
             with self.subTest(query=query), subprocess.Popen(

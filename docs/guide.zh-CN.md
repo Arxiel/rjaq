@@ -748,7 +748,9 @@ printf '\036[{"id":3},{"id":77,}]\n\036[{"ok":1}]\n' |
 解析出错时，`--seq` 跳过下一个 RS 之前的全部内容。`--stream` 会保留已经输出的事件。
 恢复时，`fromstream(inputs)` 会丢弃尚未重建完成的值。配合
 `1 | truncate_stream(inputs)` 使用时，只丢弃未完成的那一行。
-使用 `--stream-errors` 可把错误作为 `[message,path]` 发到标准输出。否则，
+在任一实时事件源后接恒等管道（如 `inputs | .`）时，恢复边界保持不变。
+其他过滤器不会被假定为保持事件不变。使用 `--stream-errors` 可把错误作为
+`[message,path]` 发到标准输出。否则，
 把 `--json-errors` 放在最前面，就能在标准错误上收到带 `"recoverable":true`
 和 `"status":0` 的 JSON 诊断。`-e` 仍按最后一个结果决定退出码。
 不加 `--seq` 时，`--stream-errors` 仍按 JSONL 的换行符恢复。
