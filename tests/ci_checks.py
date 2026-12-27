@@ -82,28 +82,28 @@ def check_inventory(work, check):
         zh = en.with_suffix(".zh-CN.md")
         guide = work / "docs/guide.zh-CN.md"
         migrating = name in inventory["pending"]
+        base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
         if migrating:
             del inventory["pending"][name]
             inventory["required"].append(name)
             register.write_text(json.dumps(inventory))
-            base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
             en.write_text(f"# Instructions\nEnglish | [简体中文]({base}{zh.name})\n\nRun the checks.\n")
             zh.write_text(f"# 说明\n[English]({base}{en.name}) | 简体中文\n\n运行检查。\n")
-            if name == ".github/PULL_REQUEST_TEMPLATE.md":
-                for page, other_page in ((en, zh), (zh, en)):
-                    original = page.read_text()
-                    page.write_text(original.replace(base, ""))
-                    check(1, f"must switch to {base}{other_page.name}")
-                    page.write_text(original)
-                other = "docs/new-handbook.md"
-                (work / other).write_text("# Handbook\n\nBuild and test locally.\n")
-                check(1, "Unclassified pair: docs/new-handbook.md")
-                inventory["pending"][other] = 382
-                register.write_text(json.dumps(inventory))
-                check(1, "Unknown pending translation: docs/new-handbook.md (#382)")
-                del inventory["pending"][other]
-                register.write_text(json.dumps(inventory))
-                (work / other).unlink()
+        if name == ".github/PULL_REQUEST_TEMPLATE.md":
+            for page, other_page in ((en, zh), (zh, en)):
+                original = page.read_text()
+                page.write_text(original.replace(base, ""))
+                check(1, f"must switch to {base}{other_page.name}")
+                page.write_text(original)
+            other = "docs/new-handbook.md"
+            (work / other).write_text("# Handbook\n\nBuild and test locally.\n")
+            check(1, "Unclassified pair: docs/new-handbook.md")
+            inventory["pending"][other] = 382
+            register.write_text(json.dumps(inventory))
+            check(1, "Unknown pending translation: docs/new-handbook.md (#382)")
+            del inventory["pending"][other]
+            register.write_text(json.dumps(inventory))
+            (work / other).unlink()
         if name == "tests/upstream/README.md":
             target = str(zh.relative_to(work))
             original = guide.read_text()
@@ -490,6 +490,58 @@ def check_planner_failure(work):
     replay_failure(report["program"], output, report)
 
 
+def check_community(work, check):
+    for stem in ("CODE_OF_CONDUCT", "SECURITY", ".github/PULL_REQUEST_TEMPLATE"):
+        for suffix in (".md", ".zh-CN.md"):
+            name = stem + suffix
+            (work / name).unlink()
+            check(1, name)
+            shutil.copy(ROOT / name, work / name)
+
+    policy = "[安全政策](https://github.com/Constantine3/rjaq/blob/main/SECURITY.zh-CN.md)"
+    for name, old, new in (
+        (".github/ISSUE_TEMPLATE/feature.yml", policy, f"<!-- {policy} -->"),
+        ("SECURITY.md", '<a name="安全问题报告"></a>', ""),
+        ("CODE_OF_CONDUCT.md", '<a name="rjaq-社区行为准则"></a>', ""),
+        (".github/PULL_REQUEST_TEMPLATE.md", "CONTRIBUTING.zh-CN.md", "missing.md"),
+        (".github/ISSUE_TEMPLATE/feature.yml", "[安全政策]", "`[安全政策]`"),
+        ("CODE_OF_CONDUCT.zh-CN.md", "[English](CODE_OF_CONDUCT.md)", "<!-- [English](CODE_OF_CONDUCT.md) -->"),
+        (".github/PULL_REQUEST_TEMPLATE.md", "/blob/main/.github/", "/pull/"),
+        (".github/PULL_REQUEST_TEMPLATE.zh-CN.md", "SECURITY.zh-CN.md", "SECURITY.md"),
+        ("SECURITY.md", "/security/advisories/new", "/issues/new"),
+        ("SECURITY.zh-CN.md", "/security/advisories/new", "/issues/new"),
+        (".github/ISSUE_TEMPLATE/config.yml", "/security/advisories/new", "/issues/new"),
+        (".github/ISSUE_TEMPLATE/bug.yml", "SECURITY.zh-CN.md", "SECURITY.md"),
+    ):
+        page = work / name
+        original = page.read_text()
+        page.write_text(original.replace(old, new))
+        check(1, name)
+        page.write_text(original)
+    form = work / ".github/ISSUE_TEMPLATE/bug.yml"
+    original = form.read_text()
+    en = "https://github.com/Constantine3/rjaq/blob/main/SECURITY.md"
+    zh = en.replace(".md", ".zh-CN.md")
+    swapped = original.replace(en, "PLACEHOLDER").replace(zh, en).replace("PLACEHOLDER", zh)
+    english = f"[SECURITY.md]({en})"
+    reordered = original.replace(english, "PLACEHOLDER").replace(policy, english).replace("PLACEHOLDER", policy)
+    for broken in (swapped, reordered, original.replace(english, f"[]({en})"),
+                   original.replace(policy, f"<!-- {policy} -->"),
+                   original.replace(policy, f"`{policy}`")):
+        form.write_text(broken)
+        check(1, "bug.yml must link each language to its own")
+    form.write_text(original)
+
+    # Replacing both private links by images preserves pairing but removes the route.
+    for name, label in (("SECURITY.md", "Report a vulnerability on GitHub"),
+                        ("SECURITY.zh-CN.md", "GitHub 私密报告")):
+        page = work / name
+        page.write_text(page.read_text().replace(f"[{label}]", f"![{label}]"))
+    check(1, "SECURITY.md must link to https://github.com/Constantine3/rjaq/security/advisories/new")
+    for name in ("SECURITY.md", "SECURITY.zh-CN.md"):
+        shutil.copy(ROOT / name, work / name)
+
+
 def check_limit_replays(work):
     program = work / "group count"
     program.write_text("#!/bin/sh\nprintf '2\\n'\n")
@@ -705,6 +757,7 @@ def main():
         check(1, "Mismatch in CHANGELOG release headings")
         changelog.write_text(original)
         check_inventory(work, check)
+        check_community(work, check)
         check_pages(work, check)
         check_compatibility(work, check)
         check_benchmarks(work, check)

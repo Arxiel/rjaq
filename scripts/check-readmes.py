@@ -79,6 +79,46 @@ def check_release():
     return measured, measurements
 
 
+def check_community():
+    """Check GitHub's default files as well as the links used in the PR editor."""
+    from doc_pairs import anchors, sections
+
+    blob = REPOSITORY_BLOB + "main/"
+    private = "https://github.com/Constantine3/rjaq/security/advisories/new"
+    for page, fragment in (("CODE_OF_CONDUCT.md", "rjaq-社区行为准则"), ("SECURITY.md", "安全问题报告")):
+        if fragment not in anchors(sections(page)):
+            raise ValueError(f"{page} must retain #{fragment}")
+    for stem in ("CODE_OF_CONDUCT", "SECURITY", ".github/PULL_REQUEST_TEMPLATE"):
+        template = stem.startswith(".github/")
+        for suffix, label, other in ((".md", "简体中文", ".zh-CN.md"), (".zh-CN.md", "English", ".md")):
+            path = Path(stem + suffix)
+            source = path.read_text(encoding="utf-8")
+            text = visible_text(source)
+            if template:
+                # Authors also see raw URLs in HTML comments in the PR editor.
+                for comment in re.findall(r"<!--(.*?)-->", source, re.S):
+                    for url in re.findall(r"https://[^\s<>]+", comment):
+                        target, _, fragment = url.removeprefix(blob).partition("#")
+                        if (not url.startswith(blob) or not Path(target).resolve().is_relative_to(Path.cwd())
+                                or not Path(target).is_file() or fragment and fragment not in anchors(sections(target))):
+                            raise ValueError(f"{path} has a broken editor link {url}")
+            links = {(name, url) for kind, name, url in link_targets(text) if not kind}
+            switch = f"{blob if template else ''}{stem}{other}"
+            if (label, switch) not in links:
+                raise ValueError(f"{path} must include [{label}]({switch})")
+            target = private if stem == "SECURITY" else blob + "SECURITY" + suffix
+            if (template or stem == "SECURITY") and not any(url == target for _, url in links):
+                raise ValueError(f"{path} must link to {target}")
+
+    forms = Path(".github/ISSUE_TEMPLATE")
+    config = forms / "config.yml"
+    if not re.search(rf"^\s*url: {re.escape(private)}$", config.read_text(encoding="utf-8"), re.M):
+        raise ValueError(f"{config} must link to {private}")
+    for name in ("bug", "compatibility", "feature", "performance"):
+        path = forms / f"{name}.yml"
+        check_form_links(path, blob + "SECURITY")
+
+
 def sample_figures(row):
     """Match the report's two-decimal presentation of raw time, RSS and input size."""
     times, peaks = zip(*row["samples"])
@@ -143,6 +183,7 @@ def main():
         print(error, file=sys.stderr)
         success = False
     try:
+        check_community()
         measured, measurements = check_release()
         check_charts(measured, measurements)
     except (OSError, ValueError) as error:

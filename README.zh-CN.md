@@ -109,6 +109,6 @@ rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
 默认构建会检查内存安全、边界、算术运算和函数合约的证明。
 [使用指南](docs/guide.zh-CN.md)介绍了验证范围，[jq 和 jaq 兼容性指南](docs/compatibility.zh-CN.md)列出了可能影响查询结果的差异。
 
-[路线图](docs/roadmap.zh-CN.md) · [变更记录](CHANGELOG.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/Constantine3/rjaq/issues/new/choose) · [安全报告](SECURITY.md)
+[路线图](docs/roadmap.zh-CN.md) · [变更记录](CHANGELOG.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/Constantine3/rjaq/issues/new/choose) · [私下报告安全问题](SECURITY.zh-CN.md)
 
 [MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
