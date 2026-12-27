@@ -395,6 +395,29 @@ fn xml_special_nodes_reject_unrecognised_fields() {
 
 #[test]
 #[unconfined]
+fn xml_special_nodes_preserve_their_delimiters() {
+    for node in [
+        r#"{"comment":"a-b 雪 &amp;"}"#,
+        r#"{"cdata":"a]] text ]> 雪"}"#,
+        r#"{"pi":{"target":"ping","content":"a? > b 雪 &amp;"}}"#,
+    ] {
+        check("toxml | fromxml", node, &[node]);
+    }
+    for (node, error) in [
+        (r#"{"comment":"bad--dash"}"#, r#""invalid XML comment content""#),
+        (r#"{"comment":"bad-"}"#, r#""invalid XML comment content""#),
+        (r#"{"cdata":"bad]]>text"}"#, r#""invalid XML CDATA content""#),
+        (
+            r#"{"pi":{"target":"ping","content":"bad?>text"}}"#,
+            r#""invalid XML processing instruction content""#,
+        ),
+    ] {
+        check("try toxml catch .", node, &[error]);
+    }
+}
+
+#[test]
+#[unconfined]
 fn overflow_promotes_and_demotes() {
     check(
         ".+1 | ., .-1",
@@ -750,6 +773,37 @@ fn cbor_requires_single_byte_boolean_and_null() {
     for raw in ["[248,20]", "[248,21]", "[248,22]"] {
         check("try (tobytes | fromcbor) catch 42", raw, &["42"]);
     }
+}
+
+#[test]
+#[unconfined]
+fn cbor_preserves_raw_strings_inside_map_keys() {
+    check(
+        r#"{("%FF"|@urid):1,("%FE"|@urid):2} as $m |
+            [($m|tocbor == ([162,65,255,1,65,254,2]|tobytes)),
+             ($m|tocbor|fromcbor|
+                [length,(keys_unsorted|map(tobytes)),
+                 .[([255]|tobytes)],.[([254]|tobytes)]])]"#,
+        "null",
+        &[r#"[true,[2,[b"\xff",b"\xfe"],1,2]]"#],
+    );
+    check(
+        r#"{([("%FF"|@urid)]):1,([("%FE"|@urid)]):2} as $m |
+            [($m|tocbor == ([162,129,65,255,1,129,65,254,2]|tobytes)),
+             ($m|tocbor|fromcbor|length),
+             ($m|tocbor|fromcbor|.[[([255]|tobytes)]])]
+        "#,
+        "null",
+        &["[true,2,1]"],
+    );
+    check(
+        r#"[{outer:{("%FF"|@urid):1,("�"):2}}|tocbor|fromcbor|.outer|length,
+            (("%FF"|@urid)|tocbor == ([99,239,191,189]|tobytes)),
+            (("é")|tocbor == ([98,195,169]|tobytes)),
+            (([255]|tobytes)|tocbor == ([65,255]|tobytes))]"#,
+        "null",
+        &["[2,true,true,true]"],
+    );
 }
 
 #[test]

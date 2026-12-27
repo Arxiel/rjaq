@@ -27,6 +27,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Run `--capabilities` alone on a development build to list long options as JSON.
   Combining it with another option or a filter returns 2. See the
   [script example and fallback for older builds](docs/scripting.md).
+- CBOR output encodes malformed raw strings inside map keys as byte strings,
+  preserving distinct keys instead of replacing each invalid sequence with
+  the same text. Valid text and raw strings outside keys are unchanged.
 - XML output writes a literal `<` in attribute values as `&lt;` and keeps
   existing entity references intact. Reading the attribute preserves `&lt;`.
 - `toxml` and `--to xml` reject invalid element and attribute names,
@@ -64,9 +67,16 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML round trips preserve quoted `SYSTEM` and `PUBLIC` identifiers.
   The `doctype.external` string now includes the quotes. Supply them in
   [constructed values](docs/guide.md) too. Unquoted identifiers fail on output.
+- XML output rejects comment, CDATA and processing-instruction contents that
+  contain their closing delimiters, preventing edits from changing the node tree.
 - XML reads keep the full `DOCTYPE` internal subset when a comment, processing
   instruction or quoted declaration contains `]` or `]>`. Earlier builds
   could return a truncated first node and fail to read the following root.
+- [Division of very large integers](docs/guide.md) keeps finite fractions
+  even if an operand would overflow binary64. The extra precision costs
+  time for inputs with 309 or more digits. In the [local check](docs/ai-benchmarks.md#wide-integer-division),
+  6,000 wide records took about 42 ms longer. Median peak RSS rose by
+  40 KiB for both small and wide inputs.
 - [Release verification](docs/guide.md) now checks the option counts and
   digests in `upgrade.json` when sealing and repacking later candidates.
   The 0.17.0 archive keeps its original 22 cases.
@@ -94,8 +104,21 @@ where you can download the binaries and checksums. Dates are in UTC.
   change the next result or its exit status.
 - YAML reads a mapping or sequence following a standalone root anchor as
   a collection. An identity edit now preserves its structure.
+- Multiline plain YAML roots keep continuation text such as `|` or `[x`.
+  Both `!!str` and `!<tag:yaml.org,2002:str>` preserve string values.
+  A second tag is rejected. A root anchor beside the string tag is
+  treated as a property in either order.
+  An invalid first character, a mapping separator on a continuation,
+  extra content after a comment or non-comment text after a document
+  end marker now fails before an edit can replace or create a file.
 - The documentation now uses the rjaq logo. All [benchmark charts](docs/ai-benchmarks.md#stable-releases)
   highlight rjaq in terracotta and label each tool's measurements in light and dark modes.
+- A YAML scalar or flow collection can start farther left than its
+  standalone root anchor, including after a comment or blank line.
+  Explicit string tags preserve the type in either order with a root
+  anchor. Duplicate tags, invalid tagged scalars, misplaced directives, invalid
+  flow members and trailing text after the document end marker stop an
+  edit before it can replace or create a file.
 
 ## [v0.17.0](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0) · 2026-12-25
 
