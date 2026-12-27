@@ -2107,6 +2107,36 @@ class Flags(unittest.TestCase):
                    b'{"file":"<stdin>","format":"json","plan":"records","streaming":true,'
                    b'"group_limits":false,"max_groups":null,"max_group_bytes":null,"spill_allowed":false}\n')
 
+    def test_yaml_tab_indent(self):
+        data = b'{"outer":{"x":1}}\n[{"items":[2,"a,\\tb"]}]\n'
+        flow = (b'---\n{outer: {x: 1}}\n...\n'
+                b'---\n[{items: [2, "a,\\tb"]}]\n...\n')
+        block = (b'---\nouter:\n  x: 1\n...\n'
+                 b'---\n-\n  items:\n    - 2\n    - "a,\\tb"\n...\n')
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["--to", "yaml", "-c", "--tab", "."], data, flow)
+        self.check(["--from", "yaml", "-c", "."], flow, data)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for opts in (["--tab"], ["--tab", "--indent", "0"], ["--indent", "0", "--tab"]):
+                self.check(["--to", "yaml", *opts, "."], data, flow)
+                for name in ("records.yaml", "records.yml"):
+                    path = Path(tmp) / name
+                    with self.subTest(opts=opts, output=name):
+                        path.write_bytes(block)
+                        self.check([*opts, "-o", str(path), "."], data)
+                        self.assertEqual(path.read_bytes(), flow)
+                    with self.subTest(opts=opts, in_place=name):
+                        path.write_bytes(block)
+                        self.check(["--to", "yaml", *opts, "-i", ".", str(path)])
+                        self.assertEqual(path.read_bytes(), flow)
+
+            # A literal tab inside a plain scalar belongs to the value.
+            plain = b'{"items":[{"text":"a\\tb"}]}\n'
+            path = Path(tmp) / "scalar.yaml"
+            self.check(["--tab", "-o", str(path), "."], plain)
+            self.check(["-c", ".", str(path)], expected=plain)
+
     def test_yaml_standalone_root_anchor(self):
         read = ["--from", "yaml", "-c", "."]
         for prefix in (b"&root\n", b"--- &root\n", b"---\n&root # collection\n"):
