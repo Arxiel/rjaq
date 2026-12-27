@@ -83,6 +83,10 @@
   可以跳过 `usage` 同级的大字段。该字段为 64 MiB 时，首轮峰值 RSS 中位数从
   68,156 降至 2,652 KiB。无默认值的摘要查询两轮耗时分别增加 4.21% 和 4.58%。
   `usage` 内部的字段仍可能增加内存峰值。
+  同时读取 `.messages` 和带默认值的下标字段时，两种字段顺序都保留摘要计划。
+  顶层无关字段为 64 MiB 时，[修复字段投影](docs/ai-benchmarks.md#keeping-the-array-and-an-indexed-default)后，
+  首轮两种顺序的峰值 RSS 中位数分别从初版补丁的 68,076、68,072 KiB 降至
+  2,600、2,604 KiB。
 - 使用 `-n` 时，`reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
   现在可以一次扫描完成[嵌套计数器求和](docs/ai-benchmarks.md#summing-nested-counters)。
   处理 65,536 行 JSONL 时，峰值内存中位数从 111.973 MiB 降至 4.836 MiB。

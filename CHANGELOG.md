@@ -103,6 +103,10 @@ where you can download the binaries and checksums. Dates are in UTC.
   from 68,156 to 2,652 KiB in the first run. The plain summary took
   4.21% and 4.58% longer in two runs. Fields inside `usage` can still
   contribute to the peak.
+  With both `.messages` and an indexed default, both field orders now
+  keep the summary plan. For a 64 MiB unrelated top-level field,
+  first-run median peak RSS fell from 68,076 and 68,072 KiB on the first patch
+  to 2,600 and 2,604 KiB after the [projection fix](docs/ai-benchmarks.md#keeping-the-array-and-an-indexed-default).
 - With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
   now sums a [nested counter](docs/ai-benchmarks.md#summing-nested-counters)
   in one pass. On 65,536 JSONL rows, median peak RSS fell from 111.973 to

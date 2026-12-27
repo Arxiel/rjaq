@@ -159,6 +159,18 @@ def summary_cases():
             yield query, data, mode
     row = b'{"messages":[{"usage":{"total_tokens":false},"content":"keep"}]}'
     yield "{all:.messages,n:(.messages[1] // 7)}", row, False
+    # When two readers share the array, retain it and respect column
+    # order if the indexed field and an independent lookup both fail.
+    indexed = "n:(.messages[0].usage.total_tokens // 7)"
+    for columns in [("all:.messages", indexed), (indexed, "all:.messages")]:
+        for parts in [(*columns, "bad:.other.x"), ("bad:.other.x", *columns)]:
+            query = "{" + ",".join(parts) + "}"
+            for data in [
+                row, b'{"messages":[]}', b'{"messages":true,"messages":[]}',
+                b'{"messages":[0],"other":false}', b'{"messages":[0],"unused":[1,]}',
+            ]:
+                for mode in [False, "--json-errors"]:
+                    yield query, data, mode
     yield "{n:(.messages[0].usage.total_tokens // 7),n:(.messages[1] // 8)}", row, False
     yield '{n:(.messages[0].usage.total_tokens // "none")}', row, False
 

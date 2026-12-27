@@ -1161,12 +1161,71 @@ For [#476](https://github.com/Constantine3/rjaq/issues/476), an indexed field in
 summary object can use the same array fold with or without a scalar
 default. Apply the fallback when finishing the slot, after any lookup
 error. With `// 7` an absent index, an empty array, null and false
-produce 7. Zero stays zero. If another field needs the entire array,
-use ordinary evaluation.
+produce 7. Zero stays zero.
 
 Here `content` is a sibling of `usage`. The fold can still retain a
 large value *inside* `usage`. Tests include wrong types, last-key-wins
 replacement, malformed skipped content and multiple output slots.
+
+### Keeping the array and an indexed default
+
+[Review of the first patch](https://github.com/Constantine3/rjaq/pull/487#pullrequestreview-6521788615)
+found a regression. Requesting both `.messages` and an indexed default
+changed the plan to `records`. An unrelated top-level string then
+contributed to peak RSS. If a plan that tried an indexed default fails,
+the planner now retries with the earlier handling of defaults. Both
+field orders retain `.messages` and skip `.unused` under `summary`.
+A single indexed field still uses the array fold.
+
+```sh
+python3 -c 'import json; print(json.dumps({"messages":[{"usage":{"total_tokens":314}}],"unused":"x"*(64<<20)},separators=(",",":")))' > wide.jsonl
+for q in '{all:.messages,tokens:(.messages[0].usage.total_tokens // 7)}' '{tokens:(.messages[0].usage.total_tokens // 7),all:.messages}'
+do
+  for program in before candidate
+  do
+    "$program" --explain -c "$q"
+    /usr/bin/time -f '%M KiB' "$program" -c "$q" < wide.jsonl
+  done
+done
+```
+
+The [follow-up samples, build identities and survey](benchmarks/indexed-summary-mixed-383f1b1-a5e75ed.json)
+compare [`383f1b1`](https://github.com/ForeverEnjoy/rjaq/commit/383f1b11f74d0b8b543d5dd3c3b266498059491a)
+with the corrected `src` tree `a5e75ed` on 2026-12-27. Use the same paired
+procedure below with seeds 617 and 701. For `all-first` and `all-last`,
+use the two queries above, replace 64 with 8 for the smaller case
+and repeat the row with empty `unused` 2,048 times for `short`.
+`plain` and `default` reuse the single-field fixtures below.
+
+| Input and query | Peak KiB | Wall ms | Change | Peak KiB, repeat | Wall ms, repeat | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| `short.all-first` | 2,672 → 2,600 | 29.513 → 27.592 | -6.51% | 2,736 → 2,600 | 23.702 → 22.387 | -5.55% |
+| `8MiB.all-first` | 11,100 → 2,600 | 9.537 → 5.938 | -37.74% | 11,100 → 2,600 | 8.926 → 5.772 | -35.34% |
+| `64MiB.all-first` | 68,076 → 2,600 | 61.402 → 34.602 | -43.65% | 67,952 → 2,600 | 60.303 → 33.518 | -44.42% |
+| `short.all-last` | 2,680 → 2,604 | 31.876 → 30.410 | -4.60% | 2,740 → 2,604 | 22.776 → 21.598 | -5.17% |
+| `8MiB.all-last` | 11,104 → 2,608 | 11.601 → 7.801 | -32.75% | 11,168 → 2,604 | 8.421 → 5.498 | -34.72% |
+| `64MiB.all-last` | 68,072 → 2,604 | 72.782 → 35.806 | -50.80% | 68,016 → 2,604 | 61.370 → 33.184 | -45.93% |
+| `8MiB.plain` | 2,656 → 2,596 | 8.883 → 9.228 | +3.89% | 2,596 → 2,600 | 5.351 → 5.512 | +3.01% |
+| `64MiB.plain` | 2,660 → 2,596 | 46.773 → 52.154 | +11.50% | 2,656 → 2,660 | 32.153 → 33.644 | +4.64% |
+| `short.plain` | 2,596 → 2,600 | 115.041 → 121.757 | +5.84% | 2,600 → 2,596 | 108.205 → 107.244 | -0.89% |
+| `8MiB.default` | 2,596 → 2,596 | 6.751 → 6.881 | +1.92% | 2,600 → 2,600 | 4.684 → 4.949 | +5.66% |
+| `64MiB.default` | 2,656 → 2,596 | 40.367 → 39.391 | -2.42% | 2,596 → 2,656 | 31.059 → 32.572 | +4.87% |
+| `short.default` | 2,660 → 2,600 | 144.049 → 139.797 | -2.95% | 2,656 → 2,600 | 114.673 → 112.650 | -1.76% |
+
+With the existing Linux limits and a 1 GiB string, the two mixed
+queries peaked at 2,664 and 2,604 KiB. The single `// 0` query
+peaked at 2,600 KiB with `content` next to `usage`.
+Repeat the controls below for `summary` and `indexed-defaults` using
+both seeds. Among 25 controls the largest wall increase was
+`indexed-defaults.messages64.piped` (+45.59% and +4.01% in run order). The largest peak increase was
+`summary.columns1024.distinct` (+4 and +124 KiB).
+
+The same 19 tools ran on both field orders with ten small
+inputs and both wide files. The published rjaq control, jq, jaq and
+qj matched both orders. The raw results keep native alternatives,
+partial lookups and exclusions separate. No peer timings are inferred.
+
+### Original single-field comparison
 
 - `path` runs `-c '.messages[0].usage.total_tokens // 0'`.
 - `plain` runs `-c '{tokens:.messages[0].usage.total_tokens}'`.

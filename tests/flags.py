@@ -183,6 +183,18 @@ class Flags(unittest.TestCase):
         ]:
             self.check(["-c", query], row, b'{"tokens":%d}\n' % want)
 
+    def test_indexed_default_keeps_projection_with_whole_array(self):
+        messages = b'[{"usage":{"total_tokens":314}}]'
+        data = b'{"messages":' + messages + b',"unused":"' + b'x' * (1 << 20) + b'"}'
+        tokens = 'tokens:(.messages[0].usage.total_tokens // 7)'
+        for query, want in [
+            ('{all:.messages,' + tokens + '}', b'{"all":' + messages + b',"tokens":314}\n'),
+            ('{' + tokens + ',all:.messages}', b'{"tokens":314,"all":' + messages + b'}\n'),
+        ]:
+            plan = subprocess.check_output([self.program, "--explain", "-c", query], timeout=10)
+            self.assertEqual(json.loads(plan)["plan"], "summary", query)
+            self.check(["-c", query], data, want)
+
     def test_input_sum_replay_and_cancellation(self):
         for query, records, expected in [
             ('def inputs: {"n":7}, {}; reduce inputs as $r (0; . + ($r.n // 0))',

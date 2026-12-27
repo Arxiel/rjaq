@@ -170,6 +170,26 @@ impl Node {
 
     pub(crate) fn compile(expr: &Expr, vars: &Bindings, slurp: bool) -> Option<Self> {
         let Expr::Object(pairs) = expr else { return None; };
+        let mut used_default = false;
+        let first = Self::columns(pairs, vars, true, &mut used_default);
+        // A reader of the whole array can conflict with an indexed default
+        // in either column order. Retry the previous projection before
+        // giving up on the other fields in the record.
+        let root = if first.is_none() && used_default {
+            Self::columns(pairs, vars, false, &mut used_default)?
+        } else {
+            first?
+        };
+        if matches!(root, Self::Whole) || (slurp && !matches!(root, Self::Folds(_))) {
+            return None;
+        }
+        Some(root)
+    }
+
+    fn columns(
+        pairs: &[(Expr, Option<Expr>)], vars: &Bindings,
+        fold_defaults: bool, used_default: &mut bool,
+    ) -> Option<Self> {
         let mut root = Self::Branch(Vec::new());
         for (i, (key, value)) in pairs.iter().enumerate() {
             let Expr::Literal(Value::Str(name)) = key else { return None; };
@@ -179,9 +199,13 @@ impl Node {
                 } else {
                     let f = field(e, None)?;
                     if f.identity() { return None; }
-                    if !matches!(f.default, Some(Value::Array(_) | Value::Object(_) | Value::Map(_)))
-                        && let Some((prefix, spec)) = nth(&f.path)
-                    {
+                    let can_fold = match &f.default {
+                        None => true,
+                        Some(Value::Array(_) | Value::Object(_) | Value::Map(_)) => false,
+                        Some(_) => fold_defaults,
+                    };
+                    if can_fold && let Some((prefix, spec)) = nth(&f.path) {
+                        if f.default.is_some() { *used_default = true; }
                         root.add(prefix, i, Some(Plan::new(spec)))?;
                     } else if f.literal.is_none() {
                         root.add(&f.path, i, None)?;
@@ -190,9 +214,6 @@ impl Node {
             } else {
                 root.add(&[Value::Str(name.clone())], i, None)?;
             }
-        }
-        if matches!(root, Self::Whole) || (slurp && !matches!(root, Self::Folds(_))) {
-            return None;
         }
         Some(root)
     }
@@ -246,8 +267,14 @@ fn indexed_scalar_defaults_use_a_fold_without_a_whole_array_reader() {
             else { panic!("expected summary"); };
         assert!(matches!(fields.as_slice(), [(_, Node::Folds(_))]));
     }
-    let both = crate::parser::parse("{all:.messages,n:(.messages[1].usage.n // 7)}").unwrap();
-    assert!(Node::compile(&both, &Vec::new(), false).is_none());
+    for code in [
+        "{all:.messages,n:(.messages[1].usage.n // 7)}",
+        "{n:(.messages[1].usage.n // 7),all:.messages}",
+    ] {
+        let expr = crate::parser::parse(code).unwrap();
+        assert!(matches!(Node::compile(&expr, &Vec::new(), false),
+            Some(Node::Branch(fields)) if matches!(fields.as_slice(), [(_, Node::Whole)])));
+    }
     let array = crate::parser::parse("{n:(.messages[1].usage.n // [])}").unwrap();
     assert!(matches!(Node::compile(&array, &Vec::new(), false),
         Some(Node::Branch(fields)) if matches!(fields.as_slice(), [(_, Node::Whole)])));
