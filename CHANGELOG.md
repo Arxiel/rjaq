@@ -93,6 +93,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   a trailing newline still work.
 - For syntax errors in imported module headers, `--json-errors` reports
   the failing module in `file` and its full-source UTF-8 offset in `byte`.
+- New `verification.zip` archives include both languages of the third-party
+  notices. Repacking an extracted archive now rejects missing or altered
+  license files and notices.
 - YAML output quotes keys and strings containing U+FEFF so a data character
   cannot be mistaken for a byte order mark or expose a document marker.
 - YAML output now escapes U+0080–U+0084, U+0086–U+009F, U+FFFE and U+FFFF

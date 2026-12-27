@@ -8,7 +8,7 @@ from statistics import median
 import sys
 
 from benchmark_charts import REPORT, charts, read_table
-from doc_pairs import REPOSITORY_BLOB, link_targets, paired_sections, visible_text
+from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, visible_text
 
 
 def check_release():
@@ -173,10 +173,21 @@ def check_form_links(form, base):
         raise ValueError(f"{form} must link each language to its own {base} page")
 
 
+def check_notices(sections):
+    quotes = []
+    for english, chinese in sections:
+        for page in (english, chinese):
+            text = COMMENT.sub("", page.prose)
+            quotes.append([line for line in text.splitlines() if line.startswith(">")])
+    if not any(quotes) or quotes[::2] != quotes[1::2]:
+        raise ValueError("Keep the Rattle attribution identical in both third-party notices")
+
+
 def main():
     success = True
     try:
-        paired_sections(report_pending=True)
+        pairs = paired_sections(report_pending=True)
+        check_notices(pairs["THIRD_PARTY_NOTICES"])
         check_form_links(Path(".github/ISSUE_TEMPLATE/compatibility.yml"),
                          REPOSITORY_BLOB + "main/docs/compatibility")
     except (OSError, ValueError) as error:

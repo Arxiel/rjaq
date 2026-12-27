@@ -75,6 +75,8 @@
   只有 LF 分隔记录。仍支持 CRLF 和末尾不带换行符的最后一条记录。
 - 导入模块的头部出现语法错误时，`--json-errors` 会在 `file` 中报告出错的模块，
   在 `byte` 中给出从该文件开头算起的 UTF-8 字节偏移。
+- 新生成的 `verification.zip` 同时包含英文和简体中文第三方声明。
+  重新打包解压后的验证包时，许可证或声明文件缺失或被改动都会导致检查失败。
 - 输出 YAML 时，含 U+FEFF 的键和字符串会加引号，避免把数据中的字符误读为字节顺序标记，
   或把它后面的文字误读为文档标记。
 - 输出 YAML 时，键和字符串中的 U+0080–U+0084、U+0086–U+009F、U+FFFE 和 U+FFFF
@@ -158,7 +160,7 @@
 ### 项目与分发
 
 - rjaq 现采用 [MIT 许可证](LICENSE)。`verification.zip` 包含许可证和
-  [第三方声明](THIRD_PARTY_NOTICES.md)。
+  [第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)。
 - 新增[贡献指南](CONTRIBUTING.zh-CN.md)、[问题反馈表单](https://github.com/Constantine3/rjaq/issues/new/choose)
   和[私下报告安全问题的说明](SECURITY.zh-CN.md)。
 - [拉取请求](.github/workflows/ci.yml)合入 `main` 前必须通过 `checks` 和 `core`。
