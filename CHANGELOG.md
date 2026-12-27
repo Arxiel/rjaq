@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML output now quotes and escapes tabs inside string keys and values, so
+  readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
   edit preserves both entries. A sign directly after `0x`, `0o` or `0b`
   now keeps a plain YAML scalar as text and causes a TOML input error.
