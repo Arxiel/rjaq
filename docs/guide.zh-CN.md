@@ -114,6 +114,12 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 XML、TOML 和 YAML。十进制字面量经过恒等过滤器后会保留原始写法。
 整数加、减、乘和取余运算可自动提升到任意精度。浮点运算使用 binary64。
 
+在开发版中，两个整数相除时，只要其中一个至少有 309 位十进制数字且除数非零，
+就把精确的商一次舍入到最接近的 binary64 值，恰在中点时取偶数。
+例如，5 和 4 同时乘以 `10^400` 后相除，仍得到 1.25。非正规数结果会保留，
+真正的下溢可能得到带符号的零，溢出可能得到无穷大。两个整数均较小、
+混有浮点数或除数为零时，仍先将两个操作数分别转换为 binary64。
+
 ```sh
 printf 'a=1 b=two\n' | rjaq --from logfmt -c 'keys'
 # ["a","b"]
@@ -335,6 +341,30 @@ printf 'a = 1\n' | rjaq -cs --from toml .
 printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
+
+### 比较以 LF 或 CRLF 结尾的原始文本行
+
+在 Linux 上，rjaq 和 jaq 3.2.0 的 `-R` 会去掉紧挨 LF 之前的一个 CR。
+jq 1.8.2 会保留这个 CR，因此脚本的退出码可能不同。
+
+```sh
+for tool in rjaq jq; do
+  status=0
+  printf 'ready\r\n' | "$tool" -Rce '. == "ready"' || status=$?
+  printf '%s exit %s\n' "$tool" "$status"
+done
+# true
+# rjaq exit 0
+# false
+# jq exit 1
+printf 'ready\r\n' | rjaq -Rce 'rtrimstr("\r") == "ready"'
+# true
+```
+
+如果每条记录都以 LF 或 CRLF 结尾，且行尾的 CR 不可能是数据，
+最后一个比较在三种工具上都输出 `true`，退出码为 0。
+文件末尾单独出现的 CR 在三种工具中都是数据，使用 `rtrimstr("\r")` 会把它也删掉。
+要保留所有换行符，可用 `-Rs` 一次读入完整输入。
 
 ### 输出文件与退出码
 
@@ -1131,7 +1161,7 @@ cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
 本地测试覆盖所有 Unicode 标量值、格式错误的编码、有符号索引的极限值、大整数、
 流式输出顺序、惰性求值的取消、格式转换、文件替换、正则表达式和时区。
 
-[上游测试驱动程序](../tests/upstream/README.md)运行原始 Rust 工作区作为对照，
+[上游测试驱动程序](../tests/upstream/README.zh-CN.md)运行原始 Rust 工作区作为对照，
 并通过适配后的集成测试、REPL 和手册示例检验 Rattle 可执行文件。它还会检查
 235 个过滤器名称对应的全部 262 个签名，验证名称和参数个数的解析。
 [运行时对比测试](../tests/filters.py)使用 2,183 个输入，针对其中的 261 个签名与指定版本的参考程序进行对比。

@@ -124,6 +124,14 @@ spelling through identity filters. Integer addition, subtraction,
 multiplication and remainder promote to arbitrary precision. Floating-point
 operations use binary64.
 
+On development builds, when two integers are divided and either has at
+least 309 decimal digits, a nonzero divisor gives the exact ratio rounded
+once to binary64 (nearest, ties to even). For example, scaling both 5 and
+4 by `10^400` still gives 1.25. Subnormal results are retained. A true
+underflow can give signed zero and overflow can give infinity. Smaller
+operands, mixed floating-point division and division by zero still convert
+each operand to binary64 first.
+
 ```sh
 printf 'a=1 b=two\n' | rjaq --from logfmt -c 'keys'
 # ["a","b"]
@@ -368,6 +376,30 @@ printf 'a = 1\n' | rjaq -cs --from toml .
 printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
+
+### Compare raw lines from LF and CRLF files
+
+On Linux, `-R` in rjaq and jaq 3.2.0 drops one CR immediately before LF.
+jq 1.8.2 keeps it, which can change a script's exit status.
+
+```sh
+for tool in rjaq jq; do
+  status=0
+  printf 'ready\r\n' | "$tool" -Rce '. == "ready"' || status=$?
+  printf '%s exit %s\n' "$tool" "$status"
+done
+# true
+# rjaq exit 0
+# false
+# jq exit 1
+printf 'ready\r\n' | rjaq -Rce 'rtrimstr("\r") == "ready"'
+# true
+```
+
+If records end in LF or CRLF and a trailing CR cannot be data, the
+last comparison returns `true` with status 0 on all three tools.
+A final CR without LF is data in all three. Applying `rtrimstr("\r")`
+would remove it too. Use `-Rs` to read the whole input with line endings intact.
 
 ### Output files and exit status
 

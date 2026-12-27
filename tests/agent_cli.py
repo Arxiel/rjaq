@@ -9,8 +9,10 @@ from pathlib import Path
 import select
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from discovery import OPTIONS
 from upgrade_events import same
@@ -37,6 +39,29 @@ class AgentCLI(unittest.TestCase):
                 with self.subTest(program=program, query=query):
                     p = run(program, ["-c", query], data)
                     self.assertEqual((p.returncode, p.stdout, p.stderr), (0, want, b""))
+
+    def test_raw_line_endings_and_status(self):
+        for data, line, jq_line, trimmed in [
+            (b"ready\r\n", "ready", "ready\r", True),
+            (b"ready\n", "ready", "ready", True),
+            (b"ready\r", "ready\r", "ready\r", True),
+            (b"a\r\r\n", "a\r", "a\r\r", False),
+        ]:
+            for program, text in [(self.program, line), (self.reference, line), (self.jq, jq_line)]:
+                if not program:
+                    continue
+                ready = text == "ready"
+                for flags, query, status, want in [
+                    ("-Rce", ".", 0, text),
+                    ("-Rce", '. == "ready"', 0 if ready else 1, ready),
+                    ("-Rce", 'select(. == "ready")', 0 if ready else 4, "ready" if ready else None),
+                    ("-Rce", r'rtrimstr("\r") == "ready"', 0 if trimmed else 1, trimmed),
+                    ("-Rsce", ".", 0, data.decode()),
+                ]:
+                    with self.subTest(program=program, data=data, flags=flags, query=query):
+                        p = run(program, [flags, query], data)
+                        output = b"" if want is None else json.dumps(want).encode() + b"\n"
+                        self.assertEqual((p.returncode, p.stdout, p.stderr), (status, output, b""))
 
     def test_stream_membership(self):
         # Uppercase IN is a jq extension to the jaq 3.2.0 surface.
@@ -172,8 +197,10 @@ class AgentCLI(unittest.TestCase):
             if values == [objects]:
                 self.assertEqual(json.loads(p.stdout), objects)
             stats = json.loads(p.stderr)
-            self.assertFalse(stats["materialized"])
+            self.assertIs(stats["materialized"], False)
+            self.assertIs(type(stats["spill_bytes"]), int)
             self.assertGreater(stats["spill_bytes"], 0)
+            self.assertIs(type(stats["output_bytes"]), int)
             self.assertEqual(stats["output_bytes"], len(want))
 
     def test_in_place_output_conflict(self):
@@ -1746,6 +1773,68 @@ class AgentCLI(unittest.TestCase):
         p = run(self.program, args, data)
         self.assertEqual((p.returncode, p.stdout), (5, b""))
         self.assertIn(b"cannot index", p.stderr)
+
+
+class SyntheticAsciiGroupOutputChecks(unittest.TestCase):
+    def _run_case(self, overrides=None, *, jq=None):
+        rows = [{"k": i % 3, "v": "雪🚀\0\n" * 4, "d": {"✨": ["💡"]}} for i in range(100)]
+        sums = ["".join(r["v"] for r in rows if r["k"] == k) for k in range(3)]
+        objects = [{"🚀": s, "雪": rows[0]["d"]} for s in sums]
+        wants = [
+            json.dumps(objects, sort_keys=True, separators=(",", ":")).encode() + b"\n",
+            b"".join(json.dumps(x, sort_keys=True, separators=(",", ":")).encode() for x in sums),
+            b"".join(json.dumps(x, sort_keys=True, separators=(",", ":")).encode() + b"\0" for x in sums),
+        ]
+
+        def fake_run(program, args, data=b"", *, cwd=None):
+            if "-acS" in args:
+                mode = 0
+            elif "-aj" in args:
+                mode = 1
+            elif "--raw-output0" in args:
+                mode = 2
+            else:
+                raise AssertionError(f"unexpected args: {args}")
+            want = wants[mode]
+            if "--group-stats" not in args:
+                return subprocess.CompletedProcess([program, *args], 0, want, b"")
+            stats = {"materialized": False, "spill_bytes": 128, "output_bytes": len(want)}
+            if overrides and mode in overrides:
+                stats.update(overrides[mode](want))
+            return subprocess.CompletedProcess(
+                [program, *args], 0, want, json.dumps(stats).encode(),
+            )
+
+        case = AgentCLI("test_ascii_group_output")
+        case.program = "rjaq"
+        case.reference = None
+        case.jq = jq
+        with mock.patch.object(sys.modules[__name__], "run", side_effect=fake_run):
+            result = unittest.TestResult()
+            case.run(result)
+            return result
+
+    def test_valid_stats_and_jq_pass(self):
+        for jq in (None, "jq"):
+            with self.subTest(jq=jq):
+                result = self._run_case(jq=jq)
+                self.assertTrue(result.wasSuccessful(), result.failures + result.errors)
+
+    def test_single_mode_invalid_stats_fail(self):
+        bad_cases = [
+            ("materialized_zero", lambda _want: {"materialized": 0}),
+            ("materialized_null", lambda _want: {"materialized": None}),
+            ("materialized_empty_list", lambda _want: {"materialized": []}),
+            ("materialized_empty_str", lambda _want: {"materialized": ""}),
+            ("spill_bytes_bool", lambda _want: {"spill_bytes": True}),
+            ("spill_bytes_float", lambda _want: {"spill_bytes": 0.5}),
+            ("output_bytes_float", lambda want: {"output_bytes": float(len(want))}),
+        ]
+        for mode in range(3):
+            for label, make_override in bad_cases:
+                with self.subTest(mode=mode, case=label):
+                    result = self._run_case({mode: make_override})
+                    self.assertFalse(result.wasSuccessful())
 
 
 if __name__ == "__main__":

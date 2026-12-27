@@ -102,7 +102,7 @@ printf '%s\n' "<p title='say \"hi\"'/>" | jaq --from xml --to xml .
 
 [命令行用例](../tests/agent_cli.py)将 [rjaq 0.15.0](guide.zh-CN.md#构建)
 与官方发布的 [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 和 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) 进行对比。
-[上游测试套件](../tests/upstream/README.md)使用较新的 jaq 开发版快照。
+[上游测试套件](../tests/upstream/README.zh-CN.md)使用较新的 jaq 开发版快照。
 
 [脚本升级说明](scripting.zh-CN.md#带-bom-或-nul-的-json-输入)对比了 rjaq 0.17.0 与 jq 1.8.2
 遇到 UTF-8 BOM、原始 NUL 字节和 JSON 转义序列时的退出码与部分输出。

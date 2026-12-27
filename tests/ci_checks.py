@@ -1,5 +1,6 @@
 """Exercise the PR job in an isolated tree with deliberately broken inputs."""
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,28 @@ from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from doc_pairs import sections
+
+
+def check_maintainer_commands():
+    # Both translations could omit a command or hide it in the same HTML comment.
+    def commands(path):
+        return {line for section in sections(path) for block in section.examples
+                if block[0] == "sh" for line in block[1:]}
+
+    required = ('python3 scripts/release.py verify "$tag"', "python3 scripts/check-dialect.py")
+    for name in ("AGENTS.md", "AGENTS.zh-CN.md"):
+        visible = commands(ROOT / name)
+        for command in required:
+            if command not in visible:
+                raise AssertionError(f"{name} is missing the required command {command}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "AGENTS.md"
+        page.write_text(f"<!--\n```sh\n{required[0]}\n```\n-->\n", encoding="utf-8")
+        if commands(page):
+            raise AssertionError("An HTML comment cannot supply a required command")
 
 
 def check_floating_answers():
@@ -81,10 +104,12 @@ def check_inventory(work, check):
                 del inventory["pending"][other]
                 register.write_text(json.dumps(inventory))
                 (work / other).unlink()
-            if name == "tests/upstream/README.md":
-                check(1, f"must link to {zh.relative_to(work)}")
-                for page in (guide, work / "docs/compatibility.zh-CN.md"):
-                    page.write_text(page.read_text().replace(name, str(zh.relative_to(work))))
+        if name == "tests/upstream/README.md":
+            target = str(zh.relative_to(work))
+            original = guide.read_text()
+            guide.write_text(original.replace(target, name))
+            check(1, f"must link to {target}")
+            guide.write_text(original.replace(name, target))
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()
@@ -382,6 +407,34 @@ def check_compiler_mismatch(work):
             compiler.chmod(0o755)
 
 
+def verify_gnu_time():
+    """Exercise the benchmark command before dispatching any offline suite."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        bench = importlib.import_module("bench-queries")
+    finally:
+        sys.path.pop(0)
+    with tempfile.TemporaryDirectory() as tmp:
+        rss = Path(tmp) / "rss"
+        cmd = bench.time_command(rss, [sys.executable, "-c", "pass"])
+        try:
+            result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            if (result.returncode == 0 and not result.stderr
+                    and re.fullmatch(rb"[0-9]+\n?", rss.read_bytes())):
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    print("Install GNU time at /usr/bin/time with support for -o FILE -f %M. "
+          "The shell built-in time cannot be used. Retry with python3 tests/ci_checks.py.",
+          file=sys.stderr)
+    raise SystemExit(2)
+
+
+# Check the measurement tool before any offline suite starts.
+if __name__ == "__main__":
+    verify_gnu_time()
+
+
 def check_differential_failure(work):
     program = work / "mismatch"
     program.write_text("""#!/bin/sh
@@ -466,15 +519,20 @@ def check_limit_replays(work):
 def check_compatibility(work, check):
     for name in ("docs/compatibility.md", "docs/compatibility.zh-CN.md"):
         (work / name).unlink()
-        check(1, "Missing required documentation pair: docs/compatibility.md")
+        check(1, "Missing required documentation pair: docs/compatibility.md and docs/compatibility.zh-CN.md")
         shutil.copy(ROOT / name, work / name)
 
     form = ".github/ISSUE_TEMPLATE/compatibility.yml"
-    link = "[已知差异](https://github.com/Constantine3/rjaq/blob/main/docs/compatibility.zh-CN.md)"
+    translated = "[已知差异](https://github.com/Constantine3/rjaq/blob/main/docs/compatibility.zh-CN.md)"
     for name, old, new, message in (
+        (form, translated, f"`{translated}`", form),
         (form, "compatibility.zh-CN.md", "compatibility.md", form),
-        (form, link, f"`{link}`", form),
-        (form, link, f"<!-- {link} -->", form),
+        (form, translated, f"<!-- {translated} -->", form),
+        (form, "[已知差异]", "[known differences]", form),
+        (form, "[known differences]", "[]", form),
+        (form, "[known differences]", "[<!-- hidden -->]", form),
+        ("docs/compatibility.zh-CN.md", "../tests/upstream/README.zh-CN.md", "../tests/upstream/README.md",
+         "must link to tests/upstream/README.zh-CN.md"),
         ("docs/guide.zh-CN.md", "compatibility.zh-CN.md#流式过滤器",
          "compatibility.zh-CN.md#脚本调用选项", "Mismatch in docs/guide"),
         ("README.zh-CN.md", "docs/compatibility.zh-CN.md", "docs/compatibility.md", "must link to docs/compatibility.zh-CN.md"),
@@ -484,6 +542,13 @@ def check_compatibility(work, check):
         (work / name).write_text(original.replace(old, new, 1))
         check(1, message)
         (work / name).write_text(original)
+
+    page = work / form
+    original = page.read_text()
+    hidden = original.replace(translated, "已知差异")
+    page.write_text(hidden.replace("\n  - type: input", f"\n  # {translated}\n  - type: input", 1))
+    check(1, form)
+    page.write_text(original)
 
 
 def check_benchmarks(work, check):
@@ -603,7 +668,9 @@ def check_benchmarks(work, check):
 
 
 def main():
+    check_maintainer_commands()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
+    subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
     subprocess.run([sys.executable, ROOT / "tests/stable_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
