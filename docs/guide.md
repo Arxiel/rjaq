@@ -767,8 +767,12 @@ rjaq --stream 'select(length == 2 and .[0] == ["request","model"]) | .[1]' examp
 rjaq --stream 'select(length == 2 and .[0][-1] == "model") | (.[1] | length)' examples/ai/context.json
 ```
 
-In `--stream` or `--stream-errors`, the reader can test an exact path or its
-last component before allocating a string value. It validates skipped text
+In `--stream` or `--stream-errors`, the reader can test an exact path or
+a component at a literal integer index before allocating a string value.
+For example, combine `.[0][0] == "messages"` with `.[0][-2] == "usage"` to
+check the first and penultimate components. A missing component compares
+as `null`. Dynamic indices and slices use ordinary events.
+The reader validates skipped text
 and counts decoded Unicode scalars in chunks, including escapes split over
 reads. A path-only `.[0]` projection also skips the payload. The open path,
 including object keys, must still fit in memory. Requesting an actual value

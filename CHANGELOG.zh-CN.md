@@ -121,6 +121,10 @@
 - 输出 YAML 时，`--tab` 和 `--indent 0` 都会使用流式写法，确保嵌套的映射和序列
   符合 YAML 语法。通过输出文件名自动选择 YAML 时也适用。输出 JSON 时，
   `--tab` 仍使用制表符缩进。
+- `--stream` 和 `--stream-errors` 按 `.[0][0]` 或 `.[0][-2]` 等固定路径分量筛选时，
+  可以跳过无关字符串的分配。在 64 MiB 的消息示例中，峰值常驻内存中位数从
+  66.836 MiB 降至 2.461 MiB。本次测量中，执行计划未变的对照查询耗时增加了
+  0.56% 至 8.72%。详见[流式事件测量结果](docs/ai-benchmarks.md#signed-components-of-event-paths)。
 - 使用 `--seq --stream` 时，`fromstream(inputs)` 和[逐行过滤器](docs/guide.zh-CN.md)
   会在解析出错后丢弃未完成的值，避免坏记录中的字段影响下一个结果或退出码。
 - 读取 YAML 时，单独一行的根锚点之后的映射或序列会保留其集合类型。
