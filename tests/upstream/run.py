@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import resource
@@ -244,7 +245,7 @@ def limits():
     resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
 
 
-def parse_case_rows(lines, suite):
+def parse_case_rows(lines, suite, tests=None):
     def unique_fields(pairs):
         row = dict(pairs)
         if len(row) != len(pairs):
@@ -254,25 +255,66 @@ def parse_case_rows(lines, suite):
     def invalid_constant(value):
         raise ValueError(f"invalid numeric constant {value}")
 
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("non-finite number")
+        return value
+
     rows = []
     for number, line in enumerate(lines, 1):
         label = f"{suite} line {number}"
         try:
+            if isinstance(line, bytes):
+                line = line.decode("utf-8")
             row = json.loads(line, object_pairs_hook=unique_fields,
-                             parse_constant=invalid_constant)
+                             parse_constant=invalid_constant, parse_float=finite_float)
+        except UnicodeDecodeError as error:
+            raise ValueError(f"{label}: invalid UTF-8") from error
         except (ValueError, RecursionError) as error:
             raise ValueError(f"{label}: invalid case JSON: {error}") from error
         if not isinstance(row, dict):
             raise ValueError(f"{label}: expected a JSON object")
         if type(row.get("passed")) is not bool:
             raise ValueError(f"{label}: passed must be a JSON boolean")
+        if not isinstance(row.get("test"), str) or not row["test"].strip():
+            raise ValueError(f"{label}: test must be a nonblank string")
+        if tests is not None and row["test"] not in tests:
+            raise RuntimeError(f"{label}: test not in libtest inventory")
         rows.append(row)
     return rows
 
 
-def load_case_log(log, suite):
-    with log.open(encoding="utf-8", newline="\n") as fh:
-        return parse_case_rows(fh, suite)
+def load_case_log(log, suite, tests=None):
+    # Decode one physical line at a time so a later encoding error cannot mask an earlier bad row.
+    with log.open("rb") as fh:
+        return parse_case_rows(fh, suite, tests)
+
+
+def listed_tests(output, suite):
+    tests = set()
+    lines = output.rstrip(b"\n").split(b"\n")
+    for number, raw in enumerate(lines, 1):
+        label = f"{suite} --list line {number}"
+        try:
+            line = raw.removesuffix(b"\r").decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError(f"{label}: invalid UTF-8") from error
+        if not line:
+            continue
+        # Real libtest listings end with a count. Stand-ins may omit it.
+        noun = "test" if len(tests) == 1 else "tests"
+        if number == len(lines) and line == f"{len(tests)} {noun}, 0 benchmarks":
+            continue
+        name = line.removesuffix(": test")
+        if name == line or not name.strip():
+            raise ValueError(f"{label}: expected a nonblank test name followed by ': test'")
+        if name in tests:
+            raise ValueError(f"{label}: duplicate test name")
+        tests.add(name)
+    if not tests:
+        raise ValueError(f"{suite} --list: no tests")
+    return tests
 
 
 def run_suite(work, candidate, timeout, name, executable):
@@ -280,15 +322,15 @@ def run_suite(work, candidate, timeout, name, executable):
     log.write_text("", encoding="utf-8")
     env = dict(os.environ, RJAQ_BINARY=str(candidate), RJAQ_TIMEOUT=str(timeout), RJAQ_LOG=str(log))
     cwd = work / name.parts[0]
-    listed = subprocess.check_output([executable, "--list"], cwd=cwd, text=True)
-    tests = {s[:-6] for s in listed.splitlines() if s.endswith(": test")}
+    listed = subprocess.check_output([executable, "--list"], cwd=cwd)
+    tests = listed_tests(listed, name)
     cp = subprocess.run([executable, "--test-threads=1"], cwd=cwd, env=env,
                         preexec_fn=limits, stdout=subprocess.PIPE, text=True)
     if cp.returncode:
         print(cp.stdout)
         cp.check_returncode()
-    rows = load_case_log(log, name)
-    if not tests or tests != {r["test"] for r in rows}:
+    rows = load_case_log(log, name, tests)
+    if tests != {r["test"] for r in rows}:
         raise RuntimeError(f"{name}: collected cases differ from libtest inventory")
     return rows
 
@@ -396,7 +438,7 @@ def main():
                       f"{len(names - failed):3}/{len(names):3} tests", flush=True)
                 for i, row in enumerate(rows, 1):
                     record = dict(suite=str(name), case=i, revision=REV, binary_sha256=digest, **row)
-                    print(json.dumps(record, ensure_ascii=False), file=out)
+                    print(json.dumps(record, ensure_ascii=False, allow_nan=False), file=out)
                 out.flush()
                 total += len(rows)
                 passed += count

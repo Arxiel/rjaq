@@ -872,7 +872,7 @@ import os
 from pathlib import Path
 import sys
 if sys.argv[1:] == ["--list"]:
-    print("same: test")
+    print(os.environ.get("CASE_LIST", "same: test"))
     raise SystemExit(0)
 Path(os.environ["RJAQ_LOG"]).write_bytes(Path(os.environ["CASE_LOG"]).read_bytes())
 print(os.environ.get("CASE_OUTPUT", ""), end="")
@@ -883,10 +883,10 @@ raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
         candidate = self.work / "candidate"
         candidate.write_text("stand-in")
 
-        def run(data, **env):
+        def run(data, name=suite, **env):
             source.write_bytes(data)
             with patch.dict(os.environ, {"CASE_LOG": str(source), **env}, clear=False):
-                return run_suite(self.work, candidate, 1, suite, producer)
+                return run_suite(self.work, candidate, 1, name, producer)
 
         detail = {"message": "quoted \\\"text\\\" and Unicode 雪", "nested": {"ok": True}}
         rows = run((json.dumps({"test": "same", "passed": False, "detail": detail},
@@ -910,6 +910,20 @@ raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
             with self.subTest(row=row):
                 with self.assertRaisesRegex(ValueError, rf"jaq/tests/raw.rs line 2.*{reason}"):
                     run(prefix + row)
+
+        for number in ("1e999", "-1e999", "1.7976931348623159e308", "-1.7976931348623159e308"):
+            with self.subTest(number=number), self.assertRaisesRegex(ValueError, "raw.rs line 2.*non-finite"):
+                run(prefix + b'{"test":"same","passed":true,"detail":[{"n":' + number.encode() + b'}]}')
+
+        # The driver renames manual examples after run_suite. Validate the original IDs first.
+        manual = Path("jaq/tests/manual.rs")
+        examples = prefix.replace(b"same", b"examples")
+        self.assertEqual(len(run(examples * 2, manual, CASE_LIST="examples: test")), 2)
+        with self.assertRaisesRegex(ValueError, "manual.rs line 2: test"):
+            run(examples + b'{"test":"","passed":true}', manual, CASE_LIST="examples: test")
+        for listing in (": test", "examples: test\nexamples: test"):
+            with self.subTest(listing=listing), self.assertRaisesRegex(ValueError, "manual.rs --list"):
+                run(examples, manual, CASE_LIST=listing)
 
         output = io.StringIO()
         with self.assertRaises(subprocess.CalledProcessError), \
