@@ -390,6 +390,21 @@ fn xml_preserves_attribute_quotes_and_entities() {
 
 #[test]
 #[unconfined]
+fn xml_escapes_literal_less_than_in_text() {
+    check(
+        "toxml",
+        r#"{"t":"p","c":["&lt; < &amp; <<"]}"#,
+        &[r#""<p>&lt; &lt; &amp; &lt;&lt;</p>""#],
+    );
+    check(
+        "toxml | fromxml | .c[0]",
+        r#"{"t":"p","c":["&lt; < &amp; <<"]}"#,
+        &[r#""&lt; &lt; &amp; &lt;&lt;""#],
+    );
+}
+
+#[test]
+#[unconfined]
 fn xml_name_ranges_and_processing_instruction_text() {
     let node = r#"{"t":"🧪","a":{"x":"first","\u1680x":"second"},"c":[{"t":"e\u0301·x"},{"pi":{"target":"a\u203fb","content":"\u3000text"}}]}"#;
     check("toxml | fromxml | .a | [.x, .[\"\\u1680x\"]]", node, &[r#"["first","second"]"#]);

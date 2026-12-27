@@ -1390,6 +1390,31 @@ class Flags(unittest.TestCase):
                            capture_output=True, timeout=10)
         self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", b"Error: invalid XML attribute\n"))
 
+    def test_xml_text_less_than(self):
+        import xml.parsers.expat
+
+        for value, encoded in [
+            ("a < b", "a &lt; b"),
+            ("&lt; < &amp; <", "&lt; &lt; &amp; &lt;"),
+            ("雪 << 🙂", "雪 &lt;&lt; 🙂"),
+        ]:
+            with self.subTest(value=value):
+                source = json.dumps({"t": "p", "c": [value]}).encode()
+                document = f"<p>{encoded}</p>\n".encode()
+                self.check(["--to", "xml", "."], source, document)
+                self.check(["-r", "toxml | fromxml | .c[0]"], source, (encoded + "\n").encode())
+                self.check(["--from", "xml", "--to", "xml", "."], document, document)
+                xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "text.xml")
+            path.write_bytes(b"<p>before</p>\n")
+            self.check(["-i", "--to", "xml", '.c = ["a < b"]', path])
+            self.assertEqual(path.read_bytes(), b"<p>a &lt; b</p>\n")
+            xml.parsers.expat.ParserCreate().Parse(path.read_bytes(), True)
+            self.check(["-r", ".c[0]", path], expected=b"a &lt; b\n")
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_layout(self):
         self.check([], b'[1,{"a":true}]', b'[\n  1,\n  {\n    "a": true\n  }\n]\n')
         self.check(["--tab"], b'{"a":[1]}', b'{\n\t"a": [\n\t\t1\n\t]\n}\n')

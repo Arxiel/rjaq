@@ -349,7 +349,15 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
                 write(out, child)?;
             }
         }
-        Value::Str(s) => out.push_str(s),
+        Value::Str(s) => {
+            // Keep existing entity references verbatim, but a literal '<'
+            // cannot appear in XML character data.
+            if s.contains('<') {
+                out.push_str(&s.replace('<', "&lt;"));
+            } else {
+                out.push_str(s);
+            }
+        }
         Value::Object(fields) => {
             if let Some(name) = get(fields, "t") {
                 let name = text(name)?;
