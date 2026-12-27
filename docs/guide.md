@@ -767,8 +767,12 @@ rjaq --stream 'select(length == 2 and .[0] == ["request","model"]) | .[1]' examp
 rjaq --stream 'select(length == 2 and .[0][-1] == "model") | (.[1] | length)' examples/ai/context.json
 ```
 
-In `--stream` or `--stream-errors`, the reader can test an exact path or its
-last component before allocating a string value. It validates skipped text
+In `--stream` or `--stream-errors`, the reader can test an exact path or
+a component at a literal integer index before allocating a string value.
+For example, combine `.[0][0] == "messages"` with `.[0][-2] == "usage"` to
+check the first and penultimate components. A missing component compares
+as `null`. Dynamic indices and slices use ordinary events.
+The reader validates skipped text
 and counts decoded Unicode scalars in chunks, including escapes split over
 reads. A path-only `.[0]` projection also skips the payload. The open path,
 including object keys, must still fit in memory. Requesting an actual value
@@ -827,7 +831,12 @@ printf '\036[{"id":3},{"id":77,}]\n\036[{"ok":1}]\n' |
 After a parse error, `--seq` discards everything up to the next RS.
 `--stream` keeps events already emitted. During recovery, `fromstream(inputs)`
 discards its unfinished value. With `1 | truncate_stream(inputs)` it
-discards only the unfinished row. With `--stream-errors` the error
+discards only the unfinished row. One or more identity pipes after either live
+producer, such as `inputs | . | .`, preserve the same recovery boundary.
+The same applies to zero-argument local aliases that resolve lexically to
+either producer. Recursive aliases, shadowed built-ins and aliases that
+construct or filter events do not carry the boundary.
+With `--stream-errors` the error
 appears as `[message,path]` on stdout. Otherwise, put `--json-errors` first
 to get a JSON diagnostic with `"recoverable":true` and `"status":0` on
 stderr. With `-e` the last result still determines the exit status.

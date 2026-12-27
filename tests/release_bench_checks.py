@@ -41,14 +41,16 @@ class Checks(unittest.TestCase):
                 self.assertRegex(digest, "^[a-f0-9]{64}$")
         with patch.object(bench.queries, "SUITES", {}), self.assertRaisesRegex(ValueError, "suite"):
             bench.main(self.cli)
-        without_nested = dict(bench.queries.SUITES)
-        del without_nested["nested-input"]
-        with (patch.object(bench.queries, "SUITES", without_nested),
-              patch.object(bench, "prepare") as prepare,
-              self.assertRaisesRegex(ValueError, "suite")):
-            bench.main(self.cli)
-        prepare.assert_not_called()
-        for suite, count in (("general", 5), ("indexed-defaults", 9), ("slurp-add", 7), ("nested-input", 5)):
+        for suite in ("nested-input", "event-components"):
+            missing = dict(bench.queries.SUITES)
+            del missing[suite]
+            with self.subTest(suite=suite):
+                with (patch.object(bench.queries, "SUITES", missing), patch.object(bench, "prepare") as prepare,
+                      self.assertRaisesRegex(ValueError, "suite")):
+                    bench.main(self.cli)
+                prepare.assert_not_called()
+        for suite, count in (("general", 5), ("indexed-defaults", 9), ("slurp-add", 7), ("nested-input", 5),
+                             ("event-components", 11)):
             cases = {str(i): self.case for i in range(count)}
             with (patch.dict(bench.queries.SUITES, {suite: lambda _: cases}),
                   self.assertRaisesRegex(ValueError, "incomplete")):
@@ -73,6 +75,13 @@ class Checks(unittest.TestCase):
         cases = {f"rows{rows}.{name}": self.case._replace(source=self.root / str(rows), args=["-nc", name])
                  for rows in (8192, 65536) for name in ("nested", "flat", "conditional")}
         self.assert_case_coverage("nested-input", cases, "rows65536.nested", "rows65536.flat")
+
+    def test_event_components_cannot_replace_each_other(self):
+        names = ("leading", "interior", "negative", "suffix", "whole", "ordinary")
+        cases = {f"events{mib}.{name}": self.case._replace(source=self.root / str(mib),
+                                                           args=["--stream", "-c", name])
+                 for mib in (8, 64) for name in names}
+        self.assert_case_coverage("event-components", cases, "events64.leading", "events64.suffix")
 
     def assert_case_coverage(self, suite, cases, target, other):
         for path in {case.source for case in cases.values()}:

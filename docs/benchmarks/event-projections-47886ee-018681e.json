@@ -1,0 +1,201 @@
+{
+  "observed": "2026-12-27",
+  "platform": "Linux x86-64, AMD EPYC 9K65, CPU 6",
+  "purpose": "Untimed native value projections for the leading event predicate. Separate readers, no event-stream or error-recovery equivalence.",
+  "io": "One UTF-8 document per process on stdin. Capture stdout and stderr separately without adapting output.",
+  "environment": {
+    "LC_ALL": "C.UTF-8",
+    "TZ": "UTC",
+    "FX_JS": "goja",
+    "RAYON_NUM_THREADS": "1",
+    "GOMAXPROCS": "1",
+    "NO_COLOR": "1"
+  },
+  "predicate": "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]",
+  "cases": {
+    "leading": {
+      "input": "{\"messages\":[{\"content\":\"x\",\"usage\":{\"total_tokens\":314}},{\"usage\":{\"total_tokens\":2}}],\"meta\":{\"usage\":{\"total_tokens\":99}}}\n",
+      "expected_stdout": "314\n2\n",
+      "expected_status": 0,
+      "expected_stderr": "empty"
+    },
+    "duplicate": {
+      "input": "{\"meta\":{\"total_tokens\":99},\"messages\":[{\"total_tokens\":0,\"usage\":{\"total_tokens\":1}},{\"more\":[{\"total_tokens\":2},{}]},{\"usage\":{\"total_tokens\":null}},{\"total_tokens\":3,\"total_tokens\":4}]}\n",
+      "expected_stdout": "0\n1\n2\nnull\n3\n4\n",
+      "expected_status": 0,
+      "expected_stderr": "empty"
+    },
+    "nested": {
+      "input": "{\"messages\":{\"z\":{\"total_tokens\":8},\"0\":{\"d\":{\"e\":[{\"total_tokens\":2}]}},\"total_tokens\":1,\"a\":{\"total_tokens\":3}},\"messages.total_tokens\":55}\n",
+      "expected_stdout": "8\n2\n1\n3\n",
+      "expected_status": 0,
+      "expected_stderr": "empty"
+    },
+    "missing": {
+      "input": "{\"meta\":{\"total_tokens\":97},\"messages\":[{},[],null,0,false,{\"usage\":{}},{\"total_tokens0\":999}]}\n",
+      "expected_stdout": "",
+      "expected_status": 0,
+      "expected_stderr": "empty"
+    },
+    "containers": {
+      "input": "{\"messages\":[{\"total_tokens\":[]},{\"total_tokens\":{}},{\"total_tokens\":[2,3]},{\"total_tokens\":{\"x\":{\"total_tokens\":8}}},{\"total_tokens\":false},{\"total_tokens\":\"\"}]}\n",
+      "expected_stdout": "[]\n{}\n8\nfalse\n\"\"\n",
+      "expected_status": 0,
+      "expected_stderr": "empty"
+    },
+    "bad_first": {
+      "input": "{\"metadata\":[1,],\"messages\":{\"total_tokens\":6}}\n",
+      "expected_stdout": "",
+      "expected_status": "nonzero",
+      "expected_stderr": "nonempty"
+    }
+  },
+  "readers": [
+    {
+      "tool": "duckdb",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "tag": "v2.0.1",
+      "release_asset": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "artifact_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "executable_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "version_output": "v2.0.1 (Cyanoptera) 8d78114e90",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "build": "published",
+      "project": "DuckDB",
+      "documentation": "https://duckdb.org/docs/stable/data/json/json_functions#json-table-functions",
+      "argv": [
+        "duckdb",
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "-c",
+        "SET threads=1; SET autoinstall_known_extensions=false; WITH t AS MATERIALIZED (SELECT id,parent,key,value,last_value(IF(parent=0,key,NULL) IGNORE NULLS) OVER (ORDER BY id) AS branch FROM json_tree((SELECT content FROM read_text('/dev/stdin')))) SELECT x.value FROM t x WHERE x.branch='messages' AND x.key='total_tokens' AND NOT EXISTS (SELECT 1 FROM t c WHERE c.parent=x.id) ORDER BY x.id;"
+      ],
+      "limitation": "The JSON tree is materialized. It accepts a trailing comma in the unselected array.",
+      "observations": {
+        "leading": {"status": 0, "stdout": "314\n2\n", "stderr": "", "match": true},
+        "duplicate": {"status": 0, "stdout": "0\n1\n2\nnull\n3\n4\n", "stderr": "", "match": true},
+        "nested": {"status": 0, "stdout": "8\n2\n1\n3\n", "stderr": "", "match": true},
+        "missing": {"status": 0, "stdout": "", "stderr": "", "match": true},
+        "containers": {"status": 0, "stdout": "[]\n{}\n8\nfalse\n\"\"\n", "stderr": "", "match": true},
+        "bad_first": {"status": 0, "stdout": "6\n", "stderr": "", "match": false}
+      }
+    },
+    {
+      "tool": "jg",
+      "revision": "28d55ce89546178b281951aac2cb249762cafc92",
+      "tag": "v0.11.0",
+      "release_asset": "https://github.com/micahkepe/jsongrep/releases/download/v0.11.0/jsongrep-0.11.0-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "ba3e101db2cad519802c82238aaa6293bf3c8122ac759cf64c9841effbf4edde",
+      "executable_sha256": "4128e481e3a2c22789e3cd65cb75dd243b4c9566b7e64a6d805ef67c6184fcff",
+      "version_output": "jg 0.11.0",
+      "build_id": "eefb5c9925511ab6fd5f265379be2550efd553d7",
+      "build": "published",
+      "project": "jsongrep",
+      "documentation": "https://github.com/micahkepe/jsongrep/blob/v0.11.0/README.md#query-syntax",
+      "argv": [
+        "jg",
+        "--porcelain",
+        "-f",
+        "json",
+        "messages.(* | [*])*.total_tokens"
+      ],
+      "limitation": "A matched nonempty container is returned too. No match exits 1.",
+      "observations": {
+        "leading": {"status": 0, "stdout": "314\n2\n", "stderr": "", "match": true},
+        "duplicate": {"status": 0, "stdout": "0\n1\n2\nnull\n3\n4\n", "stderr": "", "match": true},
+        "nested": {"status": 0, "stdout": "8\n2\n1\n3\n", "stderr": "", "match": true},
+        "missing": {"status": 1, "stdout": "", "stderr": "", "match": false},
+        "containers": {"status": 0, "stdout": "[]\n{}\n[2,3]\n{\"x\":{\"total_tokens\":8}}\n8\nfalse\n\"\"\n", "stderr": "", "match": false},
+        "bad_first": {"status": 2, "stdout": "", "stderr": "Error: Failed to parse as JSON\n\nCaused by:\n    trailing comma at line 1 column 16\n", "match": true}
+      }
+    },
+    {
+      "tool": "yq",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "tag": "v4.55.1",
+      "release_asset": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64.tar.gz",
+      "artifact_sha256": "9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee",
+      "executable_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "version_output": "yq (https://github.com/mikefarah/yq/) version v4.55.1",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "build": "published",
+      "project": "yq",
+      "documentation": "https://mikefarah.gitbook.io/yq/operators/recursive-descent-glob",
+      "argv": [
+        "yq",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "-N",
+        ".. | select((path | .[0]) == \"messages\" and (path | .[-1]) == \"total_tokens\" and (kind == \"scalar\" or length == 0))"
+      ],
+      "limitation": "A repeated object key keeps only the last value.",
+      "observations": {
+        "leading": {"status": 0, "stdout": "314\n2\n", "stderr": "", "match": true},
+        "duplicate": {"status": 0, "stdout": "0\n1\n2\nnull\n4\n", "stderr": "", "match": false},
+        "nested": {"status": 0, "stdout": "8\n2\n1\n3\n", "stderr": "", "match": true},
+        "missing": {"status": 0, "stdout": "", "stderr": "", "match": true},
+        "containers": {"status": 0, "stdout": "[]\n{}\n8\nfalse\n\"\"\n", "stderr": "", "match": true},
+        "bad_first": {"status": 1, "stdout": "", "stderr": "Error: bad file '-': invalid character ']' looking for beginning of value\n", "match": true}
+      }
+    },
+    {
+      "tool": "fx",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "tag": "40.0.2",
+      "release_asset": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "artifact_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "executable_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "version_output": "40.0.2",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "build": "published",
+      "project": "fx",
+      "documentation": "https://github.com/antonmedv/fx/blob/40.0.2/README.md",
+      "argv": [
+        "fx",
+        "--strict",
+        "x => { function walk(x) { if(x === null || typeof x !== \"object\") return; for (const [k,v] of Object.entries(x)) {if (k===\"total_tokens\" && (v === null || typeof v!==\"object\" || !Object.keys(v).length)) console.log(JSON.stringify(v)); else walk(v)} }; walk(x.messages);return skip }"
+      ],
+      "limitation": "A repeated object key keeps only the last value. Numeric-looking keys can change order.",
+      "observations": {
+        "leading": {"status": 0, "stdout": "314\n2\n", "stderr": "", "match": true},
+        "duplicate": {"status": 0, "stdout": "0\n1\n2\nnull\n4\n", "stderr": "", "match": false},
+        "nested": {"status": 0, "stdout": "2\n8\n1\n3\n", "stderr": "", "match": false},
+        "missing": {"status": 0, "stdout": "", "stderr": "", "match": true},
+        "containers": {"status": 0, "stdout": "[]\n{}\n8\nfalse\n\"\"\n", "stderr": "", "match": true},
+        "bad_first": {"status": 1, "stdout": "", "stderr": "Trailing comma is not allowed in strict mode on line 1.\n\n  {\"metadata\":[1,],\"messages\":{\"total_tokens\":6}}\n  ..............^\n\n", "match": true}
+      }
+    },
+    {
+      "tool": "mlr",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "tag": "v6.25.0",
+      "release_asset": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "artifact_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "executable_sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "version_output": "mlr 6.25.0",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "build": "published",
+      "project": "Miller",
+      "documentation": "https://miller.readthedocs.io/en/latest/reference-dsl-builtin-functions/",
+      "argv": [
+        "mlr",
+        "--ijson",
+        "put",
+        "-q",
+        "subr walk(node) { for (k,v in node) { if (k==\"total_tokens\" && (!(is_map(v)||is_array(v)) || length(v)==0)) { print json_stringify(v) } elif(is_map(v)||is_array(v)){call walk(v)} } } if(is_map($messages)||is_array($messages)){call walk($messages)}"
+      ],
+      "limitation": "A repeated object key keeps only the last value.",
+      "observations": {
+        "leading": {"status": 0, "stdout": "314\n2\n", "stderr": "", "match": true},
+        "duplicate": {"status": 0, "stdout": "0\n1\n2\nnull\n4\n", "stderr": "", "match": false},
+        "nested": {"status": 0, "stdout": "8\n2\n1\n3\n", "stderr": "", "match": true},
+        "missing": {"status": 0, "stdout": "", "stderr": "", "match": true},
+        "containers": {"status": 0, "stdout": "[]\n{}\n8\nfalse\n\"\"\n", "stderr": "", "match": true},
+        "bad_first": {"status": 1, "stdout": "", "stderr": "mlr: invalid character ']' looking for beginning of value\n", "match": true}
+      }
+    }
+  ]
+}

@@ -10,6 +10,12 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- JSON sequence recovery now resets unfinished `fromstream` values when a live
+  `inputs` event source is followed by one or more identity pipes.
+- JSON sequence recovery now follows zero-argument local aliases that resolve
+  lexically to the live `inputs` event producer, including through
+  `truncate_stream`. Recursive aliases, shadowed built-ins and constructed
+  event streams keep their previous behavior.
 - YAML collections now quote strings containing a question mark or starting
   with a colon. Flow collections also quote internal colons, including those
   in URLs, so readers preserve the original keys and values. Root strings
@@ -142,6 +148,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 - YAML output with `--tab` or `--indent 0` uses flow style to keep nested
   mappings and sequences valid, including when the output filename selects
   YAML. JSON output still honors `--tab`.
+- `--stream` and `--stream-errors` can skip unrelated strings when testing
+  a fixed path component such as `.[0][0]` or `.[0][-2]`. In the 64 MiB
+  message example, median peak RSS fell from 66.836 to 2.461 MiB. The
+  unchanged control queries took 0.56% to 8.72% longer in this run.
+  See the [event measurements](docs/ai-benchmarks.md#signed-components-of-event-paths).
 - With `--seq --stream`, `fromstream(inputs)` and the [row filter](docs/guide.md)
   drop unfinished values on recovery so fields from damaged records cannot
   change the next result or its exit status.
