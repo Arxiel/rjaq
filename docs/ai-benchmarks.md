@@ -615,6 +615,121 @@ The 4,608-row retry group spilled and was read back as an array.
 The remaining cases all reported `materialized=false` in 0.12.0.
 See [how the two joins work](#scaling-retries-and-span-links).
 
+## Grouped sums with a fixed object path
+
+For [#474](https://github.com/Constantine3/rjaq/issues/474), the reader now retains
+the top-level group key and the complete value at one fixed object path
+before the sorter accounts for the row. The first case is a direct scalar
+`map(…)|add` per group. Computed outputs and multiple keys keep their
+existing plans. The budget still covers the retained values.
+
+```sh
+q='group_by(.run) | map(map(.response.usage.total_tokens) | add)'
+rjaq --json-errors -cs --max-group-bytes 4096 --group-stats "$q" < usage.jsonl
+```
+
+The two input records occupy 16,504 bytes in each layout. With spill
+allowed and again with `--no-spill`, the candidate returned `[5]`, counted
+two input rows and one group, and wrote zero spill bytes. Its peak was
+942 accounted bytes in all six runs. The previous build used 1,838
+accounted bytes with the body at the root. Moving it under `response` or
+`response.usage` produced `group_budget_exceeded` and exit status 5
+in both modes. These counters measure the grouping budget separately
+from process RSS.
+
+The regression also checks a large key, a large selected value, duplicate
+keys, malformed skipped content and a parse error after a failed lookup.
+With a smaller budget a row can now fit on its own while the buffer still
+needs to spill. At 1,024 bytes with `--no-spill`, 4, 8, 24 and 131 rows
+cycling through three keys with 512 unused bytes each changed from
+`group_budget_exceeded` to `spill_disabled`. All four matched ordinary
+evaluation with spill enabled.
+
+These are development builds measured on 2026-12-27. Compare
+[`8c69fd2`](https://github.com/Constantine3/rjaq/commit/8c69fd25de05228d36ff04bd8f48136f755e7e88)
+with this patch alone (Git `src` tree `69ad581`). The
+[build record](benchmarks/group-sum-8c69fd2-69ad581-builds.json)
+gives revisions, binary hashes, toolchain, host and limits.
+Each cell shows medians in previous → candidate order. The two runs
+use seeds 617 and 701.
+
+| Input and query | Peak KiB, first run | Peak KiB, repeat | Wall ms, first run | Wall ms, repeat |
+|---|---:|---:|---:|---:|
+| `root.group` | 2,796 → 2,672 | 2,732 → 2,732 | 2.036 → 2.059 (+1.12%) | 1.694 → 1.902 (+12.28%) |
+| `root.group.spill` | 2,728 → 2,728 | 2,728 → 2,728 | 2.268 → 2.136 (-5.82%) | 1.845 → 1.767 (-4.23%) |
+| `root.group.no-spill` | 2,728 → 2,668 | 2,664 → 2,732 | 2.181 → 2.234 (+2.44%) | 1.663 → 1.672 (+0.53%) |
+| `response.group` | 2,760 → 2,732 | 2,756 → 2,736 | 2.307 → 2.378 (+3.10%) | 1.784 → 1.823 (+2.18%) |
+| `usage.group` | 2,756 → 2,732 | 2,760 → 2,732 | 1.539 → 1.529 (-0.67%) | 1.852 → 1.724 (-6.93%) |
+| `short.group` | 2,752 → 2,752 | 2,752 → 2,752 | 16.669 → 16.852 (+1.10%) | 16.535 → 15.444 (-6.60%) |
+| `wide.group` | 5,096 → 2,748 | 5,036 → 2,684 | 8.003 → 7.157 (-10.57%) | 8.128 → 7.268 (-10.58%) |
+
+The wider multi-group case used about half as much peak RSS in both
+runs. Elapsed time on the short file moved in opposite directions
+(+1.10% and −6.60%). Rows that failed the budget check on the
+previous build have no timing ratio. The samples include both outcomes.
+
+Across 10 additional controls, the largest elapsed increase was for
+`general.int` (+4.09% and +0.84% in run order).
+The largest peak increase was for `general.copy`
+(+68 and +68 KiB). The [control samples](benchmarks/group-sum-8c69fd2-69ad581-controls.jsonl)
+include both runs for every case. Host load and process startup affect
+these measurements, especially the small inputs.
+
+The [tool survey](benchmarks/group-sum-8c69fd2-69ad581-survey.json) records the latest stable
+artifacts checked on 2026-12-27, commands, documentation, stdout,
+diagnostics and exclusions. All 19 tools ran on the small fixtures
+(114 probes) and each matching input shape. The published rjaq
+control, jq, jaq, gojq and qj passed every small query check. The seven other jq-style CLIs rejected `--max-group-bytes`. Their unbounded results cannot establish an accounting or spill limit.
+For errors, the survey requires a failure, empty stdout and a diagnostic.
+The rjaq regression tests also compare the diagnostics themselves.
+
+Only verified commands were timed (25 tool and input combinations,
+one warmup and five shuffled repetitions). Native equivalents and
+partial lookups have separate labels. The survey includes the order and
+raw measurements. The table above compares the two source builds only.
+
+### Reproduce grouped sums with a fixed object path
+
+Build both trees with `./scripts/setup.sh`. Put absolute symlinks to
+their verified `bazel-bin/rjaq` executables on `PATH` as `before` and
+`candidate`. Run the following from the candidate checkout.
+
+Use compact JSONL with a final LF. For `root`, `response` and `usage`,
+write one row each for `n` equal to 2 and 3. Start with
+`{"run":1,"response":{"usage":{"total_tokens":n}}}` and append `body`
+with 8,192 `x` characters to the named object. `spill` allows spill,
+`no-spill` adds `--no-spill` and the unqualified query uses only `-cs`.
+`short` has 16,384 rows without `body`. `wide` has 1,024 rows with
+`body` inside `usage`. Both use `run = i % 16` from zero and a counter of 1.
+
+Use the [paired samples](benchmarks/group-sum-8c69fd2-69ad581-cases.jsonl)
+for exact arguments, byte counts, input and output hashes and execution
+order. For each seed, initialize Python `random.Random(seed)` once.
+For each case in file order, shuffle a fresh `["before", "after"]` once
+for a warmup and once per measured pair (11 pairs). Pin both processes
+to one logical CPU (39 here), running one at a time. Pass a regular
+file as stdin. Capture both output streams and verify status and bytes
+each time. Measure elapsed time around the process with
+`time.perf_counter_ns()` including startup. Record peak RSS and file
+I/O with GNU `time -q -o FILE -f '%M %I %O'`.
+
+Use fresh report filenames for the additional controls. The suite
+records RSS in MiB. Check each report against the same binaries.
+
+```sh
+python3 tests/spill.py ./bazel-bin/rjaq
+for seed in 617 701
+do
+  for suite in group-stats general
+  do
+    file=$(mktemp)
+    set -- --suite "$suite" --before before --rjaq candidate --repeat 7 --seed "$seed"
+    taskset -c 39 python3 scripts/bench-queries.py "$@" > "$file"
+    taskset -c 39 python3 scripts/bench-queries.py "$@" --check-report "$file"
+  done
+done
+```
+
 ## Nested groups and trace joins
 
 This section records the pre-release comparison with **0.10.0**.
