@@ -35,6 +35,21 @@ od -An -tx1 .csv
 0.16.0 源码构建使用 Bazel 9.3.1。上述信息描述已测试的构建，
 不承诺未来的平台支持或维护期限。
 
+## 按索引删除原数组中的元素
+
+rjaq 按传入顺序执行 `delpaths`。每次删除后，右侧的元素都向左移动一位。
+以下两条命令的退出码均为 0。
+
+```sh
+printf '%s\n' '[[0,1,2,3,4,5,6,7,8,9]]' | rjaq -c 'delpaths([[0,4],[0,6]])'
+printf '%s\n' '[[0,1,2,3,4,5,6,7,8,9]]' | rjaq -c 'delpaths([[0,6],[0,4]])'
+```
+
+第一条命令删掉原数组中的 `4` 和 `7`，因为第一次删除后，索引 `6` 对应的值变成了 `7`。
+第二条删掉原来的 `6` 和 `4`，与 jq 执行这两条命令的结果一致。
+要按同一数组中互不重复的非负索引删除原来的元素，请按索引降序删除。
+这条建议不适用于重复索引、负索引、不同父数组或相互重叠的路径。
+
 ## 脚本应检查哪些结果
 
 在同一个临时目录中逐条运行以下命令并分别检查状态。有些命令会按预期失败。
@@ -62,7 +77,8 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
 - **退出状态。** 使用 `-e` 时，最后一个结果为假或空值时返回 1，没有结果返回 4，
   其他结果返回 0。先前的结果仍保留在标准输出中。
   参见[选项测试](../tests/flags.py)中的 `test_exit_status_across_files`。
-- **文件。** 整批读取按文件分别进行。预期按参数顺序分两行输出 `[1,2]` 和 `[3]`。
+- **文件。** `-n` 和 `-s` 都按文件分别处理。对于 JSON，预期按参数顺序分两行输出
+  `[1,2]` 和 `[3]`。对于 TOML，`-s` 会保留文档对象。用 `[.]` 可得到单元素数组。
   第二条记录格式错误时退出码为 5，`keep.json` 仍为 `9` 后接 LF。
   使用 `-i` 时，后续文件失败可能保留先前已完成的替换。
   请让 `-o` 目标与所有 `-i` 输入分开。同名时，0.14.0 可能清空输入文件，
@@ -86,6 +102,46 @@ jaq 拒绝这两个选项，也拒绝 `--seq`。若脚本依赖坏记录后的�
 位置和帧格式。[字段规则](../tests/upgrade_events.py)及[失败示例](../tests/upgrade_checks.py)
 覆盖带标签和不带标签的统计、序列恢复和终止诊断。
 
+## 带 BOM 或 NUL 的 JSON 输入
+
+用捕获的输出替换文件前，先检查退出码。读取出错时，之前的记录可能已经写入标准输出。
+下面的 Linux 示例单独保存标准错误，并用十六进制显示标准输出。
+
+```sh
+(
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -f "$d/a" "$d/b" "$d/raw" "$d/escaped" "$d/out" "$d/err" && rmdir "$d"' EXIT
+  printf '1\n' > "$d/a"
+  printf '\357\273\2772\n' > "$d/b"
+  printf '1\000 2\n' > "$d/raw"
+  printf '%s\n' '"\u0000"' > "$d/escaped"
+  show_json_bytes() {
+    status=0
+    "$tool" -c . "$@" > "$d/out" 2> "$d/err" || status=$?
+    printf '%s exit %s\n' "$tool" "$status"
+    od -An -tx1 "$d/out"
+  }
+  for tool in rjaq jq; do
+    show_json_bytes "$d/b"
+    show_json_bytes "$d/a" "$d/b"
+    show_json_bytes "$d/raw"
+    show_json_bytes "$d/escaped"
+  done
+)
+```
+
+表中每格依次列出退出码和标准输出字节，包含末尾的 LF（`0a`）。
+破折号表示标准输出为空。UTF-8 BOM 的字节是 `ef bb bf`。原始零字节（`00`）与 JSON 字符串中
+合法的转义序列 `\u0000` 含义不同。
+
+| 输入 | rjaq 0.17.0 | jq 1.8.2 |
+| --- | --- | --- |
+| 2 前有 BOM | 5, — | 0, `32 0a` |
+| 先读 1，再读带 BOM 的文件中的 2 | 5, `31 0a` | 5, `31 0a` |
+| 1 后有原始 NUL | 5, `31 0a` | 0, `31 0a 32 0a` |
+| 字符串中有转义的 NUL | 0, `22 5c 75 30 30 30 30 22 0a` | 0, `22 5c 75 30 30 30 30 22 0a` |
+
 ## 0.17.0 起的预检和诊断
 
 如果所用的 shell 遇到失败就退出，请单独运行最后一条命令。
@@ -106,16 +162,42 @@ rjaq --json-errors --check -cs --max-group-bytes 4096 length
 旧程序可能没有 `code` 和逻辑计数。错误码缺失或无法识别时，依据退出状态和类别判断。
 忽略新增字段，区分计数缺失和数值为零。[命令行测试](../tests/agent_cli.py)还覆盖了输入管道持续打开的情况。
 
+## 为失败选择明确的退出码
+
+在 Linux 上，rjaq 0.17.0 只保留传给 `halt_error` 的 32 位有符号整数的低 8 位。
+请分别运行以下命令，最后一条的退出码为 7。
+
+```sh
+rjaq -nc '"bad" | halt_error(256)'
+rjaq -nce '"bad" | halt_error(-256)'
+rjaq --json-errors -nc '0, ("bad" | halt_error(7))'
+```
+
+三条命令都只向标准错误写入 `bad`，没有换行符，使用 `--json-errors` 时也一样。
+前两条均以 0 退出，标准输出为空。最后一条先输出 `0` 和 LF，再停止运行。
+使用 `-i` 或 `-o` 时，即使退出码为 0，停止执行也会丢弃当前文件的暂存输出。
+
+只有在明确希望返回成功时才用 `halt_error(0)`。如果脚本依赖退出码判断失败，
+请使用经过验证的固定非零值（如 `7`），并把计数写入消息。直接把计数用作退出码时，
+256 的倍数会变成 0。无论是否使用 `-e`，退出码为 0 都不能证明文件已替换。
+参见[选项测试](../tests/flags.py)中的 `test_halt_error_exit_codes`。
+
 ## 在运行脚本前查询选项
 
 支持 `--capabilities` 的开发构建会返回带版本号的选项清单。只读取已知的 `schema` 和
 `options` 字段，忽略新增字段。以下示例查询 `--ascii-output`，清单中有该选项时输出
-`true`，缺少时输出 `false`。如果命令失败或不认识清单格式，就用一段模拟数据检查转义行为。
+`true`，缺少时输出 `false`。用 `-s` 检查返回结果中是否恰好有一份清单。
+将 `schema` 的 JSON 表示与 `1` 比较，避免误接受舍入后与该整数相等的小数。
+如果命令失败、清单格式未知或有条目不符合长选项的命名规则，就用模拟数据检查转义行为。
 
 ```sh
-query='select(.schema == 1 and (.options | type == "array")) | .options | any(. == "--ascii-output")'
+query='select(length == 1) | .[0]
+  | select(type == "object" and (.schema | tojson == "1") and (.options | type == "array"))
+  | .options
+  | select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$")))
+  | any(. == "--ascii-output")'
 if info=$(rjaq --capabilities </dev/null 2>/dev/null) &&
-   found=$(printf '%s\n' "$info" | rjaq -c "$query") &&
+   found=$(printf '%s\n' "$info" | rjaq -sc "$query" 2>/dev/null) &&
    [ -n "$found" ]; then
     printf '%s\n' "$found"
 elif escaped=$(rjaq --ascii-output -nc '"雪"' </dev/null 2>/dev/null) &&

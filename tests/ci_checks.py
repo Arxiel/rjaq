@@ -37,6 +37,279 @@ def check_floating_answers():
                 raise AssertionError(f"accepted {want!r} vs {got!r}")
 
 
+def check_inventory(work, check):
+    """A completed translation cannot revert to a pending English page."""
+    register = work / "scripts/doc-pages.json"
+    inventory = json.loads(register.read_text())
+    log = check(0, f"Pending translations: {len(inventory['pending'])}")
+    for name, issue in inventory["pending"].items():
+        en = work / name
+        zh = en.with_suffix(".zh-CN.md")
+        assert f"{name} (#{issue})" in log
+        en.unlink()
+        check(1, f"Missing pending original {name}")
+        shutil.copy(ROOT / name, en)
+        zh.write_text("译文\n")
+        check(1, f"move {name} from pending to required")
+        zh.unlink()
+
+    for name in (".github/PULL_REQUEST_TEMPLATE.md", "tests/upstream/README.md", "tests/jsonl_order.md"):
+        inventory = json.loads(register.read_text())
+        en = work / name
+        zh = en.with_suffix(".zh-CN.md")
+        guide = work / "docs/guide.zh-CN.md"
+        migrating = name in inventory["pending"]
+        if migrating:
+            del inventory["pending"][name]
+            inventory["required"].append(name)
+            register.write_text(json.dumps(inventory))
+            base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
+            en.write_text(f"# Instructions\nEnglish | [简体中文]({base}{zh.name})\n\nRun the checks.\n")
+            zh.write_text(f"# 说明\n[English]({base}{en.name}) | 简体中文\n\n运行检查。\n")
+            if name == ".github/PULL_REQUEST_TEMPLATE.md":
+                for page, other_page in ((en, zh), (zh, en)):
+                    original = page.read_text()
+                    page.write_text(original.replace(base, ""))
+                    check(1, f"must switch to {base}{other_page.name}")
+                    page.write_text(original)
+                other = "docs/new-handbook.md"
+                (work / other).write_text("# Handbook\n\nBuild and test locally.\n")
+                check(1, "Unclassified pair: docs/new-handbook.md")
+                inventory["pending"][other] = 382
+                register.write_text(json.dumps(inventory))
+                check(1, "Unknown pending translation: docs/new-handbook.md (#382)")
+                del inventory["pending"][other]
+                register.write_text(json.dumps(inventory))
+                (work / other).unlink()
+            if name == "tests/upstream/README.md":
+                check(1, f"must link to {zh.relative_to(work)}")
+                for page in (guide, work / "docs/compatibility.zh-CN.md"):
+                    page.write_text(page.read_text().replace(name, str(zh.relative_to(work))))
+        check(0, "Benchmark charts are up to date")
+
+        translation = zh.read_text()
+        for hidden in ("<!-- 说明 -->", "[info]: https://example.org", "[info]:\n  <https://example.org>\n  '说明'"):
+            zh.write_text(f"# 标题\n[English]({en.name}) | 简体中文\n\n{hidden}\n")
+            check(1, f"{zh.relative_to(work)} is an empty documentation placeholder")
+        zh.write_text(translation)
+
+        # Remove inbound navigation as well as the surviving page's switch.
+        incoming = []
+        for doc in (work / "docs").glob("*.md"):
+            original = text = doc.read_text()
+            for target in (name, str(zh.relative_to(work))):
+                text = text.replace(f"](../{target})", "]")
+            if text != original:
+                incoming.append(doc)
+                doc.write_text(text)
+        for missing in ((en,), (zh,), (en, zh)):
+            for path in (en, zh):
+                path.write_text("No language switch.\n")
+            for path in missing:
+                path.unlink()
+            check(1, f"Missing required documentation pair: {name} and {zh.relative_to(work)}")
+        for path in (register, en, *incoming):
+            shutil.copy(ROOT / path.relative_to(work), path)
+        if not migrating:
+            zh.write_text(translation)
+    check(0, "Benchmark charts are up to date")
+
+
+def check_pages(work, check):
+    """Exercise the same offline entry point with a moved, nested guide pair."""
+    docs = work / "docs"
+    moved = docs / "moved"
+    moved.mkdir()
+    en, zh = moved / "build notes.md", moved / "build notes.zh-CN.md"
+    homes = [work / "README.md", work / "README.zh-CN.md"]
+    example = """`preamble`
+
+    echo example \\
+      continued
+    [code]: missing.md
+
+# {title}
+
+{switch}
+
+[Earlier](#previous) [Local](#{slug}-1)
+![Image](../rjaq-logo.png)
+![Benchmark](../public-benchmarks{locale}.svg)
+[![Logo]( ../rjaq-logo.png )]( ../guide{locale}.md )
+[Archive](https://github.com/Constantine3/rjaq/blob/a2b17535d960bd75c0a0a2071c7fb536d6c69963/docs/roadmap{locale}.md)
+
+## {heading}
+
+<a id="previous"></a>
+`[example](missing.md)`
+
+4. First
+5. Second
+10. Run
+    {title}
+
+- One
+- Two
+
+## {heading}
+
+| ID | {title} |
+| --- | --- |
+| alpha | {heading} |
+| beta | {title} |
+
+| Tool | CPU | RSS | {title} |
+| --- | --- | --- | --- |
+| rjaq | -5.0% | +3.0% | 3 {runs} |
+| jq | 12 ms | 13 MiB | 3 {runs} |
+
+```sh
+printf true
+# true
+[example](missing.md)
+[ref]: missing.md
+```
+"""
+    en.write_text(example.format(title="Development", heading="Build it!", slug="build-it", locale="", runs="runs",
+                                 switch="English | [简体中文](build%20notes.zh-CN.md)"))
+    zh.write_text(example.format(title="开发", heading="构建！", slug="构建", locale=".zh-CN", runs="次运行",
+                                 switch="[English](build%20notes.md) | 简体中文"))
+    register = work / "scripts/doc-pages.json"
+    inventory = json.loads(register.read_text())
+    check(1, "Unclassified pair: docs/moved/build notes.md")
+    inventory["required"].append("docs/moved/build notes.md")
+    register.write_text(json.dumps(inventory))
+    for home, target in zip(homes, ("build%20notes.md#build-it-1", "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1")):
+        home.write_text(home.read_text() + f"\n[Build](docs/moved/{target}) [First](docs/moved/{target[:-2]})\n")
+    check(0, "Benchmark charts are up to date")
+
+    def reject(path, old, new, diagnostic):
+        original = path.read_text()
+        assert old in original, old
+        path.write_text(original.replace(old, new, 1))
+        check(1, diagnostic)
+        path.write_text(original)
+
+    main = "https://github.com/Constantine3/rjaq/blob/main/"
+    saved = [home.read_text() for home in homes]
+    for example, target in [
+        ("[Guide][ref]\n\n[ref]: lost.md", "lost.md"),
+        ("![Logo][ref]\n\n  [ref]:\n  <lost.png> (logo)", "lost.png"),
+        ("[Guide](lost.md 'guide')", "lost.md"),
+        ("[Guide](lost.md (guide))", "lost.md"),
+    ]:
+        for home, original in zip(homes, saved):
+            home.write_text(original + f"\n\n{example}\n")
+        check(1, f"README.md -> {target}")
+    for home, original, suffix in zip(homes, saved, ("", ".zh-CN")):
+        home.write_text(original + f"\n\n[Guide][ref] [Guide](docs/guide{suffix}.md 'guide')\n\n"
+                        f"[ref]: docs/guide{suffix}.md (guide)\n\n"
+                        "See `[ref]: missing.md` for an example.\n")
+    check(0, "Benchmark charts are up to date")
+    for target in ("SECURITY.md#absent", "docs/absent.md", "SECURITY.md#security-policy"):
+        if "SECURITY.md" not in inventory["pending"] and target.startswith("SECURITY.md"):
+            continue
+        for home, original in zip(homes, saved):
+            home.write_text(original + f"\n[Report]({main}{target})\n")
+        if target.endswith("#security-policy"):
+            check(0, "Benchmark charts are up to date")
+        else:
+            check(1, f"README.md -> {main}{target}")
+    for home, original in zip(homes, saved):
+        home.write_text(original)
+
+    guide = docs / "guide.md"
+    originals = {page: page.read_text() for page in (guide, docs / "guide.zh-CN.md")}
+    for page, original in originals.items():
+        assert "blob/v0.14.0/docs/guide" in original
+        page.write_text(original.replace("blob/v0.14.0/docs/guide", "blob/v0.14.0/docs/scripting"))
+    check(1, "is not a checked archive target")
+    for page, original in originals.items():
+        page.write_text(original)
+    reject(docs / "ai-benchmarks.md", "#scale-with-the-number-of-groups", "#missing-archive-section",
+           "is not a checked archive target")
+    switch = "[简体中文](guide.zh-CN.md)"
+    reject(guide, switch, "[简体中文]<!-- note -->(guide.zh-CN.md)", "must switch to docs/guide.zh-CN.md")
+    reject(guide, switch, "[简体中文](guide.zh-CN.<!--note-->md)", "docs/guide.md -> guide.zh-CN.")
+    for home, switch in zip(homes, ("[简体中文](README.zh-CN.md)", "[English](README.md)")):
+        for hidden in (f"<!-- {switch} -->", f"<!--\n{switch}\n-->", "\\" + switch):
+            reject(home, switch, hidden, f"{home.name} must switch to")
+        original = home.read_text()
+        home.write_text(original.replace(switch, "\\\\" + switch, 1))
+        check(0, "Benchmark charts are up to date")
+        home.write_text(original)
+    check(0, "Benchmark charts are up to date")
+
+    for command, path in (("rjaq -cs --max-group-bytes 1048576 \\", homes[1]), ("    echo example \\", zh)):
+        for trailing in (" ", "\t"):
+            reject(path, command + "\n", command + trailing + "\n", "commands and examples")
+    reject(zh, "/docs/roadmap.zh-CN.md", "/docs/roadmap.md", "must link to docs/roadmap.zh-CN.md")
+    reject(en, "/docs/roadmap.md", "/docs/roadmap.zh-CN.md", "must link to docs/roadmap.md")
+    reject(homes[1], "%E6%9E%84%E5%BB%BA-1", "构建", "Mismatch in README section")
+    reject(homes[1], "[安装](#安装) · [性能对比](#性能对比)", "[安装](#性能对比) · [性能对比](#安装)",
+           "Mismatch in README section")
+    target = "docs/moved/build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA"
+    reject(homes[1], f"[Build]({target}-1) [First]({target})", f"[Build]({target}) [First]({target}-1)",
+           "Mismatch in README section")
+    reject(homes[0], "build-it-1", "build-it-2", "README.md -> docs/moved/build%20notes.md#build-it-2")
+    reject(homes[1], "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1", "build%20notes.md#build-it-1",
+           "README.zh-CN.md -> docs/moved/build%20notes.md#build-it-1")
+    reject(zh, "[English](build%20notes.md)", "", "must switch to docs/moved/build notes.md")
+    reject(en, "build%20notes.zh-CN.md", "../guide.zh-CN.md", "must switch to docs/moved/build notes.zh-CN.md")
+    reject(zh, 'id="previous"', 'id="other"', "build notes.zh-CN.md -> #previous")
+    reject(zh, "../rjaq-logo.png", "lost.png", "build notes.zh-CN.md -> lost.png")
+    reject(zh, "( ../guide.zh-CN.md )", "( lost.md )", "build notes.zh-CN.md -> lost.md")
+    reject(zh, "( ../rjaq-logo.png )", "( lost.png )", "build notes.zh-CN.md -> lost.png")
+    reject(zh, "public-benchmarks.zh-CN.svg", "public-benchmarks.svg",
+           "build notes.zh-CN.md -> ../public-benchmarks.svg has the wrong image language")
+    reject(work / "AGENTS.md", "docs/ai-benchmarks.md#stable-releases", "docs/lost.md", "AGENTS.md -> docs/lost.md")
+    reject(work / "CHANGELOG.md", "ai-benchmarks.md#stable-releases", "ai-benchmarks.md#lost",
+           "CHANGELOG.md -> docs/ai-benchmarks.md#lost")
+    for old, new, diagnostic in [
+        ("`preamble`", "`different`", "section 0 inline code"),
+        ("## 构建", "### 构建", "heading levels"),
+        ("4. First", "6. First", "lists"),
+        ("- One", "1. One", "lists"),
+        ("- Two", "", "lists"),
+        ("| beta | 开发 |", "| beta |", "table"),
+        ("-5.0%", "+5.0%", "table"),
+        ("12 ms", "12 MiB", "table"),
+        ("-5.0% | +3.0%", "+3.0% | -5.0%", "table"),
+        ("| alpha | 构建！ |\n| beta | 开发 |", "| beta | 开发 |\n| alpha | 构建！ |", "table"),
+        ("printf true", "printf false", "commands and examples"),
+        ("# true", "# false", "commands and examples"),
+    ]:
+        reject(zh, old, new, diagnostic)
+
+    for home in homes:
+        shutil.copy(ROOT / home.name, home)
+    moved.rename(docs / "archive")
+    check(1, "Missing required documentation pair: docs/moved/build notes.md")
+    inventory["required"][-1] = "docs/archive/build notes.md"
+    register.write_text(json.dumps(inventory))
+    check(0, "Benchmark charts are up to date")
+    (docs / "archive").rename(moved)
+    inventory["required"][-1] = "docs/moved/build notes.md"
+    register.write_text(json.dumps(inventory))
+    for doc in (en, zh):
+        doc.write_text(doc.read_text() + "\n[Moved]( ../missing.md )\n")
+    check(1, "build notes.md -> ../missing.md")
+    zh.unlink()
+    check(1, "build notes.md and docs/moved/build notes.zh-CN.md")
+    en.unlink()
+    moved.rmdir()
+    shutil.copy(ROOT / "scripts/doc-pages.json", register)
+    unknown = docs / "unclassified.md"
+    unknown.write_text("# New page")
+    check(1, "docs/unclassified.md and docs/unclassified.zh-CN.md")
+    unknown.unlink()
+    for name in ("guide.md", "guide.zh-CN.md"):
+        (docs / name).unlink()
+    check(1, "docs/guide.md and docs/guide.zh-CN.md")
+    for name in ("guide.md", "guide.zh-CN.md"):
+        shutil.copy(ROOT / "docs" / name, docs)
+
+
 def check_standalone_suites(work):
     """Record the actual --no-build invocations without a compiler or reference programs."""
     expected = [f"tests/{name}.py" for name in (
@@ -129,11 +402,11 @@ esac
     replay_failure(program, output, report)
 
 
-def replay_failure(program, output, report, modes=("ordinary", "optimized")):
+def replay_failure(program, output, report):
     data = (output / "input.jsonl").read_bytes()
     if not data:
         raise AssertionError("missing comparison input")
-    for mode in modes:
+    for mode in ("ordinary", "optimized"):
         replay = subprocess.run([program, *report[mode]], input=data, capture_output=True)
         if (replay.stdout != (output / f"{mode}.stdout").read_bytes()
                 or replay.stderr != (output / f"{mode}.stderr").read_bytes()
@@ -168,39 +441,17 @@ def check_limit_replays(work):
     program = work / "group count"
     program.write_text("#!/bin/sh\nprintf '2\\n'\n")
     program.chmod(0o755)
-    compact = list(group_limit_cases("compact", ["-c"]))
-    structured = list(group_limit_cases("json", ["--json-errors", "-ce"]))
-    if len(compact) != 12 or len(structured) != 12:
-        raise AssertionError("missing direct group-limit checks")
-    check_group_limit(program, work / "success", *compact[0])
+    # planner_checks.py exercises each mismatching command through planner.main.
+    success = next(row for row in group_limit_cases("compact", ["-c"]) if row[2][0] == 0)
+    check_group_limit(program, work / "success", *success)
     if (work / "success").exists():
         raise AssertionError("successful checks should not create a report")
-
-    program.write_text("#!/bin/sh\nprintf '99\\n'\nprintf 'unexpected\\n' >&2\nexit 9\n")
-    for cases in (compact, structured):
-        for option in ("--max-group-bytes", "--max-groups"):
-            case, data, expected = next(row for row in cases if option in row[0]["direct"])
-            output = work / "limit replays" / case["case"]
-            try:
-                check_group_limit(program, output, case, data, expected)
-            except AssertionError as error:
-                if str(output) not in str(error):
-                    raise
-            else:
-                raise AssertionError("missed a group-limit mismatch")
-            report = json.loads((output / "failure.json").read_text())
-            if ("ordinary" in report or "optimized" in report or report["direct"] != case["direct"]
-                    or report["program"] != str(program) or (output / "input.jsonl").read_bytes() != data
-                    or (report["expected_status"], (output / "expected.stdout").read_bytes(),
-                        (output / "expected.stderr").read_bytes()) != expected):
-                raise AssertionError(report)
-            replay_failure(report["program"], output, report, ("direct",))
 
     output = work / "timed out"
     timeout = subprocess.TimeoutExpired("group count", 30, output=b"partial", stderr=b"waiting")
     with patch("subprocess.run", side_effect=timeout):
         try:
-            check_group_limit(program, output, *compact[1])
+            check_group_limit(program, output, *success)
         except AssertionError:
             pass
         else:
@@ -215,15 +466,18 @@ def check_limit_replays(work):
 def check_compatibility(work, check):
     for name in ("docs/compatibility.md", "docs/compatibility.zh-CN.md"):
         (work / name).unlink()
-        check(1, name)
+        check(1, "Missing required documentation pair: docs/compatibility.md")
         shutil.copy(ROOT / name, work / name)
 
     form = ".github/ISSUE_TEMPLATE/compatibility.yml"
+    link = "[已知差异](https://github.com/Constantine3/rjaq/blob/main/docs/compatibility.zh-CN.md)"
     for name, old, new, message in (
         (form, "compatibility.zh-CN.md", "compatibility.md", form),
+        (form, link, f"`{link}`", form),
+        (form, link, f"<!-- {link} -->", form),
         ("docs/guide.zh-CN.md", "compatibility.zh-CN.md#流式过滤器",
          "compatibility.zh-CN.md#脚本调用选项", "Mismatch in docs/guide"),
-        ("README.zh-CN.md", "docs/compatibility.zh-CN.md", "docs/compatibility.md", "wrong language"),
+        ("README.zh-CN.md", "docs/compatibility.zh-CN.md", "docs/compatibility.md", "must link to docs/compatibility.zh-CN.md"),
     ):
         original = (work / name).read_text()
         assert old in original
@@ -253,10 +507,14 @@ def check_benchmarks(work, check):
     controls = [dict(row, program=role, version="other", sha256="b" * 64)
                 for role in ("before", "jq", "jaq")]
 
+    def home(doc):
+        switch = "[English](README.md) | 简体中文" if doc == docs[1] else "English | [简体中文](README.zh-CN.md)"
+        return f"# rjaq\n\n{switch}\n\n"
+
     def fixture(kind="current", cli=version, package=version, asset=digest, rows=None):
         report.write_text(re.sub(r"release-benchmark: (current|historical)", "release-benchmark: " + kind, text))
         for doc, suffix in zip(docs, ("", ".zh-CN")):
-            doc.write_text(f"# rjaq\n\n{comparison} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
+            doc.write_text(home(doc) + f"{comparison} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
                            f"![chart](docs/public-benchmarks{suffix}.svg)\n")
         source.write_text(re.sub(r'println!\("rjaq [0-9.]+"\)', f'println!("rjaq {cli}")', original))
         formula.write_text(f'  version "{package}"\n  sha256 "{asset}"\n')
@@ -270,14 +528,14 @@ def check_benchmarks(work, check):
     check(0, ok)
     # A text-only highlight is checked against the samples too.
     for doc in docs:
-        doc.write_text(f"# rjaq\n\n{comparison} 3.00 ms\n")
+        doc.write_text(home(doc) + f"{comparison} 3.00 ms\n")
     check(0, ok)
     for doc in docs:
         doc.write_text(doc.read_text().replace("3.00 ms", "99.00 ms"))
     check(1, "benchmark figures do not match a single")
     # The complete comparison remains verifiable without any homepage charts.
-    for doc in docs:
-        doc.write_text("# rjaq\n")
+    for doc, prose in zip(docs, ("A command-line query tool.", "命令行查询工具。")):
+        doc.write_text(home(doc) + prose + "\n")
     check(0, ok)
     chart = work / "docs/budget-benchmarks.zh-CN.svg"
     original_chart = chart.read_text()
@@ -350,17 +608,17 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/stable_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
         work = Path(tmp)
-        for directory in ("src", "scripts", "docs", "Formula", ".github/ISSUE_TEMPLATE"):
+        for directory in ("src", "scripts", "docs", "Formula", ".github", "examples", "tests", "proofs"):
             shutil.copytree(ROOT / directory, work / directory, ignore=shutil.ignore_patterns("__pycache__"))
-        for stem in ("README", "CONTRIBUTING", "CHANGELOG"):
-            for suffix in (".md", ".zh-CN.md"):
-                shutil.copy(ROOT / (stem + suffix), work)
+        for path in [*ROOT.glob("*.md"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+            shutil.copy(path, work)
 
         def check(code, diagnostic):
             run = subprocess.run(["./scripts/ci.sh", "check"], cwd=work, text=True, capture_output=True)
             log = run.stdout + run.stderr
             if run.returncode != code or diagnostic not in log:
                 raise AssertionError(f"expected {code} and {diagnostic!r}, got {run.returncode}\n{log}")
+            return log
 
         check(0, "Benchmark charts are up to date")
         main = work / "src/main.rt"
@@ -378,13 +636,17 @@ def main():
         changelog.write_text(re.sub(r"/releases/tag/v[\d.]+", "/releases/tag/v999.0.0", original, count=1))
         check(1, "Mismatch in CHANGELOG release headings")
         changelog.write_text(original)
+        check_inventory(work, check)
+        check_pages(work, check)
         check_compatibility(work, check)
         check_benchmarks(work, check)
         check_standalone_suites(work)
         check_compiler_mismatch(work)
+        subprocess.run([sys.executable, ROOT / "tests/native_checks.py"], check=True)
         check_differential_failure(work)
         check_limit_replays(work)
         check_planner_failure(work)
+    subprocess.run([sys.executable, "scripts/readme_demo.py", "--check"], cwd=ROOT, check=True)
     for suite in ("release_branch_checks", "release_ci_checks", "release_bench_checks",
                   "upgrade_checks", "bench_ai", "bench_queries", "streaming_paths", "upstream/test_log"):
         print(f"Running tests/{suite}.py", flush=True)

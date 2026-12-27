@@ -104,6 +104,9 @@ printf '%s\n' "<p title='say \"hi\"'/>" | jaq --from xml --to xml .
 与官方发布的 [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 和 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) 进行对比。
 [上游测试套件](../tests/upstream/README.md)使用较新的 jaq 开发版快照。
 
+[脚本升级说明](scripting.zh-CN.md#带-bom-或-nul-的-json-输入)对比了 rjaq 0.17.0 与 jq 1.8.2
+遇到 UTF-8 BOM、原始 NUL 字节和 JSON 转义序列时的退出码与部分输出。
+
 [rjaq v0.14.0 正式版](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0)不接受 `trimstr` 和 `totype`，使用 `-o .csv` 时写出 CSV。
 在 0.15.0 中，[#20](https://github.com/Constantine3/rjaq/pull/20)新增了这两个过滤器，并将该文件名对应的默认输出格式改为 JSON。
 [使用指南](guide.zh-CN.md#过滤器与隐藏文件)给出了 0.14.0 的替代写法，
@@ -129,6 +132,12 @@ python3 tests/agent_cli.py ./bazel-bin/rjaq --jq jq --reference jaq
   如果一个位置参数的值不完整或包含多个值，两者都以退出码 2 结束。
   rjaq 在此接受与具名 JSON 参数相同的 XJON 扩展，包括 `+3`。
   无效的 `--argjson` 参数仍对应退出码 5。
+- 当 `--arg`、`--rawfile`、`--slurpfile` 和 `--argjson` 绑定同一个名称时，
+  rjaq 0.17.0 和 jaq 3.2.0 按上述固定顺序应用绑定。因此即使 `--argjson` 最先出现，
+  也会采用它的值。重复使用同一选项时保留最后一个值。本节核对了 16 种有序组合，
+  其中 10 种在 jq 1.8.2 下结果不同。例如，`--arg x alpha --argjson x 2` 会保留先前的
+  `--arg` 值。要让脚本跨工具运行，请使用不同的名称，在过滤器中选择所需的值。
+  [使用指南](guide.zh-CN.md#脚本调用选项)提供了涉及 `$x` 和 `$ARGS.named.x` 的示例。
 - jq 和 rjaq 都支持 `--unbuffered`，标准输入尚未关闭时就能输出结果。
   rjaq 默认也会在每条记录结束时刷新输出。带内存预算的分组计划仍沿用整批输出规则，
   要么输出全部结果，要么完全不输出。
