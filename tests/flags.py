@@ -377,6 +377,116 @@ class Flags(unittest.TestCase):
         self.check(["-c", "map(tobytes) | toyaml | fromyaml"], b'[[],[0]]', b'[b"",b"\\x00"]\n')
         self.check(["--from", "yaml"], b"!!int", status=5)
 
+    def test_yaml_string_tag_properties(self):
+        readers = (["-c", "--from", "yaml", "."], ["-Rsc", "fromyaml"])
+        valid = [
+            (b'!<tag:yaml.org,2002:str> "!!int false"\n', b'"!!int false"\n'),
+            (b'[!<tag:yaml.org,2002:str> "!!int false", 2]\n', b'["!!int false",2]\n'),
+            (b'{a: !<tag:yaml.org,2002:str>\tfalse}\n', b'{"a":"false"}\n'),
+            (b'!!str\t&r false\n', b'"false"\n'),
+            (b'!\t&r text\n', b'"text"\n'),
+            (b'! a\n\nb\n', b'"a\\nb"\n'),
+            (b'!<tag:yaml.org,2002:int>\t&r 7\n', b'7\n'),
+            (b'&r !!str\tfalse\n', b'"false"\n'),
+            (b'!!str\n\na\n  |\n', b'"a |"\n'),
+            (b'!<tag:yaml.org,2002:str>\t|-\n  s\n', b'"s"\n'),
+            (b'a: !<tag:yaml.org,2002:str>\t&r "false"\nb: *r\n', b'{"a":"false","b":"false"}\n'),
+            (b'[!!str &r false, *r]\n', b'["false","false"]\n'),
+            (b'a: !!str &r a\n  |\nb: *r\n', b'{"a":"a |","b":"a |"}\n'),
+            (b'- &r !!str a\n  b:c\n- *r\n', b'["a b:c","a b:c"]\n'),
+            (b'a: !!str\t"@x"\n', b'{"a":"@x"}\n'),
+            (b'- !!str\tx@y\n', b'["x@y"]\n'),
+            (b'[!!str\t"@x", !!str\tx!y]\n', b'["@x","x!y"]\n'),
+        ]
+        invalid = [
+            b"!<tag:yaml.org,2002:str> !!int false\n",
+            b"[!<tag:yaml.org,2002:str> !!int false]\n",
+            b"{a: !<tag:yaml.org,2002:str>\t@x}\n",
+            b"[!<tag:yaml.org,2002:str false]\n",
+            b"!!str\t!<tag:yaml.org,2002:str> false\n",
+            b"!!str\t&r !!int false\n",
+            b"!!str\t&r @x\n",
+            b"!!str\t&r [1]\n",
+            b"!!str\t&r &s false\n",
+            b"&r !!str &s false\n",
+            b"!!str\n\n a: c\nb\n",
+            b"a: !!str &r a\n  b: c\n",
+            b"- &r !!str a # end\n  b\n",
+            b"a: !!str\t@x\n",
+            b"- !!str\t@x\n",
+            b"[!!str\t@x]\n",
+            b"{a: !!str\t@x}\n",
+        ]
+        for tag in (b"!!str", b"!<tag:yaml.org,2002:str>"):
+            valid.extend([
+                (b" &r\n" + tag + b" x: 1\n", b'{"x":1}\n'),
+                (b"a:\n " + tag + b"\nb: z\n", b'{"a":"","b":"z"}\n'),
+                (b"- &r\n " + tag + b"\n- z\n", b'["","z"]\n'),
+                (b"- &r\n " + tag + b"\n x\n- *r\n", b'["x","x"]\n'),
+                (b"a: &r\n # gap\n " + tag + b"\n\nb: *r\n", b'{"a":"","b":""}\n'),
+                (b"a: &r\n " + tag + b"\nb: z\n", b'{"a":"","b":"z"}\n'),
+                (b"a: &r\n" + tag + b" b: z\n", b'{"a":null,"b":"z"}\n'),
+                (b"a:\n b: &r\n " + tag + b' "c": z\n', b'{"a":{"b":null,"c":"z"}}\n'),
+                (b"a:\n -\n  &r\n  " + tag + b"\n - *r\n", b'{"a":["",""]}\n'),
+                (b"a:\n -\n  " + tag + b"\n  x\n - z\n", b'{"a":["x","z"]}\n'),
+                (b"a:\n -\n  # note\n  " + tag + b"\t&r\n  x\n  y\n - *r\n", b'{"a":["x y","x y"]}\n'),
+                (b"a:\n  b:\n   &r\t" + tag + b"\n   x\n  c: *r\n", b'{"a":{"b":"x","c":"x"}}\n'),
+            ])
+            invalid.extend([
+                b"a:\n " + tag + b"\nx\n",
+                b"- &r\n " + tag + b"\nx\n",
+                b"a: &r\n" + tag + b"\nb: z\n",
+                b"a:\n &r\n # gap\n" + tag + b" # note\n b: z\n",
+                b"a:\n b: &r\n " + tag + b"\n c: z\n",
+                b"a: &r " + tag + b"\n" + tag + b"\nb: z\n",
+                b"a:\n - &r\n  " + tag + b"\n # gap\n x\n",
+                b"a: " + tag + b" &r\n\tx\nb: *r\n",
+                b"a:\n -\n  " + tag + b"\n \tx\n - z\n",
+                b"a: &r\t" + tag + b"\n x\n\ty\nb: *r\n",
+            ])
+        invalid.extend([b"a: ! &r x # end\n y\nb: *r\n", b"a: &r\t! x # end\n y\nb: *r\n"])
+        for props in (b"!!str &r", b"&r !!str", b"!<tag:yaml.org,2002:str>\t&r",
+                      b"&r\t!<tag:yaml.org,2002:str>", b"!!str\n &r", b"&r\n !!str"):
+            valid.extend([
+                (props + b"\n\n  |-\n  foo\n", b'"foo"\n'),
+                (b"a: " + props + b"\n a\n |\nb: *r\n", b'{"a":"a |","b":"a |"}\n'),
+                (b"- " + props + b"\n\n  a\n  b:c\n- *r\n", b'["a b:c","a b:c"]\n'),
+            ])
+            invalid.extend([b"a: " + props + b"\n a # end\n c\nb: *r\n",
+                            b"a: " + props + b"\n - item\nb: *r\n",
+                            b"- " + props + b"\n  a\n  # end\n  c\n- *r\n"])
+        for props in (b"!!str\t&r", b"&r\t!!str", b"!!str\n\n&r", b"&r\n!!str"):
+            valid.extend([(props + b" a\n  |\n", b'"a |"\n'),
+                          (props + b" a\n  b:c\n", b'"a b:c"\n')])
+            invalid.extend([props + b" a\n  b: c\n", props + b" a # end\n  b\n"])
+        with tempfile.TemporaryDirectory() as tmp:
+            source, existing, new = (Path(tmp, name + ".yaml") for name in ("in", "out", "new"))
+            for data, expected in valid:
+                with self.subTest(data=data):
+                    for args in readers:
+                        self.check(args, data, expected)
+                    source.write_bytes(data)
+                    existing.write_bytes(b"keep\n")
+                    for output in (existing, new):
+                        self.check(["-o", output, "--to", "yaml", ".", source])
+                        self.assertEqual(source.read_bytes(), data)
+                        self.check(readers[0], output.read_bytes(), expected)
+                    new.unlink()
+                    self.check(["-i", "--to", "yaml", ".", source])
+                    self.check(readers[0], source.read_bytes(), expected)
+            for data in invalid:
+                for args in readers:
+                    with self.subTest(data=data, args=args):
+                        self.check(args, data, status=5)
+                for flags in (["-i"], ["-o", existing], ["-o", new]):
+                    with self.subTest(data=data, flags=flags):
+                        source.write_bytes(data)
+                        existing.write_bytes(b"keep\n")
+                        self.check([*flags, "--to", "yaml", ".", source], status=5)
+                        self.assertEqual(source.read_bytes(), data)
+                        self.assertEqual(existing.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, existing})
+
     def test_yaml_numeric_prefixes_with_attached_hash(self):
         plain = b'+1#x: a\n+1#y: b\n'
         quoted = b'"+1#x": a\n"+1#y": b\n'
@@ -487,7 +597,8 @@ class Flags(unittest.TestCase):
             for code in codes:
                 self.assertNotIn(chr(code).encode(), doc)
                 self.assertEqual(doc.count(f"\\u{code:04x}".encode()), 4)
-            for text in ("a\u0085b", "中文🙂", "茶"):
+            self.assertIn(br'"a\u0085b"', doc)
+            for text in ("中文🙂", "茶"):
                 self.assertIn(text.encode(), doc)
             self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
 
@@ -505,6 +616,56 @@ class Flags(unittest.TestCase):
             self.check(["-i", "--from", "yaml", "--to", "yaml", ".", path])
             check_document(path.read_bytes())
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_yaml_reader_breaks(self):
+        for ch in "\u0085\u2028\u2029":
+            text = "a" + ch + "b"
+            quoted = '# "' + ch + "\\"
+            scalar, key = json.dumps(text), json.dumps(quoted)
+            value = {"meta": {text: 1, "a b": 2, quoted: text}}
+            fields = [scalar + ": 1", "a b: 2", key + ": " + scalar]
+            block = "meta:\n  " + "\n  ".join(fields)
+            flow = "{meta: {" + ", ".join(fields) + "}}"
+            for item, expanded, compact in ((text, scalar, scalar), (value, block, flow)):
+                data = json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode()
+                self.check(["-c", "."], data, data + b"\n")
+                self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+                self.check(["-j", "toyaml"], data, compact.encode())
+                for flags, body in (([], expanded), (["-c"], compact)):
+                    with self.subTest(code=ord(ch), flags=flags, scalar=item == text):
+                        doc = ("---\n" + body + "\n...\n").encode()
+                        self.check([*flags, "--to", "yaml", "."], data, doc)
+                        self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+                        with tempfile.TemporaryDirectory() as tmp:
+                            path = Path(tmp, "breaks.yaml")
+                            path.write_text(json.dumps(item) + "\n")
+                            self.check([*flags, "-i", "--to", "yaml", ".", path])
+                            self.assertEqual(path.read_bytes(), doc)
+                            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_yaml_escaped_key_length(self):
+        # Two quotes and a six-character escape count toward the 1024 limit.
+        # Some block readers count the supplementary character as two units.
+        for prefix, block_explicit, flow_explicit in [
+            ("中" * 1016, False, False), ("中" * 1017, True, True),
+            ("x" * 1014 + "🙂", False, False), ("x" * 1015 + "🙂", True, False),
+            ("x" * 1016 + "🙂", True, True), ("🙂" * 509, True, False),
+        ]:
+            key = prefix + "\u2028"
+            encoded = '"' + prefix + r'\u2028"'
+            for nested in (False, True):
+                item = {"meta": {key: 7}} if nested else {key: 7}
+                data = json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode()
+                block = "? " + encoded + "\n: 7" if block_explicit else encoded + ": 7"
+                flow = "{" + ("? " if flow_explicit else "") + encoded + ": 7}"
+                if nested:
+                    block = "meta:\n  " + block.replace("\n", "\n  ")
+                    flow = "{meta: " + flow + "}"
+                self.check(["-j", "toyaml"], data, flow.encode())
+                for flags, body in (([], block), (["-c"], flow)):
+                    doc = ("---\n" + body + "\n...\n").encode()
+                    self.check([*flags, "--to", "yaml", "."], data, doc)
+                    self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
 
     def test_yaml_marker_prefixes(self):
         for marker in (b"---", b"..."):
@@ -531,6 +692,126 @@ class Flags(unittest.TestCase):
         self.check(["--from", "yaml", "-c"], data, expected)
         self.check(["-Rsc", "fromyaml"], data, expected)
 
+    def test_yaml_plain_root_continuations(self):
+        readers = (["-c", "--from", "yaml", "."], ["-Rsc", "fromyaml"])
+        valid = [
+            (b"a\n  |\n", b'"a |"\n'),
+            (b"a\n  [x\n", b'"a [x"\n'),
+            (b"a\n  {x", b'"a {x"\n'),
+            (b'a\n  "open # end\n', b'"a \\"open"\n'),
+            (b"a\n  'open", b'"a \'open"\n'),
+            (b"  a\n>-\n  b\n", b'"a >- b"\n'),
+            (b"a\n  b#c\n  b:c # end\n", b'"a b#c b:c"\n'),
+            (b"a\r\n  \r\n  b\r\n\r\n\r\n  c", b'"a\\nb\\n\\nc"\n'),
+            (b"  ...\nfoo\n", b'"... foo"\n'),
+            (b"  ---\n  |\n", b'"--- |"\n'),
+            (b"a\n  [x\t# end\n", b'"a [x"\n'),
+            (b"--- a\n  ...\n  --- more # end\n...\n", b'"a ... --- more"\n'),
+            (b"# lead\n  a\n  -   b\n  ? c\n", b'"a -   b ? c"\n'),
+            (b"!!str a\n  |2-\n", b'"a |2-"\n'),
+            (b"!!str\na\n  |\n", b'"a |"\n'),
+            (b"--- !!str # tag\n# before\na\n  [x", b'"a [x"\n'),
+            (b"---\r\n!!str\r\n\r\n  true\r\n  >\r\n", b'"true >"\n'),
+            (b"!!str\n# before\n  123\n\n  'next # end\n", b'"123\\n\'next"\n'),
+            (b"!!str\n\n  false\n", b'"false"\n'),
+            (b'%YAML 1.2\n--- !!str\n"@x"\n', b'"@x"\n'),
+            (b'!!str\n\n# before\n"@x"\n', b'"@x"\n'),
+            (b'  !\r\n\r\n"%x"\r\n', b'"%x"\n'),
+            (b"!<tag:yaml.org,2002:str>\n\n  ',x'\n", b'",x"\n'),
+            (b"!!str\n?x\n  @x\n  %x\n", b'"?x @x %x"\n'),
+            (b"!!str\n-x\n  ,x\n  ]x\n  }x\n", b'"-x ,x ]x }x"\n'),
+            (b"!!str\n:x\n  `x\n", b'":x `x"\n'),
+            (b"!!str\nx@,]}`%\n", b'"x@,]}`%"\n'),
+            (b'%YAML 1.2\n---\n"@x"\n', b'"@x"\n'),
+            (b"?x\n  @x\n  %x\n", b'"?x @x %x"\n'),
+            (b"-x\n  ,x\n  ]x\n  }x\n", b'"-x ,x ]x }x"\n'),
+            (b":x\n  `x\n", b'":x `x"\n'),
+            (b"---\n# lead\na\n  >\n", b'"a >"\n'),
+            (b" a\nb\n...\n", b'"a b"\n'),
+            (b"a\n  [x\n... # x\n", b'"a [x"\n'),
+            (b"a\n...x\n", b'"a ...x"\n'),
+            (b"  !<tag:yaml.org,2002:str>\nfalse\n", b'"false"\n'),
+            (b"  !!str\nfalse\n", b'"false"\n'),
+            (b'  !<tag:yaml.org,2002:str>\n"false"\n', b'"false"\n'),
+            (b"!<tag:yaml.org,2002:str> 42\n", b'"42"\n'),
+        ]
+        invalid = [
+            (b"a\n  b: c\n", b"unexpected YAML mapping"),
+            (b"a\n  [b:\tc\n", b"unexpected YAML mapping"),
+            (b"a\r\n  'b:  \r\n", b"unexpected YAML mapping"),
+            (b"a\n  b:", b"unexpected YAML mapping"),
+            (b"a\n  b # c\nd\n", b"unexpected YAML content after comment"),
+            (b"--- a # end\n\n  [x", b"unexpected YAML content after comment"),
+            (b"a\n  # end\n  d\n", b"unexpected YAML content after comment"),
+            (b"!!str\na\n  b: c\n", b"unexpected YAML mapping"),
+            (b"!!str\na\n  b # c\nd\n", b"unexpected YAML content after comment"),
+            (b"--- !!str\n# before\na\n  b:\tc", b"unexpected YAML mapping"),
+            (b"---\n!!str # tag\n# before\na # end\n  [x\n", b"unexpected YAML content after comment"),
+            (b"  !!int\n%YAML 1.2\n3\n", b"invalid YAML plain scalar start"),
+            (b"--- !!str # tag\r\n# before\r\n%YAML 1.2\r\nx", b"invalid YAML plain scalar start"),
+            (b"!!str @x\n  y\n", b"invalid YAML plain scalar start"),
+            (b"!!str @x", b"invalid YAML plain scalar start"),
+            (b"---\n%x\na", b"invalid YAML plain scalar start"),
+            (b"%YAML 1.2\na\nb", b"expected YAML document marker after directive"),
+            (b" a\nb\n... x\n", b"unexpected content after YAML document end"),
+            (b"a\n  [x\n... x\n", b"unexpected content after YAML document end"),
+            (b"one\r\n...\t bad # comment\r\n", b"unexpected content after YAML document end"),
+            (b"[1]\n...  x", b"unexpected content after YAML document end"),
+        ]
+        for start in (b"@", b"`", b",", b"]", b"}", b"%"):
+            for prefix, end in [(b"  ", b"\n"), (b"# lead\r\n  ", b"\r\n"), (b"--- ", b"\n")]:
+                invalid.append((prefix + start + b"x" + end + b"a", b"invalid YAML plain scalar start"))
+        for tag in (b"!!str", b"!", b"!<tag:yaml.org,2002:str>"):
+            for start in (b"@", b"`", b",", b"]", b"}", b"  %"):
+                invalid.append((tag + b"\n\n" + start + b"x\n", b"invalid YAML plain scalar start"))
+        for args in readers:
+            for data, expected in valid + [
+                (b'"a\n  b"\n', b'"a b"\n'),
+                (b"[a,\n  {b: c}]\n", b'["a",{"b":"c"}]\n'),
+                (b"|\n  a\n  b\n", b'"a\\nb\\n"\n'),
+                (b">-\n  a\n  b\n", b'"a b"\n'),
+                (b"key:\n  - a\n  - b\n", b'{"key":["a","b"]}\n'),
+                (b"&root\n[1, 2]\n", b"[1,2]\n"),
+                (b"---\r\n &r # name\r\n\r\n   --- # end\r\n", b'"---"\n'),
+                (b"\r\n# lead\r\nkey:\r\n  - a\r\n", b'{"key":["a"]}\n'),
+                (b"---\r\n|-\r\n  a\r\n  b\r\n", b'"a\\nb"\n'),
+                (b"!!seq\n  [a, b]\n", b'["a","b"]\n'),
+                (b"!!map\n  {a: 1}\n", b'{"a":1}\n'),
+                (b'!!str\n  "a # b"\n', b'"a # b"\n'),
+                (b"!!str\n  |-\n    a\n    b\n", b'"a\\nb"\n'),
+                (b"!!str\n  >-\n    a\n    b\n", b'"a b"\n'),
+                (b"!!str\n...\n", b'""\n'),
+                (b"a\n  b # end\n---\nc\n  d\n...\n", b'"a b"\n"c d"\n'),
+            ]:
+                with self.subTest(data=data, args=args):
+                    self.check(args, data, expected)
+            for data, error in invalid:
+                with self.subTest(data=data, args=args):
+                    p = subprocess.run([self.program, *args], input=data, capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", b"Error: " + error + b"\n"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source, output, new = (Path(tmp, name + ".yaml") for name in ("in", "out", "new"))
+            for data, expected in valid:
+                for flags, target in [(["-i"], source), (["-o", output], output)]:
+                    with self.subTest(data=data, flags=flags):
+                        source.write_bytes(data)
+                        output.write_bytes(b"keep\n")
+                        self.check([*flags, "--to", "yaml", ".", source])
+                        self.check(readers[0], target.read_bytes(), expected)
+                        if target == output:
+                            self.assertEqual(source.read_bytes(), data)
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, output})
+            for data, _ in invalid:
+                for flags in (["-i"], ["-o", output], ["-o", new]):
+                    with self.subTest(data=data, flags=flags):
+                        source.write_bytes(data)
+                        output.write_bytes(b"keep\n")
+                        self.check([*flags, "--to", "yaml", ".", source], status=5)
+                        self.assertEqual(source.read_bytes(), data)
+                        self.assertEqual(output.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, output})
+
     def test_yaml_quotes_in_plain_strings(self):
         for data, expected in [
             (b"[a 'b, 1]", b"""["a 'b",1]"""),
@@ -543,6 +824,59 @@ class Flags(unittest.TestCase):
             with self.subTest(data=data):
                 self.check(["--from", "yaml", "-c"], data, expected + b"\n")
 
+    def test_xml_output_names(self):
+        for name in ("_key1", "p:x", "雪\u0301·7", "a-._9", "\u00c0\u00d6", "\u037d\u037f",
+                     "\u200c\u200d", "\u3001\ud7ff", "\U00010000\U000effff"):
+            with self.subTest(name=name):
+                node = {"t": name, "a": {name: "v"}}
+                data = json.dumps(node).encode()
+                expected = f'<{name} {name}="v"/>\n'.encode()
+                self.check(["--to", "xml", "."], data, expected)
+                self.check(["-r", "toxml"], data, expected)
+                self.check(["-c", "--from", "xml", "."], expected,
+                           (json.dumps(node, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
+
+        for name in ("", "7day", ".a", "-a", "\u0301x", "order id", "a\tb", "x\n", "x>", "x/", "x=",
+                     "x<", 'a"', "a\u00d7", "a\u037e", "a\u200b", "a\ufdd0", "a\ufffe", "a\U000f0000"):
+            for kind, node in [("element", {"t": name}), ("attribute", {"t": "r", "a": {name: "v"}})]:
+                with self.subTest(name=name, kind=kind):
+                    data = json.dumps(node).encode()
+                    message = f"invalid XML {kind} name"
+                    self.check(["-r", "try toxml catch ."], data, (message + "\n").encode())
+                    for args, status, category in [(["--to", "xml", "."], 2, "io"), (["toxml"], 5, "evaluation")]:
+                        self.check(args, data, status=status)
+                        p = subprocess.run([self.program, "--json-errors", *args], input=data,
+                                           capture_output=True, timeout=10)
+                        self.assertEqual((p.returncode, p.stdout), (status, b""))
+                        event = json.loads(p.stderr)
+                        self.assertEqual((event["status"], event["category"], event["message"]),
+                                         (status, category, message))
+
+    def test_nested_xml_name_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, old, new = (Path(tmp, name + ".xml") for name in ("in", "out", "new"))
+            original = b"<r><s/></r>\n"
+            for query in ('.c[0].t = "7day"', '.c[0].a = {"order id":"42"}'):
+                for flags in (["-i"], ["-o", old], ["-o", new]):
+                    with self.subTest(query=query, flags=flags):
+                        source.write_bytes(original)
+                        old.write_bytes(b"keep\n")
+                        new.unlink(missing_ok=True)
+                        self.check([*flags, "--to", "xml", query, source], status=2)
+                        self.assertEqual(source.read_bytes(), original)
+                        self.assertEqual(old.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, old})
+
+            query = '.c[0].t = "_d7" | .c[0].a = {"p:k1":"42"}'
+            source.write_bytes(original)
+            new.unlink(missing_ok=True)
+            for flags, target in [(["-o", new], new), (["-o", old], old), (["-i"], source)]:
+                self.check([*flags, "--to", "xml", query, source])
+                if target != source:
+                    self.assertEqual(source.read_bytes(), original)
+                self.assertEqual(target.read_bytes(), b'<r><_d7 p:k1="42"/></r>\n')
+                self.check(["-c", ".c[0]", target], expected=b'{"t":"_d7","a":{"p:k1":"42"}}\n')
+
     def test_xml_declaration_and_special_nodes(self):
         for separator in (b" ", b"\t", b"\r", b"\n", b"\r\n"):
             self.check(["--from", "xml", "-c"], b"<?xml" + separator + b'version="1.0"?><r/>',
@@ -550,6 +884,85 @@ class Flags(unittest.TestCase):
         for node in (b'{"pi":{"target":"t","name":"a"}}',
                      b'{"doctype":{"name":"n","target":"a"}}'):
             self.check(["--to", "xml"], node, status=2)
+
+    def test_xml_special_node_boundaries(self):
+        import xml.parsers.expat
+
+        invalid = [
+            ({"comment": "bad--dash"}, "invalid XML comment content"),
+            ({"comment": "bad-"}, "invalid XML comment content"),
+            ({"cdata": "bad]]>text"}, "invalid XML CDATA content"),
+            ({"pi": {"target": "ping", "content": "bad?>text"}},
+             "invalid XML processing instruction content"),
+        ]
+        for node, message in invalid:
+            source = json.dumps(node, ensure_ascii=False).encode()
+            with self.subTest(node=node):
+                plain = subprocess.run([self.program, "--to", "xml"], input=source,
+                                       capture_output=True, timeout=10)
+                structured = subprocess.run([self.program, "--json-errors", "--to", "xml"],
+                                            input=source, capture_output=True, timeout=10)
+                self.assertEqual((plain.returncode, plain.stdout, plain.stderr),
+                                 (2, b"", f"Error: {message}\n".encode()))
+                self.assertEqual((structured.returncode, structured.stdout), (2, b""))
+                event = json.loads(structured.stderr)
+                self.assertEqual(event, {"kind": "diagnostic", "file": "<stdin>",
+                                         "category": "io", "message": message, "status": 2})
+                self.check(["-nc", f"try ({source.decode()} | toxml) catch ."],
+                           expected=json.dumps(message).encode() + b"\n")
+
+        node = {"t": "r", "a": {"k": "v"}, "c": [
+            {"comment": "a-b 雪 &amp;"},
+            {"cdata": "a]] text ]> 雪"},
+            {"pi": {"target": "ping", "content": "a? > b 雪 &amp;"}},
+        ]}
+        source = json.dumps(node, ensure_ascii=False, separators=(",", ":")).encode()
+        document = (b'<r k="v"><!--a-b \xe9\x9b\xaa &amp;--><![CDATA[a]] text ]> '
+                    b'\xe9\x9b\xaa]]><?ping a? > b \xe9\x9b\xaa &amp;?></r>\n')
+        self.check(["--to", "xml"], source, document)
+        parser = xml.parsers.expat.ParserCreate()
+        parser.Parse(document, True)
+        self.check(["--from", "xml", "-c"], document, source + b"\n")
+
+        original = b"<r><!--ok--><![CDATA[ok]]><?ping ok?></r>\n"
+        edits = [
+            ('.c[0].comment="a-->visible<!--b"', "invalid XML comment content"),
+            ('.c[1].cdata="a]]>text<![CDATA[b"', "invalid XML CDATA content"),
+            ('.c[2].pi.content="a?>text<?ping b"',
+             "invalid XML processing instruction content"),
+            ('.c=[{"comment":"valid"},{"comment":"bad--dash"}]',
+             "invalid XML comment content"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "source.xml"
+            output = root / "output.xml"
+            for query, message in edits:
+                with self.subTest(query=query):
+                    path.write_bytes(original)
+                    self.check(["--from", "xml", "--to", "xml", "-i", query, path], status=2)
+                    self.assertEqual(path.read_bytes(), original)
+                    self.assertEqual(set(root.iterdir()), {path})
+
+                    output.write_bytes(b"old\n")
+                    result = subprocess.run(
+                        [self.program, "--json-errors", "--from", "xml", "--to", "xml",
+                         "-o", output, query, path], capture_output=True, timeout=10,
+                    )
+                    self.assertEqual((result.returncode, result.stdout), (2, b""))
+                    self.assertEqual(json.loads(result.stderr), {
+                        "kind": "diagnostic", "file": str(path), "category": "io",
+                        "message": message, "status": 2,
+                    })
+                    self.assertEqual((path.read_bytes(), output.read_bytes()), (original, b"old\n"))
+                    self.assertEqual(set(root.iterdir()), {path, output})
+
+                    output.unlink()
+                    self.check(["--from", "xml", "--to", "xml", "-o", output,
+                                query, path], status=2)
+                    self.assertFalse(output.exists())
+                    self.assertEqual(path.read_bytes(), original)
+                    self.assertEqual(set(root.iterdir()), {path})
 
     def test_xml_doctype_internal_subset(self):
         read = ["--from", "xml", "-c", "."]
@@ -1503,6 +1916,51 @@ class Flags(unittest.TestCase):
         for data in (b"\xb8\x93" + pairs, b"\xbf" + pairs + b"\xff"):
             self.check(["--from", "cbor", "-c", query], data, b'[145,9,167,2,32,"t"]\n')
 
+    def test_cbor_preserves_raw_map_keys(self):
+        source = b'{"%FF":1,"%FE":2}'
+        raw_keys = "with_entries(.key |= @urid)"
+        byte_keys = "with_entries(.key |= (@urid | tobytes))"
+        encoded = bytes.fromhex("a241ff0141fe02")
+        readback = ("[length,(keys_unsorted|map(tobytes)),"
+                    ".[([255]|tobytes)],.[([254]|tobytes)]]")
+
+        self.check(["--to", "cbor", raw_keys], source, encoded)
+        self.check(["--to", "cbor", byte_keys], source, encoded)
+        self.check(["--from", "cbor", "-c", readback], encoded,
+                   b'[2,[b"\\xff",b"\\xfe"],1,2]\n')
+
+        compound = '{([("%FF"|@urid)]):1,([("%FE"|@urid)]):2}'
+        self.check(["-nc", "--to", "cbor", compound],
+                   expected=bytes.fromhex("a28141ff018141fe02"))
+        nested = '{outer:{("%FF"|@urid):1,"�":2}}'
+        self.check(["-nc", "--to", "cbor", nested],
+                   expected=bytes.fromhex("a1656f75746572a241ff0163efbfbd02"))
+
+        # Raw values outside map keys keep their existing lossy text encoding.
+        self.check(["-nc", "--to", "cbor", '"%FF"|@urid'],
+                   expected=bytes.fromhex("63efbfbd"))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "data.json"
+            output = Path(directory) / "output.cbor"
+
+            path.write_bytes(source)
+            self.check(["-i", "--from", "json", "--to", "cbor", raw_keys, path])
+            self.assertEqual(path.read_bytes(), encoded)
+            self.check(["--from", "cbor", "-c", readback], path.read_bytes(),
+                       b'[2,[b"\\xff",b"\\xfe"],1,2]\n')
+
+            for existing in (False, True):
+                path.write_bytes(source)
+                if existing:
+                    output.write_bytes(b"old\n")
+                elif output.exists():
+                    output.unlink()
+                self.check(["-o", output, "--from", "json", "--to", "cbor",
+                            byte_keys, path])
+                self.assertEqual(path.read_bytes(), source)
+                self.assertEqual(output.read_bytes(), encoded)
+
     def test_cbor_simple_values(self):
         args = ["--from", "cbor", "-c"]
         self.check(args, bytes.fromhex("83f4f5f6"), b"[false,true,null]\n")
@@ -1560,6 +2018,156 @@ class Flags(unittest.TestCase):
         for prefix in (b"", b"&r\n"):
             self.check(["-c", "--from", "yaml", "length"], prefix + b"- " * 127 + b"1\n", b"1\n")
             self.check(read, prefix + b"- " * 128 + b"1\n", status=5)
+
+    def test_yaml_root_anchor_indentation(self):
+        read = ["-c", "--from", "yaml", "."]
+        convert = ["-Rsc", "fromyaml"]
+        for prefix, indent in [(b" &r\n", b""), (b"---\n   &r # root\n\n", b" "),
+                               (b" &r\n", b" "), (b" &r\n", b"  ")]:
+            for lines, expected in [
+                ([b"abc"], b'"abc"\n'),
+                ([b"'true'"], b'"true"\n'),
+                ([b"|", b"  one", b"  two"], b'"one\\ntwo\\n"\n'),
+                ([b"first", b"  second"], b'"first second"\n'),
+                ([b"{x: 1}"], b'{"x":1}\n'),
+                ([b"[1]"], b'[1]\n'),
+                ([b"[&p 1, *p]"], b'[1,1]\n'),
+                ([b"x: 1"], b'{"x":1}\n'),
+                ([b"- 1"], b'[1]\n'),
+            ]:
+                source = prefix + b"".join(indent + line + b"\n" for line in lines)
+                with self.subTest(source=source):
+                    self.check(read, source, expected)
+                    self.check(convert, source, expected)
+
+        for source, expected in [
+            (b"   &r\n  |2-\n    x\n", b'"  x"\n'),
+            (b"---\n   &r # root\n\n  >2-\n    x\n", b'"  x"\n'),
+            (b"   &r\n  !!str >2-\n    x\n    y\n", b'"  x\\n  y"\n'),
+            (b"   &r\n  !!str |2-\n    x\n    y\n", b'"  x\\n  y"\n'),
+            (b"   &r\n  !!str\t>2-\n    x\n    y\n", b'"  x\\n  y"\n'),
+            (b"   &r\n  !!str\n  |2-\n    x\n", b'"  x"\n'),
+            (b" &r\n!!str true # end\n", b'"true"\n'),
+            (b'  &a\n "%x"\n', b'"%x"\n'),
+            (b'  &a\n ["%x", "|x", ">x"]\n', b'["%x","|x",">x"]\n'),
+            (b"  &a\n |-\n  %x\n", b'"%x"\n'),
+            (b"%YAML 1.2\n---\n  &a\n plain\n", b'"plain"\n'),
+            (b"  &a\n first\n%literal\n", b'"first %literal"\n'),
+            (b"  &a\nx\n... # note\n", b'"x"\n'),
+            (b"  &a\n!<tag:yaml.org,2002:str> false\n", b'"false"\n'),
+            (b"  &a\n!<tag:yaml.org,2002:str>\nfalse\n", b'"false"\n'),
+            (b"&r\n!!str # tag\nhello\n", b'"hello"\n'),
+            (b" &r\n!!str # tag\n\nhello\n", b'"hello"\n'),
+            (b"&r\n[---, ...]\n", b'["---","..."]\n'),
+            (b"&r\n  ...\n", b'"..."\n'),
+            (b"  &r\n  ---\n", b'"---"\n'),
+            (b"&r\n  !!str ...\n", b'"..."\n'),
+            (b"&r\n!!str ---\n", b'"---"\n'),
+            (b"   &r\n  ---\nfoo\n", b'"--- foo"\n'),
+            (b"&r\n  --- |\n", b'"--- |"\n'),
+            (b"&r\n  ... # end\n...\n", b'"..."\n'),
+            (b"&r\n...\n", b"null\n"),
+            (b"&r\n---\nnext\n", b'null\n"next"\n'),
+            (b" &r\nabc\n  |2-\n    test\n", b'"abc |2- test"\n'),
+            (b" &r\nabc\n  [line\n", b'"abc [line"\n'),
+            (b" &r\nabc\n  ?   text\n%literal\n", b'"abc ?   text %literal"\n'),
+            (b" &r\nabc\n  -   - text\n", b'"abc -   - text"\n'),
+            (b" &r\n>\n  \n  x\n", b'"\\nx\\n"\n'),
+            (b" &r\n>2-\n   \n  x\n", b'" \\nx"\n'),
+            (b" &r\nalpha#part\nsecond # end\n", b'"alpha#part second"\n'),
+            (b' &r\n!!seq [1, !!map {x: ["]", "}"]}]\n', b'[1,{"x":["]","}"]}]\n'),
+            (b' &r\n[&p {a: "1] [2"}, *p]\n', b'[{"a":"1] [2"},{"a":"1] [2"}]\n'),
+            (b"    &r\n   alpha\n  beta\n", b'"alpha beta"\n'),
+            (b" &r\n[1, [2], \"]\"]\n", b'[1,[2],"]"]\n'),
+            (b' &r\n{x: {y: "}"}}\n', b'{"x":{"y":"}"}}\n'),
+        ]:
+            with self.subTest(source=source):
+                self.check(read, source, expected)
+                self.check(convert, source, expected)
+
+        for args in (read, convert):
+            for prefix in (b"&r\nabc\n  ", b" &r\nabc\n  ", b" &r\n  abc\n  ", b" &r\n  abc\n   "):
+                for marker in (b"---", b"..."):
+                    with self.subTest(args=args, prefix=prefix, marker=marker):
+                        self.check(args, prefix + marker + b"\n", b'"abc ' + marker + b'"\n')
+                        self.check(args, prefix + marker + b" more # end\n", b'"abc ' + marker + b' more"\n')
+            self.check(args, b"&r\nabc\n...\n", b'"abc"\n')
+            self.check(args, b"&r\nabc\n---\nnext\n", b'"abc"\n"next"\n')
+
+        invalid = [
+            (b" &r\n[1]\n[2]\n", b"unexpected YAML indentation"),
+            (b" &r\nabc\nx: 1\n", b"unexpected YAML mapping"),
+            (b" &r\n[1] [2]\n", b"unexpected content after YAML collection"),
+            (b" &r\n{x: 1} {y: 2}\n", b"unexpected content after YAML collection"),
+            (b" &r\nabc # end\nsecond\n", b"unexpected YAML content after comment"),
+            (b" &r\n>\n   \n  x\n", b"invalid YAML block scalar indentation"),
+            (b" &r\n!!str |\n   \n\n  x\n", b"invalid YAML block scalar indentation"),
+            (b" &r\nabc\n# end\nsecond\n", b"unexpected YAML content after comment"),
+            (b" &r\n!!seq [1] [2]\n", b"unexpected content after YAML collection"),
+            (b" &r\n{x: [1] [2]}\n", b"unexpected content after YAML collection"),
+            (b" &r\n[&v [1] [2]]\n", b"unexpected content after YAML collection"),
+            (b" &r\n!!map {x: !!seq [1] [2]}\n", b"unexpected content after YAML collection"),
+            (b" &r\n&p 1\n", b"duplicate YAML anchor"),
+            (b" &r\n[&p &q 1]\n", b"duplicate YAML anchor"),
+            (b" &r\n!!str !!seq [1]\n", b"invalid YAML node properties"),
+            (b" &r\n!!seq\t[1] [2]\n", b"unexpected content after YAML collection"),
+            (b" &r\n{x: y: z}\n", b"invalid YAML plain scalar"),
+            (b" &r\n]abc\n", b"invalid YAML plain scalar"),
+            (b"  &a\n %x\n", b"invalid YAML plain scalar"),
+            (b"  &a\n%YAML 1.2\na\n", b"invalid YAML plain scalar"),
+            (b"  &a\nx\n... bad\n", b"unexpected content after YAML document end"),
+            (b"  &a\n !!str %x\n", b"invalid YAML plain scalar"),
+            (b"  &a\n !!str\n %x\n", b"invalid YAML plain scalar"),
+            (b"%YAML 1.2\n  &a\n x\n", b"expected YAML document marker after directive"),
+            (b"&r\n  --- # end\nsecond\n", b"unexpected YAML content after comment"),
+            (b" &r\n[1}2]\n", b"unexpected content after YAML collection"),
+            (b" &r\n{x: [1}2]}\n", b"unexpected content after YAML collection"),
+            (b" &r\n[*missing]\n", b"unknown YAML alias: missing"),
+            (b"key: &r\n[1]\n", b"expected YAML mapping"),
+        ]
+        for indicator in (b"%x", b"|x", b">x"):
+            for node in (b"[" + indicator + b"]", b"{key: !!str " + indicator + b"}",
+                         b"[{key: [&v " + indicator + b"]}]"):
+                invalid.append((b"  &a\n " + node + b"\n", b"invalid YAML plain scalar"))
+        # A quote or flow opener on a continuation cannot hide a separator.
+        for start in ("[", "{", '"', "'", "|", "x"):
+            prefix = b" &r\nabc\n  " + start.encode()
+            for tail, kept in [(b"line # end: note", "line"), (b"line\t# end", "line"),
+                               (b"line#part", "line#part"), (b"a:b", "a:b")]:
+                source = prefix + tail + b"\n"
+                expected = json.dumps("abc " + start + kept).encode() + b"\n"
+                with self.subTest(source=source):
+                    self.check(read, source, expected)
+                    self.check(convert, source, expected)
+            for tail in (b"line: v", b"line:", b"line:\tv"):
+                invalid.append((prefix + tail + b"\n", b"unexpected YAML mapping"))
+            invalid.append((prefix + b"line # end\nsecond\n", b"unexpected YAML content after comment"))
+        for source, error in invalid:
+            for args in (read, convert):
+                with self.subTest(source=source, args=args):
+                    p = subprocess.run([self.program, *args], input=source, capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", b"Error: " + error + b"\n"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "root.yaml")
+            edit = ["-i", "--to", "yaml", ".", path]
+            path.write_bytes(b" &r\n[&p 1, *p]\n")
+            self.check(edit)
+            self.check(read, path.read_bytes(), b"[1,1]\n")
+            path.write_bytes(b"  &a\n!<tag:yaml.org,2002:str>\nfalse\n")
+            self.check(edit)
+            self.check(read, path.read_bytes(), b'"false"\n')
+            output = Path(tmp, "keep.yaml")
+            output.write_bytes(b"keep\n")
+            for malformed, _ in invalid:
+                for args in (edit, ["-o", output, "--to", "yaml", ".", path],
+                             ["-o", Path(tmp, "new.yaml"), "--to", "yaml", ".", path]):
+                    with self.subTest(malformed=malformed, args=args):
+                        path.write_bytes(malformed)
+                        self.check(args, status=5)
+                        self.assertEqual(path.read_bytes(), malformed)
+                        self.assertEqual(output.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {path, output})
 
     def test_yaml(self):
         self.check(["--from", "yaml", "-c"],
@@ -1654,6 +2262,61 @@ class Flags(unittest.TestCase):
             self.check(["-nc", "--slurpfile", "x", path, "$x"], expected=b'["\xff",2]\n')
             self.check(["-nc", "-L", directory, 'import "data" as $x; $x'],
                        expected=b'["\xff",2]\n')
+
+    def test_halt_error_exit_codes(self):
+        # Pin the observed status independently of the implementation's conversion.
+        cases = [
+            ("0", 0, None), ("7", 7, None), ("255", 255, None),
+            ("256", 0, None), ("-256", 0, None), ("257", 1, None),
+            ("512", 0, None), ("-512", 0, None),
+            ("2147483648", 5, '"number too large to fit in target type"'),
+            ("0.5", 5, "cannot use 0.5 as integer"),
+        ]
+
+        def check(code, status, error, flags, prefix, edit):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                src = root / "input.json"
+                files = {"input.json": b"1\n", "keep.json": b"42\n"}
+                for name, data in files.items():
+                    (root / name).write_bytes(data)
+                output = []
+                if edit == "-i":
+                    output = ["-i"]
+                elif edit:
+                    output = ["-o", root / edit]
+                halt = f'"bad" | halt_error({code})'
+                query = f"0, ({halt})" if prefix else halt
+                args = [self.program, *flags, *output, query]
+                if edit:
+                    args.append(src)
+                p = subprocess.run(args, input=b"", capture_output=True, timeout=10)
+                self.assertEqual(p.returncode, status)
+                self.assertEqual(p.stdout, b"0\n" if prefix and not edit else b"")
+                self.assertEqual({path.name: path.read_bytes() for path in root.iterdir()}, files)
+                # halt_error writes its argument before converting the code.
+                # Only a conversion error adds a diagnostic after the raw bytes.
+                if error is None:
+                    self.assertEqual(p.stderr, b"bad")
+                elif "--json-errors" in flags:
+                    self.assertEqual(p.stderr[:4], b"bad{")
+                    self.assertTrue(p.stderr.endswith(b"\n"))
+                    self.assertEqual(p.stderr.count(b"\n"), 1)
+                    event = json.loads(p.stderr[3:])
+                    self.assertIs(type(event["status"]), int)
+                    self.assertEqual(event, dict(kind="diagnostic", file=str(src) if edit else "<stdin>",
+                                                 category="evaluation", message=error, status=5))
+                else:
+                    location = f"{src}: " if edit else ""
+                    self.assertEqual(p.stderr, f"badError: {location}{error}\n".encode())
+
+        for code, status, error in cases:
+            for prefix, edit in [(False, None), (True, None), (True, "-i"),
+                                 (True, "keep.json"), (True, "new.json")]:
+                for mode in (("-c", "-ce") if edit else ("-nc", "-nce")):
+                    for flags in ([mode], ["--json-errors", mode]):
+                        with self.subTest(code=code, flags=flags, prefix=prefix, edit=edit):
+                            check(code, status, error, flags, prefix, edit)
 
     def test_halt_error_evaluates_and_prints_before_converting(self):
         for expr, status, out, err in [

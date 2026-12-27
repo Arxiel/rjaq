@@ -189,6 +189,41 @@ fn truncate_stream_keeps_only_deeper_paths() {
 
 #[test]
 #[unconfined]
+fn sequence_recovery_discards_only_unfinished_stream_roots() {
+    use std::cell::Cell;
+    use std::rc::Rc;
+    // Feed the evaluator the recovery count alongside each visible event.
+    // The CLI tests exercise the reader and its stderr diagnostics.
+    for (filter, events, expected) in [
+        ("fromstream(inputs)",
+         vec![(0, r#"[["stale"],1]"#), (1, "[[0],2]"), (1, "[[0]]")], vec!["[2]".to_string()]),
+        ("fromstream(1 | truncate_stream(inputs)) | .id",
+         vec![(0, r#"[[0,"id"],3]"#), (0, r#"[[0,"id"]]"#), (0, r#"[[1,"id"],77]"#),
+              (2, r#"[[0,"ok"],1]"#), (2, r#"[[0,"ok"]]"#), (2, "[[0]]")],
+         vec!["3".to_string(), "null".to_string()]),
+    ] {
+        let count = Rc::new(Cell::new(0usize));
+        let reader = count.clone();
+        let mut events = events.into_iter();
+        let mut runtime = eval::Runtime::reader(Vec::new(), Box::new(move || {
+            let Some((n, event)) = events.next() else { return Ok(None); };
+            reader.set(n);
+            cli::single(event).map(Some).map_err(|e| (5, e))
+        }));
+        runtime.stream_recoveries = Some(count);
+        let mut out = Vec::new();
+        let expr = crate::parser::parse(filter).unwrap();
+        let halted = eval::run(&expr, &json::Value::Null, &runtime, &mut |v| {
+            out.push(json::stringify(v));
+            Ok(())
+        }).unwrap();
+        assert!(halted.is_none());
+        assert_eq!(out, expected);
+    }
+}
+
+#[test]
+#[unconfined]
 fn fromstream_emits_only_complete_roots_and_stops_on_demand() {
     check(
         r#"fromstream([["a",2],1],[["a",2],2],[["a"]],[[],false],[[0]],[[0],9])"#,
@@ -327,6 +362,12 @@ fn xml_name_ranges_and_processing_instruction_text() {
     for invalid in [r#""<·a/>""#, r#""<\u0301e/>""#, r#""<x\u00a0a='v'/>""#] {
         assert!(run("fromxml", invalid).is_err());
     }
+    for invalid in [
+        r#"{"t":""}"#, r#"{"t":"7day"}"#, r#"{"t":"r","a":{"order id":"42"}}"#,
+        r#"{"t":"r","c":[{"t":"ok"},{"t":"a/"}]}"#, r#"{"t":"r","a":{"x\u037e":"v"}}"#,
+    ] {
+        check("try toxml catch false", invalid, &["false"]);
+    }
 }
 
 #[test]
@@ -349,6 +390,29 @@ fn xml_special_nodes_reject_unrecognised_fields() {
         r#"{"doctype":{"name":"root","content":"ignored"}}"#,
     ] {
         check("try toxml catch false", node, &["false"]);
+    }
+}
+
+#[test]
+#[unconfined]
+fn xml_special_nodes_preserve_their_delimiters() {
+    for node in [
+        r#"{"comment":"a-b 雪 &amp;"}"#,
+        r#"{"cdata":"a]] text ]> 雪"}"#,
+        r#"{"pi":{"target":"ping","content":"a? > b 雪 &amp;"}}"#,
+    ] {
+        check("toxml | fromxml", node, &[node]);
+    }
+    for (node, error) in [
+        (r#"{"comment":"bad--dash"}"#, r#""invalid XML comment content""#),
+        (r#"{"comment":"bad-"}"#, r#""invalid XML comment content""#),
+        (r#"{"cdata":"bad]]>text"}"#, r#""invalid XML CDATA content""#),
+        (
+            r#"{"pi":{"target":"ping","content":"bad?>text"}}"#,
+            r#""invalid XML processing instruction content""#,
+        ),
+    ] {
+        check("try toxml catch .", node, &[error]);
     }
 }
 
@@ -709,6 +773,37 @@ fn cbor_requires_single_byte_boolean_and_null() {
     for raw in ["[248,20]", "[248,21]", "[248,22]"] {
         check("try (tobytes | fromcbor) catch 42", raw, &["42"]);
     }
+}
+
+#[test]
+#[unconfined]
+fn cbor_preserves_raw_strings_inside_map_keys() {
+    check(
+        r#"{("%FF"|@urid):1,("%FE"|@urid):2} as $m |
+            [($m|tocbor == ([162,65,255,1,65,254,2]|tobytes)),
+             ($m|tocbor|fromcbor|
+                [length,(keys_unsorted|map(tobytes)),
+                 .[([255]|tobytes)],.[([254]|tobytes)]])]"#,
+        "null",
+        &[r#"[true,[2,[b"\xff",b"\xfe"],1,2]]"#],
+    );
+    check(
+        r#"{([("%FF"|@urid)]):1,([("%FE"|@urid)]):2} as $m |
+            [($m|tocbor == ([162,129,65,255,1,129,65,254,2]|tobytes)),
+             ($m|tocbor|fromcbor|length),
+             ($m|tocbor|fromcbor|.[[([255]|tobytes)]])]
+        "#,
+        "null",
+        &["[true,2,1]"],
+    );
+    check(
+        r#"[{outer:{("%FF"|@urid):1,("�"):2}}|tocbor|fromcbor|.outer|length,
+            (("%FF"|@urid)|tocbor == ([99,239,191,189]|tobytes)),
+            (("é")|tocbor == ([98,195,169]|tobytes)),
+            (([255]|tobytes)|tocbor == ([65,255]|tobytes))]"#,
+        "null",
+        &["[2,true,true,true]"],
+    );
 }
 
 #[test]

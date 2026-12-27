@@ -177,6 +177,29 @@ the exit status and category for an unknown or missing code. Ignore extra
 keys and keep missing counts distinct from zero. The [CLI tests](../tests/agent_cli.py)
 also exercise an open input pipe.
 
+## Choose an explicit failure status
+
+On Linux, rjaq 0.17.0 keeps the low 8 bits of a signed 32-bit integer
+passed to `halt_error`. Run these probes separately. The last one exits 7.
+
+```sh
+rjaq -nc '"bad" | halt_error(256)'
+rjaq -nce '"bad" | halt_error(-256)'
+rjaq --json-errors -nc '0, ("bad" | halt_error(7))'
+```
+
+All three write exactly `bad` to stderr without a newline, even with
+`--json-errors`. The first two exit 0 with empty stdout. The last prints
+`0` and LF before stopping. With `-i` or `-o`, a halt discards the staged
+output for that file even when the status is 0.
+
+Reserve `halt_error(0)` for deliberate success. If a script relies on the
+exit status to detect failure, use a fixed, tested nonzero code such as
+`7` and put the count in the message. Passing a counter as the code can
+turn a multiple of 256 into status 0. Even with `-e`, status 0 alone
+cannot confirm that an edit was committed. See `test_halt_error_exit_codes` in the
+[flag tests](../tests/flags.py).
+
 ## Discover an option before running a script
 
 Development builds with `--capabilities` return a versioned inventory. Read
@@ -246,6 +269,34 @@ The default release cases stay unchanged.
 
 ```sh
 python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
+```
+
+## Keep CBOR output when editing a file
+
+Work on a disposable copy. Select the writer with `--to cbor` and read
+the edited file back to check both values and item count. This example
+writes one integer and prints just `1` followed by LF.
+
+```sh
+printf '\001' > n.cbor &&
+rjaq -ic --to cbor . n.cbor &&
+rjaq -c . n.cbor
+```
+
+`--from cbor` selects only the reader. One invocation uses one writer, so
+run separate commands for files that need different output formats.
+`--check` cannot verify the input bytes, the write or the resulting items.
+Preserving `01` here does not guarantee byte-for-byte preservation of
+arbitrary CBOR.
+
+**Compatibility check.** On 0.17.0, `-i` alone defaults to JSON. Even with
+`--from cbor`, the example without an explicit writer stores `31 0a`.
+Reading those bytes as CBOR succeeds and yields two integers, `-18` and
+`10`. With `-o`, the destination extension selects the writer unless
+`--to` overrides it. Compare two local builds in a fresh report directory.
+
+```sh
+python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --case cbor-edit --output cbor-edit
 ```
 
 ## Protect edits that select a path with `//`

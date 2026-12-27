@@ -1,5 +1,6 @@
 """Exercise the PR job in an isolated tree with deliberately broken inputs."""
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,28 @@ from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from doc_pairs import sections
+
+
+def check_maintainer_commands():
+    # Both translations could omit a command or hide it in the same HTML comment.
+    def commands(path):
+        return {line for section in sections(path) for block in section.examples
+                if block[0] == "sh" for line in block[1:]}
+
+    required = ('python3 scripts/release.py verify "$tag"', "python3 scripts/check-dialect.py")
+    for name in ("AGENTS.md", "AGENTS.zh-CN.md"):
+        visible = commands(ROOT / name)
+        for command in required:
+            if command not in visible:
+                raise AssertionError(f"{name} is missing the required command {command}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "AGENTS.md"
+        page.write_text(f"<!--\n```sh\n{required[0]}\n```\n-->\n", encoding="utf-8")
+        if commands(page):
+            raise AssertionError("An HTML comment cannot supply a required command")
 
 
 def check_floating_answers():
@@ -59,31 +82,34 @@ def check_inventory(work, check):
         zh = en.with_suffix(".zh-CN.md")
         guide = work / "docs/guide.zh-CN.md"
         migrating = name in inventory["pending"]
+        base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
         if migrating:
             del inventory["pending"][name]
             inventory["required"].append(name)
             register.write_text(json.dumps(inventory))
-            base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
             en.write_text(f"# Instructions\nEnglish | [简体中文]({base}{zh.name})\n\nRun the checks.\n")
             zh.write_text(f"# 说明\n[English]({base}{en.name}) | 简体中文\n\n运行检查。\n")
-            if name == ".github/PULL_REQUEST_TEMPLATE.md":
-                for page, other_page in ((en, zh), (zh, en)):
-                    original = page.read_text()
-                    page.write_text(original.replace(base, ""))
-                    check(1, f"must switch to {base}{other_page.name}")
-                    page.write_text(original)
-                other = "docs/new-handbook.md"
-                (work / other).write_text("# Handbook\n\nBuild and test locally.\n")
-                check(1, "Unclassified pair: docs/new-handbook.md")
-                inventory["pending"][other] = 382
-                register.write_text(json.dumps(inventory))
-                check(1, "Unknown pending translation: docs/new-handbook.md (#382)")
-                del inventory["pending"][other]
-                register.write_text(json.dumps(inventory))
-                (work / other).unlink()
-            if name == "tests/upstream/README.md":
-                check(1, f"must link to {zh.relative_to(work)}")
-                guide.write_text(guide.read_text().replace(name, str(zh.relative_to(work))))
+        if name == ".github/PULL_REQUEST_TEMPLATE.md":
+            for page, other_page in ((en, zh), (zh, en)):
+                original = page.read_text()
+                page.write_text(original.replace(base, ""))
+                check(1, f"must switch to {base}{other_page.name}")
+                page.write_text(original)
+            other = "docs/new-handbook.md"
+            (work / other).write_text("# Handbook\n\nBuild and test locally.\n")
+            check(1, "Unclassified pair: docs/new-handbook.md")
+            inventory["pending"][other] = 382
+            register.write_text(json.dumps(inventory))
+            check(1, "Unknown pending translation: docs/new-handbook.md (#382)")
+            del inventory["pending"][other]
+            register.write_text(json.dumps(inventory))
+            (work / other).unlink()
+        if name == "tests/upstream/README.md":
+            target = str(zh.relative_to(work))
+            original = guide.read_text()
+            guide.write_text(original.replace(target, name))
+            check(1, f"must link to {target}")
+            guide.write_text(original.replace(name, target))
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()
@@ -381,6 +407,34 @@ def check_compiler_mismatch(work):
             compiler.chmod(0o755)
 
 
+def verify_gnu_time():
+    """Exercise the benchmark command before dispatching any offline suite."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        bench = importlib.import_module("bench-queries")
+    finally:
+        sys.path.pop(0)
+    with tempfile.TemporaryDirectory() as tmp:
+        rss = Path(tmp) / "rss"
+        cmd = bench.time_command(rss, [sys.executable, "-c", "pass"])
+        try:
+            result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            if (result.returncode == 0 and not result.stderr
+                    and re.fullmatch(rb"[0-9]+\n?", rss.read_bytes())):
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    print("Install GNU time at /usr/bin/time with support for -o FILE -f %M. "
+          "The shell built-in time cannot be used. Retry with python3 tests/ci_checks.py.",
+          file=sys.stderr)
+    raise SystemExit(2)
+
+
+# Check the measurement tool before any offline suite starts.
+if __name__ == "__main__":
+    verify_gnu_time()
+
+
 def check_differential_failure(work):
     program = work / "mismatch"
     program.write_text("""#!/bin/sh
@@ -401,11 +455,11 @@ esac
     replay_failure(program, output, report)
 
 
-def replay_failure(program, output, report, modes=("ordinary", "optimized")):
+def replay_failure(program, output, report):
     data = (output / "input.jsonl").read_bytes()
     if not data:
         raise AssertionError("missing comparison input")
-    for mode in modes:
+    for mode in ("ordinary", "optimized"):
         replay = subprocess.run([program, *report[mode]], input=data, capture_output=True)
         if (replay.stdout != (output / f"{mode}.stdout").read_bytes()
                 or replay.stderr != (output / f"{mode}.stderr").read_bytes()
@@ -436,54 +490,6 @@ def check_planner_failure(work):
     replay_failure(report["program"], output, report)
 
 
-def check_limit_replays(work):
-    program = work / "group count"
-    program.write_text("#!/bin/sh\nprintf '2\\n'\n")
-    program.chmod(0o755)
-    compact = list(group_limit_cases("compact", ["-c"]))
-    structured = list(group_limit_cases("json", ["--json-errors", "-ce"]))
-    if len(compact) != 12 or len(structured) != 12:
-        raise AssertionError("missing direct group-limit checks")
-    check_group_limit(program, work / "success", *compact[0])
-    if (work / "success").exists():
-        raise AssertionError("successful checks should not create a report")
-
-    program.write_text("#!/bin/sh\nprintf '99\\n'\nprintf 'unexpected\\n' >&2\nexit 9\n")
-    for cases in (compact, structured):
-        for option in ("--max-group-bytes", "--max-groups"):
-            case, data, expected = next(row for row in cases if option in row[0]["direct"])
-            output = work / "limit replays" / case["case"]
-            try:
-                check_group_limit(program, output, case, data, expected)
-            except AssertionError as error:
-                if str(output) not in str(error):
-                    raise
-            else:
-                raise AssertionError("missed a group-limit mismatch")
-            report = json.loads((output / "failure.json").read_text())
-            if ("ordinary" in report or "optimized" in report or report["direct"] != case["direct"]
-                    or report["program"] != str(program) or (output / "input.jsonl").read_bytes() != data
-                    or (report["expected_status"], (output / "expected.stdout").read_bytes(),
-                        (output / "expected.stderr").read_bytes()) != expected):
-                raise AssertionError(report)
-            replay_failure(report["program"], output, report, ("direct",))
-
-    output = work / "timed out"
-    timeout = subprocess.TimeoutExpired("group count", 30, output=b"partial", stderr=b"waiting")
-    with patch("subprocess.run", side_effect=timeout):
-        try:
-            check_group_limit(program, output, *compact[1])
-        except AssertionError:
-            pass
-        else:
-            raise AssertionError("missed a group-limit timeout")
-    report = json.loads((output / "failure.json").read_text())
-    if (report["direct_status"] is not None or report["direct_error"] != str(timeout)
-            or (output / "direct.stdout").read_bytes() != b"partial"
-            or (output / "direct.stderr").read_bytes() != b"waiting"):
-        raise AssertionError(report)
-
-
 def check_community(work, check):
     for stem in ("CODE_OF_CONDUCT", "SECURITY", ".github/PULL_REQUEST_TEMPLATE"):
         for suffix in (".md", ".zh-CN.md"):
@@ -492,7 +498,13 @@ def check_community(work, check):
             check(1, name)
             shutil.copy(ROOT / name, work / name)
 
+    policy = "[安全政策](https://github.com/Constantine3/rjaq/blob/main/SECURITY.zh-CN.md)"
     for name, old, new in (
+        (".github/ISSUE_TEMPLATE/feature.yml", policy, f"<!-- {policy} -->"),
+        ("SECURITY.md", '<a name="安全问题报告"></a>', ""),
+        ("CODE_OF_CONDUCT.md", '<a name="rjaq-社区行为准则"></a>', ""),
+        (".github/PULL_REQUEST_TEMPLATE.md", "CONTRIBUTING.zh-CN.md", "missing.md"),
+        (".github/ISSUE_TEMPLATE/feature.yml", "[安全政策]", "`[安全政策]`"),
         ("CODE_OF_CONDUCT.zh-CN.md", "[English](CODE_OF_CONDUCT.md)", "<!-- [English](CODE_OF_CONDUCT.md) -->"),
         (".github/PULL_REQUEST_TEMPLATE.md", "/blob/main/.github/", "/pull/"),
         (".github/PULL_REQUEST_TEMPLATE.zh-CN.md", "SECURITY.zh-CN.md", "SECURITY.md"),
@@ -506,17 +518,54 @@ def check_community(work, check):
         page.write_text(original.replace(old, new))
         check(1, name)
         page.write_text(original)
-
     form = work / ".github/ISSUE_TEMPLATE/bug.yml"
     original = form.read_text()
     en = "https://github.com/Constantine3/rjaq/blob/main/SECURITY.md"
     zh = en.replace(".md", ".zh-CN.md")
-    link = f"[安全政策]({zh})"
     swapped = original.replace(en, "PLACEHOLDER").replace(zh, en).replace("PLACEHOLDER", zh)
-    for broken in (swapped, original.replace(link, f"<!-- {link} -->"), original.replace(link, f"`{link}`")):
+    english = f"[SECURITY.md]({en})"
+    reordered = original.replace(english, "PLACEHOLDER").replace(policy, english).replace("PLACEHOLDER", policy)
+    for broken in (swapped, reordered, original.replace(english, f"[]({en})"),
+                   original.replace(policy, f"<!-- {policy} -->"),
+                   original.replace(policy, f"`{policy}`")):
         form.write_text(broken)
-        check(1, "bug.yml must link to both security policies in language order")
+        check(1, "bug.yml must link each language to its own")
     form.write_text(original)
+
+    # Replacing both private links by images preserves pairing but removes the route.
+    for name, label in (("SECURITY.md", "Report a vulnerability on GitHub"),
+                        ("SECURITY.zh-CN.md", "GitHub 私密报告")):
+        page = work / name
+        page.write_text(page.read_text().replace(f"[{label}]", f"![{label}]"))
+    check(1, "SECURITY.md must link to https://github.com/Constantine3/rjaq/security/advisories/new")
+    for name in ("SECURITY.md", "SECURITY.zh-CN.md"):
+        shutil.copy(ROOT / name, work / name)
+
+
+def check_limit_replays(work):
+    program = work / "group count"
+    program.write_text("#!/bin/sh\nprintf '2\\n'\n")
+    program.chmod(0o755)
+    # planner_checks.py exercises each mismatching command through planner.main.
+    success = next(row for row in group_limit_cases("compact", ["-c"]) if row[2][0] == 0)
+    check_group_limit(program, work / "success", *success)
+    if (work / "success").exists():
+        raise AssertionError("successful checks should not create a report")
+
+    output = work / "timed out"
+    timeout = subprocess.TimeoutExpired("group count", 30, output=b"partial", stderr=b"waiting")
+    with patch("subprocess.run", side_effect=timeout):
+        try:
+            check_group_limit(program, output, *success)
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError("missed a group-limit timeout")
+    report = json.loads((output / "failure.json").read_text())
+    if (report["direct_status"] is not None or report["direct_error"] != str(timeout)
+            or (output / "direct.stdout").read_bytes() != b"partial"
+            or (output / "direct.stderr").read_bytes() != b"waiting"):
+        raise AssertionError(report)
 
 
 def check_benchmarks(work, check):
@@ -636,7 +685,9 @@ def check_benchmarks(work, check):
 
 
 def main():
+    check_maintainer_commands()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
+    subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
     subprocess.run([sys.executable, ROOT / "tests/stable_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
@@ -670,8 +721,8 @@ def main():
         check(1, "Mismatch in CHANGELOG release headings")
         changelog.write_text(original)
         check_inventory(work, check)
-        check_pages(work, check)
         check_community(work, check)
+        check_pages(work, check)
         check_benchmarks(work, check)
         check_standalone_suites(work)
         check_compiler_mismatch(work)
