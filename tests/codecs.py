@@ -313,16 +313,10 @@ def self_test():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("program", type=Path, nargs="?")
+    parser.add_argument("program", type=Path)
     parser.add_argument("--reference", type=Path)
-    parser.add_argument("--self-test", action="store_true")
     options = parser.parse_args()
-    if options.self_test:
-        self_test()
-        print("self-test passed (all 14 negative substitutions rejected + positive controls)")
-    elif options.program is None:
-        parser.error("program is required unless --self-test is given")
-    else:
-        if options.reference:
-            check(options.reference.resolve())
-        check(options.program.resolve())
+    self_test()
+    if options.reference:
+        check(options.reference.resolve())
+    check(options.program.resolve())
