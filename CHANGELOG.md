@@ -98,6 +98,11 @@ where you can download the binaries and checksums. Dates are in UTC.
   while validating the full record. The built-in `empty` also works as a fallback.
   With 64 MiB of message content, median peak RSS fell from 66.641 to
   2.469 MiB. The plain path control took 6.07% longer on the same host.
+- [Indexed summaries with a scalar default](docs/ai-benchmarks.md#scalar-defaults-in-indexed-summaries)
+  can skip a wide sibling of `usage`. At 64 MiB, median peak RSS fell
+  from 68,156 to 2,652 KiB in the first run. The plain summary took
+  4.21% and 4.58% longer in two runs. Fields inside `usage` can still
+  contribute to the peak.
 - With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
   now sums a [nested counter](docs/ai-benchmarks.md#summing-nested-counters)
   in one pass. On 65,536 JSONL rows, median peak RSS fell from 111.973 to

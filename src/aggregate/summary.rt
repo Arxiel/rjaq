@@ -179,7 +179,9 @@ impl Node {
                 } else {
                     let f = field(e, None)?;
                     if f.identity() { return None; }
-                    if f.default.is_none() && let Some((prefix, spec)) = nth(&f.path) {
+                    if !matches!(f.default, Some(Value::Array(_) | Value::Object(_) | Value::Map(_)))
+                        && let Some((prefix, spec)) = nth(&f.path)
+                    {
                         root.add(prefix, i, Some(Plan::new(spec)))?;
                     } else if f.literal.is_none() {
                         root.add(&f.path, i, None)?;
@@ -206,7 +208,15 @@ impl Node {
         for (i, (key, column)) in pairs.iter().enumerate() {
             let Expr::Literal(k) = key else { return Err((5, "expected fixed key".to_string())); };
             let value = if let Some(v) = slots.result(i)? {
-                v
+                // An indexed field can finish without visiting its element.
+                // Apply its literal fallback here, after any lookup error.
+                if !eval::truthy(&v) && let Some(Expr::Alt(_, right)) = column
+                    && let Expr::Literal(default) = right.as_ref()
+                {
+                    default.clone()
+                } else {
+                    v
+                }
             } else if let Some(e) = column {
                 // A missing path or a non-array retains its original value
                 // and must follow the normal filter's type and error rules.
@@ -223,6 +233,24 @@ impl Node {
         }
         Ok(result)
     }
+}
+
+#[test]
+fn indexed_scalar_defaults_use_a_fold_without_a_whole_array_reader() {
+    for code in [
+        "{n:(.messages[0].usage.n // 7)}",
+        r#"{n:(.messages[1].usage.n // "none")}"#,
+    ] {
+        let expr = crate::parser::parse(code).unwrap();
+        let Some(Node::Branch(fields)) = Node::compile(&expr, &Vec::new(), false)
+            else { panic!("expected summary"); };
+        assert!(matches!(fields.as_slice(), [(_, Node::Folds(_))]));
+    }
+    let both = crate::parser::parse("{all:.messages,n:(.messages[1].usage.n // 7)}").unwrap();
+    assert!(Node::compile(&both, &Vec::new(), false).is_none());
+    let array = crate::parser::parse("{n:(.messages[1].usage.n // [])}").unwrap();
+    assert!(matches!(Node::compile(&array, &Vec::new(), false),
+        Some(Node::Branch(fields)) if matches!(fields.as_slice(), [(_, Node::Whole)])));
 }
 
 #[test]

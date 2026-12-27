@@ -171,6 +171,18 @@ class Flags(unittest.TestCase):
         self.check(["-nc", 'reduce inputs as $row (-1; . + ($row.a["b.c"].d // 1.5))'],
                    b'{} {"a":{"b.c":{"d":2}}}', b"2.5\n")
 
+    def test_indexed_summary_defaults(self):
+        query = "{tokens:(.messages[1].usage.total_tokens // 7)}"
+        for row, want in [
+            (b'{}', 7), (b'{"messages":[]}', 7), (b'{"messages":[{}]}', 7),
+            (b'{"messages":[0,{}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":null}}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":false}}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":0}}]}', 0),
+            (b'{"messages":[0,{"usage":{"total_tokens":4}}]}', 4),
+        ]:
+            self.check(["-c", query], row, b'{"tokens":%d}\n' % want)
+
     def test_input_sum_replay_and_cancellation(self):
         for query, records, expected in [
             ('def inputs: {"n":7}, {}; reduce inputs as $r (0; . + ($r.n // 0))',

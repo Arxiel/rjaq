@@ -145,6 +145,23 @@ def trace_cases():
 
 
 def summary_cases():
+    query = "{tokens:(.messages[0].usage.total_tokens // 7)}"
+    for data in [
+        b'{"messages":true}', b'{"messages":[0]}', b'{"messages":[{"usage":[3]}]}',
+        br'{"messages":[false],"messag\u0065s":[]}',
+        b'{"messages":[],"messages":[false]}',
+        b'{"messages":[{"usage":true,"usage":{"total_tokens":0}}]}',
+        b'{"messages":[{}]}\n{"messages":null}\n{}\n{"messages":[]}',
+        br'{"messages":[{"usage":{},"content":"\q"}]}',
+        b'{"messages":[{"usage":true},[0,]]}',
+    ]:
+        for mode in [False, "--json-errors"]:
+            yield query, data, mode
+    row = b'{"messages":[{"usage":{"total_tokens":false},"content":"keep"}]}'
+    yield "{all:.messages,n:(.messages[1] // 7)}", row, False
+    yield "{n:(.messages[0].usage.total_tokens // 7),n:(.messages[1] // 8)}", row, False
+    yield '{n:(.messages[0].usage.total_tokens // "none")}', row, False
+
     # Interleave plans for a and b with fallback fields. The first branch
     # discovered is not necessarily the one whose fold fails first.
     query = ("{n:(.a.rows|length),meta:.meta.name,dup:(.b|map(.y)|add),"
