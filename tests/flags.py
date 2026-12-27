@@ -994,7 +994,12 @@ class Flags(unittest.TestCase):
 
         for name in ("", "7day", ".a", "-a", "\u0301x", "order id", "a\tb", "x\n", "x>", "x/", "x=",
                      "x<", 'a"', "a\u00d7", "a\u037e", "a\u200b", "a\ufdd0", "a\ufffe", "a\U000f0000"):
-            for kind, node in [("element", {"t": name}), ("attribute", {"t": "r", "a": {name: "v"}})]:
+            for kind, node in [
+                ("element", {"t": name}),
+                ("attribute", {"t": "r", "a": {name: "v"}}),
+                ("processing instruction", {"pi": {"target": name}}),
+                ("DOCTYPE", {"doctype": {"name": name}}),
+            ]:
                 with self.subTest(name=name, kind=kind):
                     data = json.dumps(node).encode()
                     message = f"invalid XML {kind} name"
@@ -1012,14 +1017,24 @@ class Flags(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             source, old, new = (Path(tmp, name + ".xml") for name in ("in", "out", "new"))
             original = b"<r><s/></r>\n"
-            for query in ('.c[0].t = "7day"', '.c[0].a = {"order id":"42"}'):
+            pi = b"<r><s/><?ping ok?></r>\n"
+            doctype = b"<!DOCTYPE r><r/>\n"
+            for data, query in [
+                (original, '.c[0].t = "7day"'),
+                (original, '.c[0].a = {"order id":"42"}'),
+                (pi, '.c[1].pi.target = "sync now"'),
+                (pi, '.c[1].pi.target = "7day"'),
+                (pi, '.c[1].pi.target = "xMl"'),
+                (doctype, 'if .doctype then .doctype.name = "7day" else . end'),
+                (doctype, 'if .doctype then .doctype.name = "r []" else . end'),
+            ]:
                 for flags in (["-i"], ["-o", old], ["-o", new]):
                     with self.subTest(query=query, flags=flags):
-                        source.write_bytes(original)
+                        source.write_bytes(data)
                         old.write_bytes(b"keep\n")
                         new.unlink(missing_ok=True)
                         self.check([*flags, "--to", "xml", query, source], status=2)
-                        self.assertEqual(source.read_bytes(), original)
+                        self.assertEqual(source.read_bytes(), data)
                         self.assertEqual(old.read_bytes(), b"keep\n")
                         self.assertEqual(set(Path(tmp).iterdir()), {source, old})
 
@@ -1040,6 +1055,16 @@ class Flags(unittest.TestCase):
         for node in (b'{"pi":{"target":"t","name":"a"}}',
                      b'{"doctype":{"name":"n","target":"a"}}'):
             self.check(["--to", "xml"], node, status=2)
+        for target in ("xml", "xmL", "xMl", "xML", "Xml", "XmL", "XMl", "XML"):
+            with self.subTest(target=target):
+                data = json.dumps({"pi": {"target": target}}).encode()
+                self.check(["--to", "xml"], data, status=2)
+                self.check(["-r", "try toxml catch ."], data,
+                           b"reserved XML processing instruction target\n")
+
+        document = ('<?xml version="1.0"?>\n<!DOCTYPE xml>\n'
+                    '<xml><?xml-stylesheet href="x.css"?><?π ok?></xml>\n').encode()
+        self.check(["--from", "xml", "--to", "xml", "."], document, document)
 
     def test_xml_special_node_boundaries(self):
         import xml.parsers.expat
