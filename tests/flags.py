@@ -572,9 +572,9 @@ class Flags(unittest.TestCase):
         self.check(["--from", "yaml", "-c"], yaml, source + b"\n")
 
     def test_yaml_tabs_in_strings(self):
-        data = b'{"a\\tb":"x\\ty","nested":["m\\tn"]}'
-        block = b'---\n"a\\tb": "x\\ty"\nnested:\n  - "m\\tn"\n...\n'
-        compact = b'{"a\\tb": "x\\ty", nested: ["m\\tn"]}'
+        data = b'{"a\\tb":"x\\ty","a b":"space","nested":["m\\tn"]}'
+        block = b'---\n"a\\tb": "x\\ty"\na b: space\nnested:\n  - "m\\tn"\n...\n'
+        compact = b'{"a\\tb": "x\\ty", a b: space, nested: ["m\\tn"]}'
         flow = b"---\n" + compact + b"\n...\n"
 
         self.check(["-c", "."], data, data + b"\n")
