@@ -103,8 +103,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   these characters as line breaks preserve distinct keys and values.
   Block output also uses an explicit key when its spelling exceeds 1,024
   UTF-16 units, so readers using those offsets can read long keys with emoji.
-- YAML output with `--indent 0` uses flow style to keep nested mappings
-  and sequences intact, including when the output filename selects YAML.
+- YAML output with `--tab` or `--indent 0` uses flow style to keep nested
+  mappings and sequences valid, including when the output filename selects
+  YAML. JSON output still honors `--tab`.
 - With `--seq --stream`, `fromstream(inputs)` and the [row filter](docs/guide.md)
   drop unfinished values on recovery so fields from damaged records cannot
   change the next result or its exit status.

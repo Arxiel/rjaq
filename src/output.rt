@@ -171,8 +171,8 @@ impl Printer {
             }
             " ".repeat(n)
         };
-        // YAML block collections need indentation to distinguish child nodes.
-        let compact = opts.compact || (format == "yaml" && indent.is_empty());
+        // Nested YAML blocks need at least one space of indentation.
+        let compact = opts.compact || (format == "yaml" && (opts.tab || indent.is_empty()));
         Ok(Self {
             format,
             indent,
