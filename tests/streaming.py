@@ -240,6 +240,11 @@ def group_tail_cases():
         yield f'group_by(.k) | length | {end}', b'\n'.join(map(wire, rows)), True
 
 
+MESSAGES = (b'{"messages":[{"usage":{"total_tokens":314}},{"usage":{"total_tokens":2}}],'
+            b'"meta":{"usage":{"total_tokens":99}}}\n')
+MESSAGE_COUNTS = 'select(length == 2 and .[0][0] == "messages" and .[0][-1] == "total_tokens") | .[1]'
+
+
 def event_cases():
     data = [b'{} [] null 0 -1.5 "str"', b'{"t":"a","t":"\\uD83D\\uDE00","a":[{},[],4]}',
             b'{"t":"' + b'x'*8183 + '雪'.encode() + b'\\n' + b'\\u263a'*3000 + b'"}',
@@ -250,6 +255,13 @@ def event_cases():
         '.[0]', '.[1]', 'length', '.[1] | length', '.[0] | length',
         'select(length == 2 and .[0] == ["t"]) | .[1]',
         'select(.[0][-1] == "t" and length == 2) | (.[1] | length)',
+        'select(.[0][0] == "t") | .[1]',
+        'select(.[0][1] == 2 and .[0][-2] == 2) | .[0]',
+        'select(.[0][-2] == null or .[0][1] == $min)',
+        'select(length == 1 and .[0][0] == "a")',
+        'select(.[0][-9223372036854775808] == null) | length',
+        'select(.[0][9223372036854775807] == null) | .[0]',
+        'select(.[0][9223372036854775808] == null) | .[1]',
         'select(.[0] == ["t",2,"t"] or .[0] == [])',
         'select(.[0] == $path) | .[1]', 'select(.[0] | type == "string") | .[1]',
         'select((.[0]|type)=="string")', 'select(length == 1) | .[0]',
@@ -258,6 +270,16 @@ def event_cases():
         for raw in data:
             for mode in ["--stream", "--stream-errors"]:
                 yield query, raw, mode
+
+    # The recovery event starts with a diagnostic string. The first filter
+    # must still try to index it. The second short-circuits and emits its path.
+    guarded = 'select((.[0] | type) == "string" or .[0][-2] == "usage") | .[1]'
+    for bad in [b'{"skip":"' + b"x" * 8193 + b'\\q"}\n', b'{"skip":[1,]}\n']:
+        for seq in [False, True]:
+            data = b"".join((b"\x1e" if seq else b"") + part for part in (MESSAGES, bad, MESSAGES))
+            for mode in ["--stream", "--stream-errors"]:
+                for expr in (MESSAGE_COUNTS, guarded):
+                    yield expr, data, (mode, "--seq") if seq else mode
 
 
 def events(value, path=()):
@@ -270,6 +292,7 @@ def events(value, path=()):
 
 
 def filter_cases():
+    yield ["--stream"], MESSAGE_COUNTS, MESSAGES, b"314\n2\n"
     # jq 1.8.2 tests/man.test, then the same operations on a stream of roots.
     stream = '[[0],"a"],[[1,0],"b"],[[1,0]],[[1]]'
     yield [], f"truncate_stream({stream})", b"1", b'[[0],"b"]\n[[0]]\n'
@@ -470,7 +493,10 @@ def check_limits(program):
 
 
 def run(program, query, data, slurp):
-    flags = ["-c", slurp] if isinstance(slurp, str) else ["-sc" if slurp else "-c"]
+    if isinstance(slurp, tuple):
+        flags = ["-c", *slurp]
+    else:
+        flags = ["-c", slurp] if isinstance(slurp, str) else ["-sc" if slurp else "-c"]
     proc = subprocess.run([program, *flags, "--argjson", "path", '["t"]', "--argjson", "min", "0",
                            "--arg", "k", "a", query], input=data, capture_output=True, timeout=10)
     return proc.returncode, proc.stdout, proc.stderr

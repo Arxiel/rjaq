@@ -202,6 +202,8 @@ class Evidence(unittest.TestCase):
                                          for name in ("plain", "default", "field", "reduce")]
             nested = cases["nested-input"] = [f"rows{size}.{name}" for size in (8192, 65536)
                                                for name in ("nested", "flat", "conditional")]
+            components = ("leading", "interior", "negative", "suffix", "whole", "ordinary")
+            events = cases["event-components"] = [f"events{size}.{name}" for size in (8, 64) for name in components]
             cases["defaults"][0] = "prompt8.direct"
             cases["public"][0] = "BFCL turns"
             for suite, names in cases.items():
@@ -258,7 +260,8 @@ class Evidence(unittest.TestCase):
             archive("group-stats", groups)
             for suite, required, target in (("indexed-defaults", indexed, "messages64.records"),
                                              ("slurp-add", slurp, "rows65536.default"),
-                                             ("nested-input", nested, "rows65536.nested")):
+                                             ("nested-input", nested, "rows65536.nested"),
+                                             ("event-components", events, "events64.leading")):
                 archive(suite, [*required, "extra"])
                 self.assertEqual(verify(), fake.sha(manifest))
                 del data["suites"][suite]
@@ -275,6 +278,9 @@ class Evidence(unittest.TestCase):
                         with (self.subTest(suite=suite, dropped=dropped),
                               self.assertRaisesRegex(ValueError, "incomplete")):
                             verify()
+                archive(suite, [*required[:-1], required[0]])
+                with self.assertRaisesRegex(ValueError, "duplicate"):
+                    verify()
                 for tool in ("rjaq", "before", *CLI):
                     archive(suite, required, omit=(target, tool))
                     with self.subTest(tool=tool), self.assertRaises(ValueError):
