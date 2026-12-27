@@ -16,6 +16,7 @@ if [[ -z ${RJAQ_BASELINE:-} ]]; then chmod +x "$baseline"; fi
 "$baseline" --version | tee -a "$reports/build.txt"
 sha256sum < "$baseline" | sed 's/  -$/  rjaq-0.10.0/' | tee -a "$reports/build.txt"
 python3 tests/stream_scale.py "$program" | tee "$reports/stream.txt"
+python3 tests/nested_input.py "$program"
 python3 tests/group_response.py "$program" | tee "$reports/response.txt"
 python3 tests/group_scale.py "$program" --groups 200000 1000000 --max-group-bytes 4194304 \
     --group-stats > "$reports/groups.jsonl"

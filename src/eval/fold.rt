@@ -430,7 +430,7 @@ fn repeatable(pat: &Pattern) -> bool {
     }
 }
 
-// A mandatory lookup on the bound row yields one value or an error.
+// Each mandatory string lookup on the bound row yields one value or an error.
 // A numeric literal supplies exactly one value on false or null. With a
 // single numeric seed, addition therefore cannot leave a sibling to replay.
 fn adds_defaulted_field(pat: &Pattern, step: &Expr) -> bool {
@@ -441,8 +441,9 @@ fn adds_defaulted_field(pat: &Pattern, step: &Expr) -> bool {
     matches!(acc.as_ref(), Expr::Id)
         && matches!(base.as_ref(), Expr::Var(name) if name == row)
         && numeric_literal(fallback)
-        && keys.len() == 1
-        && matches!(crate::planner::view::single_keys(keys).as_deref(), Some([Value::Str(_)]))
+        && !keys.is_empty()
+        && crate::planner::view::single_keys(keys)
+            .is_some_and(|path| path.iter().all(|key| matches!(key, Value::Str(_))))
 }
 
 fn numeric_literal(expr: &Expr) -> bool {

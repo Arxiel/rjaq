@@ -377,6 +377,83 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(source.read_bytes(), b"1\n")
                     self.assertEqual(set(source.parent.iterdir()), {source})
 
+    def test_toml_file_rejects_multiple_results(self):
+        direct = "select(.port) | {port}"
+        plan = run(self.program, ["--explain", "--to", "toml", direct])
+        self.assertEqual((plan.returncode, plan.stderr), (0, b""))
+        self.assertEqual(json.loads(plan.stdout)["plan"], "direct")
+        db, port = b'{"db":{"host":"local"}}\n', b'{"port":443}\n'
+        message = "cannot write multiple results to a TOML file"
+        for dest, args, data in [
+            ("out", ["--to", "toml", "-o", "out", "."], db + port),
+            ("out.toml", ["-o", "out.toml", "."], port + db),
+            ("out.toml", ["-o", "out.toml", direct], port + port),
+            ("out.toml", ["-o", "out.toml", ".", "a.json", "b.json"], b""),
+            ("out.toml", ["-o", "out.toml", "{}, ."], port),
+            ("out.toml", ["-o", "out.toml", "., {}"], port),
+            ("out.toml", ["-o", "out.toml", "{}, {}"], port),
+            # Reject the second result before the encoder can reject null.
+            ("out.toml", ["-o", "out.toml", "., null"], port),
+        ]:
+            for flags in ([], ["--json-errors"]):
+                for exists in (False, True):
+                    with self.subTest(args=args, flags=flags, exists=exists), tempfile.TemporaryDirectory() as tmp:
+                        root = Path(tmp)
+                        files = {"a.json": db, "b.json": port}
+                        if exists:
+                            files[dest] = b"keep = true\n"
+                        for name, content in files.items():
+                            (root / name).write_bytes(content)
+                        p = run(self.program, [*flags, *args], data, cwd=tmp)
+                        self.assertEqual((p.returncode, p.stdout), (2, b""))
+                        if flags:
+                            self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                                status=2, file=dest, message=message))
+                        else:
+                            self.assertEqual(p.stderr, f"Error: {dest}: {message}\n".encode())
+                        self.assertEqual({f.name: f.read_bytes() for f in root.iterdir()}, files)
+
+    def test_toml_in_place_results_are_per_file(self):
+        names = ["a.toml", "b.toml", "c.toml"]
+        for flags in ([], ["--json-errors"]):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                for i, name in enumerate(names, 1):
+                    (root / name).write_text(f"n = {i}\n")
+                args = [*flags, "--to", "toml", "-i"]
+                query = "if .n == 2 then ., . else .n += 10 end"
+                p = run(self.program, [*args, query, *names], cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                if flags:
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file="b.toml", message="cannot write multiple results to a TOML file"))
+                else:
+                    self.assertEqual(p.stderr, b"Error: b.toml: cannot write multiple results to a TOML file\n")
+                self.assertEqual({f.name: f.read_bytes() for f in root.iterdir()},
+                                 {"a.toml": b"n = 11\n", "b.toml": b"n = 2\n", "c.toml": b"n = 3\n"})
+                p = run(self.program, [*args, ".n += 1", *names], cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+                self.assertEqual([(root / name).read_bytes() for name in names],
+                                 [b"n = 12\n", b"n = 3\n", b"n = 4\n"])
+
+    def test_toml_file_result_controls(self):
+        data = b'{"a":1}\n{"b":2}\n'
+        text = b"a = 1\nb = 2\n"
+        for args in (["--to", "toml", "."], ["--to", "toml", "-i", "."], ["-j", "totoml"]):
+            p = run(self.program, args, data)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, text, b""))
+        for args, code, expected in [
+            (["-s", "add"], 0, text),
+            (["empty"], 4, b""),
+            (["-n", "{}"], 0, b""),
+            (["select(.b)"], 0, b"b = 2\n"),
+            (["--to", "json", "-c", "."], 0, data),
+        ]:
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                p = run(self.program, ["-e", "-o", "out.toml", *args], data, cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (code, b"", b""))
+                self.assertEqual(Path(tmp, "out.toml").read_bytes(), expected)
+
     def test_output_failure_diagnostics(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

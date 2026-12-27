@@ -415,10 +415,15 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
                                 return Err(format!("unexpected XML {} field {}", tag, key));
                             }
                         }
-                        out.push_str(if pi { "<?" } else { "<!DOCTYPE " });
                         let name = get(keys, if pi { "target" } else { "name" })
                             .ok_or("missing XML node name")?;
-                        out.push_str(text(name)?);
+                        let name = text(name)?;
+                        check_name(name, if pi { "processing instruction" } else { "DOCTYPE" })?;
+                        if pi && name.eq_ignore_ascii_case("xml") {
+                            return Err("reserved XML processing instruction target".to_string());
+                        }
+                        out.push_str(if pi { "<?" } else { "<!DOCTYPE " });
+                        out.push_str(name);
                         if let Some(extra) = get(keys, if pi { "content" } else { "external" }) {
                             let extra = text(extra)?;
                             if pi && extra.contains("?>") {
@@ -454,5 +459,11 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
 pub(super) fn encode(v: &Value) -> Result<Vec<u8>, String> {
     let mut out = String::new();
     write(&mut out, v)?;
+    // XML 1.0 §2.2 Char applies to the whole output, including raw DOCTYPE fields.
+    if !out.chars().all(|ch| matches!(
+        ch as u32, 0x9 | 0xa | 0xd | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff
+    )) {
+        return Err("invalid XML character".to_string());
+    }
     Ok(out.into_bytes())
 }

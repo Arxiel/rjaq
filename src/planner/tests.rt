@@ -153,7 +153,8 @@ fn unmatched_limits_reject_before_the_first_read() {
         let mut out = Vec::new();
         let mut report = Diagnostic::new();
         report.category = "evaluation";
-        let error = program.process(reader, "test", &opts, &mut out, &mut report).unwrap_err();
+        let error = program.process(reader, "test", &opts, &mut out, &mut report,
+                                    &mut crate::FileResults::new(None)).unwrap_err();
         assert_eq!(error, (2, message.to_string()));
         assert_eq!(report.category, "usage");
         assert!(!read.get() && out.is_empty());
@@ -459,7 +460,8 @@ fn each_file_gets_its_own_format_state_and_filename() {
         ("c.json", r#"{"call_id":3} {"call_id":3}"#),
     ] {
         let reader = BufReader::new(Cursor::new(data.as_bytes().to_vec()));
-        program.process(reader, file, &opts, &mut out, &mut report).unwrap();
+        program.process(reader, file, &opts, &mut out, &mut report,
+                        &mut crate::FileResults::new(None)).unwrap();
     }
     assert_eq!(out.as_slice(), b"[\"a.json\",2]\n[\"b.yml\",1]\n[\"c.json\",1]\n");
 

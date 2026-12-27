@@ -1660,6 +1660,171 @@ do
 done
 ```
 
+## Summing nested counters
+
+With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
+now releases each row after the update. For [#438](https://github.com/Constantine3/rjaq/issues/438),
+increasing the row count eightfold took median peak RSS from 18.383 to
+111.973 MiB on the parent. The development build used 4.832 and
+4.836 MiB. At 65,536 rows the time changes were −19.17% and −14.10%.
+
+The [fold](../src/eval/fold.rt) extends the [single-key rule](#summing-optional-counters)
+to a nonempty chain of mandatory string keys on the bound row. Each lookup
+yields one value or an error. With a numeric literal seed and numeric literal
+fallback, no other branch can revisit a consumed row. The evaluator still
+runs the original lookup, default and addition. The [native tests](../src/eval/fold/tests.rt)
+check that optional steps, indexes, computed keys and generators keep
+their cursor. The [CLI tests](../tests/flags.py) cover zero and nonzero
+defaults, replay and both diagnostic formats. A bad addition on the first
+row wins over a later parse error. A handler can still read the next row.
+
+### Nested counter measurements
+
+Each JSONL row has `total_tokens` set to 1 at the root and inside `usage`,
+and a `body` string with 1,024 ASCII bytes. Each `-nc` query printed the row
+count and LF, exited 0 and left stderr empty. The single-key control reads
+`$r.total_tokens // 0`. The conditional uses `if $r.usage.total_tokens then $r.usage.total_tokens else 0 end`.
+The [Linux check](../tests/nested_input.py) requires each peak to stay below
+8 MiB and growth for each filter to stay within 2 MiB under a 320 MiB
+address-space limit.
+
+On 2026-12-27 the [first run](benchmarks/nested-input-438-c7b2526-d55f4cf.jsonl)
+and [repeat](benchmarks/nested-input-617-c7b2526-d55f4cf.jsonl) used CPU 43 on a shared
+AMD EPYC 7K83 Linux x86-64 host. Each case and build ran once to warm up,
+then 11 times in shuffled rounds per seed. Both builds matched their Rattle
+verdicts. The [build record](benchmarks/nested-input-builds-c7b2526-d55f4cf.json)
+identifies [the parent](https://github.com/Constantine3/rjaq/commit/c7b2526084bea87decdcc7ec4f4bc6bb8acf5d9d)
+and [the candidate](https://github.com/Constantine3/rjaq/commit/130ed397c3b13df0e8a7d355d1ac09e25e1f7d68),
+their source trees, executable digests and host details. Cells give **median
+wall ms / median peak RSS in MiB**. Time changes use unrounded medians.
+
+| Rows | Term | Parent (438) | Candidate (438) | Time | Parent (617) | Candidate (617) | Time |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 8,192 | Nested `// 0` | 22.347 / 18.383 | 18.695 / 4.832 | −16.34% | 19.041 / 18.324 | 16.244 / 4.836 | −14.69% |
+| 8,192 | Single key `// 0` | 19.168 / 4.836 | 22.881 / 4.832 | +19.37% | 15.510 / 4.895 | 15.295 / 4.832 | −1.38% |
+| 8,192 | Nested `if` | 17.762 / 4.895 | 22.020 / 4.898 | +23.97% | 16.703 / 4.836 | 16.579 / 4.895 | −0.74% |
+| 65,536 | Nested `// 0` | 184.158 / 111.973 | 148.853 / 4.836 | −19.17% | 131.513 / 111.914 | 112.967 / 4.840 | −14.10% |
+| 65,536 | Single key `// 0` | 131.691 / 4.836 | 140.706 / 4.887 | +6.85% | 107.189 / 4.836 | 105.583 / 4.891 | −1.50% |
+| 65,536 | Nested `if` | 144.667 / 4.895 | 164.178 / 4.898 | +13.49% | 118.747 / 4.891 | 116.272 / 4.895 | −2.08% |
+
+### Existing controls and nonzero defaults
+
+After [#434](https://github.com/Constantine3/rjaq/pull/434) landed, all
+11 existing suites remained available. The six `input-fold` and eight
+`slurp-add` commands, input bytes and expected outputs matched the merged
+parent. A separate `nested-input` suite adds six cases. The [alternating check](benchmarks/nested-input-alternating-c7b2526-d55f4cf.jsonl)
+ran one warm-up pair and 12 measured pairs per case on CPU 43. It reversed
+launch order after every pair. A [second check](benchmarks/nested-input-cpu-c7b2526-d55f4cf.jsonl)
+used the same order on CPU 39 with 16 measured pairs. It also recorded
+user and system CPU time for the command and GNU time using the change
+in Python's `resource.getrusage(resource.RUSAGE_CHILDREN)` at each launch.
+
+| Rows | Term | Wall (43) | Wall (39) | Parent CPU ms (39) | Candidate CPU ms (39) | CPU time (39) |
+|---:|---|---:|---:|---:|---:|---:|
+| 8,192 | Nested `// 0` | −19.42% | −15.23% | 18.861 | 15.951 | −15.43% |
+| 8,192 | Single key `// 0` | −2.97% | −1.66% | 15.567 | 15.310 | −1.65% |
+| 8,192 | Nested `if` | +12.01% | −1.49% | 16.752 | 16.494 | −1.54% |
+| 65,536 | Nested `// 0` | −11.90% | −13.66% | 131.964 | 113.870 | −13.71% |
+| 65,536 | Single key `// 0` | +8.28% | −5.40% | 113.781 | 109.999 | −3.32% |
+| 65,536 | Nested `if` | −2.16% | −1.07% | 129.010 | 127.630 | −1.07% |
+| 8,192 | Mixed `// 7` | −18.12% | −17.87% | 17.850 | 14.663 | −17.85% |
+| 65,536 | Mixed `// 7` | −0.77% | −13.94% | 118.099 | 101.595 | −13.97% |
+
+The next table gives changes in wall time for both shuffled runs and
+both alternating checks. The last column gives the change in CPU time.
+
+| Suite | Case | Parent (438) | Candidate (438) | Time (438) | Time (617) | Wall (43) | Wall (39) | CPU time (39) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| input-fold | 8,192 field | 13.637 / 4.898 | 14.381 / 4.891 | +5.46% | −0.47% | −1.13% | −0.48% | −0.21% |
+| input-fold | 8,192 default | 14.562 / 4.898 | 14.917 / 4.898 | +2.44% | −1.31% | +22.36% | −1.91% | −1.12% |
+| input-fold | 8,192 conditional | 15.778 / 4.895 | 15.204 / 4.891 | −3.63% | −0.41% | −1.32% | −1.48% | −1.53% |
+| input-fold | 65,536 field | 90.900 / 4.895 | 90.592 / 4.832 | −0.34% | −0.84% | −3.02% | −6.24% | −6.28% |
+| input-fold | 65,536 default | 93.878 / 4.836 | 99.496 / 4.836 | +5.98% | −1.07% | −10.76% | −0.58% | −0.85% |
+| input-fold | 65,536 conditional | 100.280 / 4.898 | 108.970 / 4.895 | +8.67% | +1.35% | −3.74% | +0.88% | +0.72% |
+| slurp-add | 8,192 plain | 16.942 / 2.645 | 18.281 / 2.703 | +7.90% | +2.85% | +1.21% | −1.99% | −1.02% |
+| slurp-add | 8,192 default | 13.134 / 2.645 | 16.761 / 2.645 | +27.61% | −0.72% | +5.79% | −9.66% | −15.79% |
+| slurp-add | 8,192 field | 11.850 / 2.703 | 13.971 / 2.645 | +17.90% | −1.16% | +0.92% | +8.16% | +8.45% |
+| slurp-add | 8,192 reduce | 13.319 / 2.641 | 18.203 / 2.582 | +36.67% | +0.14% | −0.08% | −0.20% | −0.56% |
+| slurp-add | 65,536 plain | 96.087 / 2.641 | 122.007 / 2.645 | +26.98% | +0.18% | −16.56% | −1.56% | −1.51% |
+| slurp-add | 65,536 default | 111.655 / 2.582 | 112.165 / 2.582 | +0.46% | −1.54% | −6.86% | −18.98% | −18.63% |
+| slurp-add | 65,536 field | 116.909 / 2.645 | 79.767 / 2.703 | −31.77% | −0.09% | +0.32% | +17.65% | +19.83% |
+| slurp-add | 65,536 reduce | 91.545 / 2.645 | 103.662 / 2.582 | +13.24% | −0.33% | +5.97% | −13.57% | −13.54% |
+| general | copy | 290.389 / 2.445 | 290.868 / 2.449 | +0.17% | −4.79% | −3.97% | −1.88% | −2.36% |
+| general | dynamic | 340.222 / 2.535 | 338.613 / 2.535 | −0.47% | +7.13% | +0.80% | −1.13% | −1.07% |
+| general | update | 406.562 / 2.531 | 406.757 / 2.590 | +0.05% | −5.01% | −1.37% | −0.50% | −0.25% |
+| general | sort | 158.656 / 84.941 | 162.031 / 84.996 | +2.13% | +3.86% | +0.86% | −4.34% | −4.21% |
+| general | input | 162.422 / 2.719 | 162.806 / 2.660 | +0.24% | −5.75% | +6.06% | −0.70% | −0.73% |
+| general | int | 21.101 / 2.699 | 21.327 / 2.695 | +1.08% | +45.06% | −4.40% | +2.89% | +2.98% |
+
+Raw samples include the [single-field run](benchmarks/nested-input-single-438-c7b2526-d55f4cf.jsonl)
+and [repeat](benchmarks/nested-input-single-617-c7b2526-d55f4cf.jsonl), the
+[slurp run](benchmarks/nested-input-slurp-438-c7b2526-d55f4cf.jsonl) and
+[repeat](benchmarks/nested-input-slurp-617-c7b2526-d55f4cf.jsonl), and the
+[general run](benchmarks/nested-input-general-438-c7b2526-d55f4cf.jsonl) and
+[repeat](benchmarks/nested-input-general-617-c7b2526-d55f4cf.jsonl).
+The shared host also ran other jobs, including the scale checks during the
+shuffled runs. In the first run the large single-key and conditional
+controls took 6.85% and 13.49% longer. In the repeat they took 1.50% and
+2.08% less time. The smaller conditional slowed by 12.01% in the first
+alternating check. Sorting took longer in both shuffled runs. The integer
+sum took 45.06% longer in the repeat and 4.40% less time in the first
+alternating check. The large slurped field sum used 19.83% more CPU time
+on CPU 39. Its wall time varied from −31.77% to +17.65% across the four
+runs. This variability limits conclusions about control timings.
+The largest increase in median peak RSS across both shuffled runs was
+0.0625 MiB.
+
+On a mixed 65,536-row input with seed 3 and `// 7`, the alternating check
+measured 151.968 / 104.070 before and 150.803 / 4.836 after (−0.77%).
+Five rows per eight used the fallback, one held zero, and two held 1 and 2.
+Both builds returned `311299`.
+
+### Reproduce the nested sums
+
+Build `//:rjaq` at `c7b2526` and `130ed39`. Compare each executable
+with `bazel-bin/rjaq.verdict` and save them as `before` and `candidate` on
+`PATH`. In the updated checkout on Linux with GNU time, choose an available CPU.
+
+```sh
+set -eu
+python3 tests/nested_input.py candidate
+for seed in 438 617
+do
+  for suite in nested-input input-fold slurp-add general
+  do
+    set -- --suite "$suite" --rjaq candidate --before before --repeat 11 --seed "$seed"
+    taskset -c 43 python3 scripts/bench-queries.py "$@" > "$suite-$seed.jsonl"
+    python3 scripts/bench-queries.py "$@" --check-report "$suite-$seed.jsonl"
+  done
+done
+```
+
+### Published tools on nested counters
+
+The 2026-12-27 [survey](benchmarks/nested-input-survey-c7b2526-d55f4cf.json)
+records release artifacts, commands, expected bytes, results and exclusions.
+We verified published rjaq against its formula. Across 19 tools and three
+queries, each command ran 11 checks. For errors we required nonzero status,
+empty stdout and a diagnostic. With a bad addition followed by malformed
+input, the status and diagnostic had to match the bad addition alone.
+For example, sjq printed a total before reporting a truncated row.
+Only five tools passed all checks. All used the identical `-nc` filters.
+The [separate published runs](benchmarks/nested-input-peers-c7b2526-d55f4cf.jsonl)
+used the same files and units with one warm-up and five measured rounds.
+
+| Published tool | Rows | Nested `// 0` | Single key `// 0` | Nested `if` |
+|---|---:|---:|---:|---:|
+| rjaq stable | 8,192 | 19.263 / 18.297 | 15.015 / 4.820 | 16.893 / 4.887 |
+| rjaq stable | 65,536 | 126.383 / 111.883 | 103.381 / 4.828 | 115.011 / 4.828 |
+| jq | 8,192 | 85.245 / 2.703 | 83.117 / 2.715 | 84.472 / 2.695 |
+| jq | 65,536 | 657.717 / 2.699 | 642.129 / 2.699 | 665.247 / 2.703 |
+| jaq | 8,192 | 52.767 / 12.371 | 50.747 / 12.359 | 59.189 / 12.348 |
+| jaq | 65,536 | 392.265 / 12.406 | 379.270 / 12.398 | 436.585 / 12.391 |
+| gojq | 8,192 | 53.586 / 11.152 | 53.153 / 11.047 | 53.815 / 11.102 |
+| gojq | 65,536 | 389.662 / 11.457 | 401.671 / 11.328 | 393.885 / 11.281 |
+| qj | 8,192 | 14.454 / 17.039 | 14.489 / 17.047 | 14.242 / 17.070 |
+| qj | 65,536 | 91.689 / 17.082 | 89.801 / 17.051 | 85.498 / 17.004 |
+
 ## Summing optional counters
 
 [Issue #63](https://github.com/Constantine3/rjaq/issues/63) concerns the

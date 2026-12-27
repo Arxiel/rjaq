@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML collections now quote strings containing a question mark or starting
+  with a colon. Flow collections also quote internal colons, including those
+  in URLs, so readers preserve the original keys and values. Root strings
+  keep their spelling.
 - YAML output now quotes and escapes tabs inside string keys and values, so
   readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
@@ -18,6 +22,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML input and `fromxml` reject duplicate attribute names on one element.
   This prevents an edit from silently keeping only the last value, as jaq
   currently does. Different elements can still reuse an attribute name.
+- TOML file writes with `-o` (including inferred `.toml` output) or
+  `--to toml -i` stop at a second result for the same file and leave that
+  destination untouched. This prevents keys from changing tables or
+  appearing twice. Earlier in-place edits stand. Output to stdout and
+  `totoml` are unchanged.
 - CLI exports with `--to toml` now reject integers outside the signed
   64-bit range and decimals that overflow binary64, preserving existing
   files on failed `-o` or `-i` writes. Explicit TOML `inf` and `nan` still
@@ -32,6 +41,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Run `--capabilities` alone on a development build to list long options as JSON.
   Combining it with another option or a filter returns 2. See the
   [script example and fallback for older builds](docs/scripting.md).
+- `strptime` keeps literal percent signs separate from date and time
+  directives. With the format `%F %%F`, a mismatched suffix such as
+  `%Y-12-31` now raises an error and leaves the parsed date intact.
 - CBOR output encodes malformed raw strings inside map keys as byte strings,
   preserving distinct keys instead of replacing each invalid sequence with
   the same text. Valid text and raw strings outside keys are unchanged.
@@ -40,6 +52,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 - `toxml` and `--to xml` reject invalid element and attribute names,
   including those in nested elements. An edit that would write an invalid
   name leaves the original file and any existing destination intact.
+- XML output checks the full processing instruction target and `DOCTYPE`
+  name before writing. This keeps part of a name from becoming content or
+  an internal subset. Only processing instruction targets reject the exact
+  name `xml` in any ASCII case.
 - With `--json-errors`, catching an input error now discards its location
   and `invalid_input` code. A later evaluation error with the same message
   keeps its own category.
@@ -70,6 +86,12 @@ where you can download the binaries and checksums. Dates are in UTC.
   while validating the full record. The built-in `empty` also works as a fallback.
   With 64 MiB of message content, median peak RSS fell from 66.641 to
   2.469 MiB. The plain path control took 6.07% longer on the same host.
+- With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
+  now sums a [nested counter](docs/ai-benchmarks.md#summing-nested-counters)
+  in one pass. On 65,536 JSONL rows, median peak RSS fell from 111.973 to
+  4.836 MiB. The two runs took 19.17% and 14.10% less time. The single-key
+  and explicit `if` controls took 6.85% and 13.49% longer in the first run.
+  Both were slightly faster in the repeat.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
 - Grouped `add` now reports an incompatible operand as an evaluation
@@ -80,6 +102,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   [constructed values](docs/guide.md) too. Unquoted identifiers fail on output.
 - XML output rejects comment, CDATA and processing-instruction contents that
   contain their closing delimiters, preventing edits from changing the node tree.
+- `toxml` and `--to xml` reject characters outside the XML 1.0 character set,
+  including in quoted `DOCTYPE` identifiers and internal subsets. Failed edits
+  leave existing files intact.
 - XML reads keep the full `DOCTYPE` internal subset when a comment, processing
   instruction or quoted declaration contains `]` or `]>`. Earlier builds
   could return a truncated first node and fail to read the following root.
@@ -114,8 +139,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   these characters as line breaks preserve distinct keys and values.
   Block output also uses an explicit key when its spelling exceeds 1,024
   UTF-16 units, so readers using those offsets can read long keys with emoji.
-- YAML output with `--indent 0` uses flow style to keep nested mappings
-  and sequences intact, including when the output filename selects YAML.
+- YAML output with `--tab` or `--indent 0` uses flow style to keep nested
+  mappings and sequences valid, including when the output filename selects
+  YAML. JSON output still honors `--tab`.
 - With `--seq --stream`, `fromstream(inputs)` and the [row filter](docs/guide.md)
   drop unfinished values on recovery so fields from damaged records cannot
   change the next result or its exit status.

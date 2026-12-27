@@ -42,6 +42,41 @@ struct Program {
     printer: output::Printer,
 }
 
+// A staged TOML file holds one document. Count values before encoding:
+// an empty table is one result even though it writes no bytes.
+#[derive(Drop)]
+struct FileResults<'a> {
+    last: i32,
+    toml: Option<(&'a str, usize)>,
+}
+
+impl<'a> FileResults<'a> {
+    fn new(toml: Option<&'a str>) -> Self {
+        Self { last: 4, toml: toml.map(|path| (path, 0)) }
+    }
+
+    fn record(&mut self, value: &Value) -> Result<(), Failure> {
+        if let Some((_, count)) = &mut self.toml {
+            *count = count.saturating_add(1);
+            if *count > 1 {
+                return Err((2, "cannot write multiple results to a TOML file".to_string()));
+            }
+        }
+        self.last = if matches!(value, Value::Null | Value::Bool(false)) { 1 } else { 0 };
+        Ok(())
+    }
+
+    fn error(&self, input: Option<&str>, opts: &Options, report: &mut Diagnostic, e: Failure) -> Failure {
+        if let Some((dest, count)) = self.toml && count > 1 {
+            // Rejection happens before the writer sees the second result.
+            *report = Diagnostic::new();
+            report.category = "io";
+            return file_error(dest, opts, report, e);
+        }
+        if let Some(path) = input { file_error(path, opts, report, e) } else { e }
+    }
+}
+
 #[derive(Drop)]
 struct InputFile<'a> {
     path: &'a str,
@@ -83,12 +118,13 @@ impl Program {
         runtime: &Runtime,
         input: &Value,
         out: &mut dyn Write,
-        status: &mut i32,
+        status: &mut FileResults<'_>,
         batch: bool,
     ) -> Result<usize, Failure> {
         let mut emitted = 0usize;
         let mut buffer = Vec::new();
         let halted = eval::run_cli(expr, input, runtime, &mut |value| {
+            status.record(value)?;
             let (bytes, end) = self.printer.record(value, &mut buffer).map_err(|e| (2, e))?;
             out.write_all(bytes)
                 .and_then(|_| out.write_all(end))
@@ -98,11 +134,6 @@ impl Program {
                 buffer = Vec::new();
             }
             emitted = emitted.saturating_add(1);
-            *status = if matches!(value, Value::Null | Value::Bool(false)) {
-                1
-            } else {
-                0
-            };
             Ok(())
         });
         // Flush even when a later step failed, before reporting its error
@@ -173,13 +204,14 @@ impl Program {
         opts: &Options,
         out: &mut dyn Write,
         report: &mut Diagnostic,
+        status: &mut FileResults<'_>,
     ) -> Result<i32, Failure> {
         let file = self.checked_plan(path, opts, report)?;
         if opts.json_errors {
             report.file = Some(path.to_string());
             report.input = InputLog::enabled();
         }
-        self.execute(reader, file, out, report)
+        self.execute(reader, file, out, report, status)
     }
 
     #[unconfined]
@@ -189,11 +221,13 @@ impl Program {
         file: InputFile<'_>,
         out: &mut dyn Write,
         report: &mut Diagnostic,
+        status: &mut FileResults<'_>,
     ) -> Result<i32, Failure> {
         use planner::{Input, Plan};
         let InputFile { path, format, opts, vars, plan } = file;
         let strategy = plan.strategy();
-        let mut status = 4;
+        // Reset the input status, keeping the result count for a shared -o.
+        status.last = 4;
         let mut json = json::Stream::new(reader);
         if opts.json_errors {
             json.diagnostics = report.input.clone();
@@ -209,17 +243,17 @@ impl Program {
                             // Replay only this record for the precise interpreter diagnostic.
                             let mut runtime = Runtime::new(vars.clone(), Vec::new());
                             runtime.printer = Some(self.printer.clone());
-                            self.apply(&self.expr, &runtime, &row, out, &mut status, false)?;
+                            self.apply(&self.expr, &runtime, &row, out, status, false)?;
                             continue;
                         }
                     };
+                    status.record(&value)?;
                     let (bytes, end) = self.printer.record(&value, &mut buffer).map_err(|e| (2, e))?;
                     out.write_all(bytes).and_then(|_| out.write_all(end))
                         .and_then(|_| out.flush()).map_err(output_error)?;
                     if buffer.capacity() > 262144 { buffer = Vec::new(); }
-                    status = if matches!(value, Value::Null | Value::Bool(false)) { 1 } else { 0 };
                 }
-                return Ok(status);
+                return Ok(status.last);
             }
             Plan::Aggregate { keys, mut plan, tail, .. } => {
                 use json::ArraySink;
@@ -236,15 +270,15 @@ impl Program {
                             aggregate::ResultSet::Apply(value, tail) => {
                                 let mut sink = Counted { out, stats: &stats };
                                 let rows = self.apply(tail.unwrap_or(&parser::Expr::Id), &runtime, &value,
-                                                      &mut sink, &mut status, false)?;
+                                                      &mut sink, status, false)?;
                                 stats.output_rows.set(rows);
                             }
                             aggregate::ResultSet::Output(stage) => {
-                                status = stage.commit(budget, out).map_err(|e| report.group_failure(e))?;
+                                status.last = stage.commit(budget, out).map_err(|e| report.group_failure(e))?;
                             }
                         }
                         if opts.group_stats { stats.report(limit, opts.json_errors, path, strategy); }
-                        return Ok(status);
+                        return Ok(status.last);
                     }
                     let value = {
                         plan.begin();
@@ -254,18 +288,18 @@ impl Program {
                         plan.finish().map_err(|e| report.group_failure(e))?
                             .ok_or((5, "missing slurp result".to_string()))?
                     };
-                    self.apply(tail.unwrap_or(&parser::Expr::Id), &runtime, &value, out, &mut status, false)?;
+                    self.apply(tail.unwrap_or(&parser::Expr::Id), &runtime, &value, out, status, false)?;
                 } else {
                     while let Some(row) = json.read_fold(&keys, &mut plan)? {
                         // A missing field, scalar or object still needs the
                         // ordinary filter, including its type diagnostics.
                         match plan.finish().map_err(|e| report.group_failure(e))? {
-                            Some(v) => self.apply(&parser::Expr::Id, &runtime, &v, out, &mut status, false)?,
-                            None => self.apply(&self.expr, &runtime, &row, out, &mut status, false)?,
+                            Some(v) => self.apply(&parser::Expr::Id, &runtime, &v, out, status, false)?,
+                            None => self.apply(&self.expr, &runtime, &row, out, status, false)?,
                         };
                     }
                 }
-                return Ok(status);
+                return Ok(status.last);
             }
             Plan::Summary(mut root) => {
                 use json::ArraySink;
@@ -279,14 +313,14 @@ impl Program {
                         }
                     }
                     let value = root.finish(&self.expr, &Value::Null, &runtime)?;
-                    self.apply(&parser::Expr::Id, &runtime, &value, out, &mut status, false)?;
+                    self.apply(&parser::Expr::Id, &runtime, &value, out, status, false)?;
                 } else {
                     while let Some(row) = json.read_summary(&mut root)? {
                         let value = root.finish(&self.expr, &row, &runtime)?;
-                        self.apply(&parser::Expr::Id, &runtime, &value, out, &mut status, false)?;
+                        self.apply(&parser::Expr::Id, &runtime, &value, out, status, false)?;
                     }
                 }
-                return Ok(status);
+                return Ok(status.last);
             }
             Plan::PlannedEvents(plan) => {
                 let mut events = json::Events::planned(opts.stream_errors, plan).framed(opts, path);
@@ -294,9 +328,9 @@ impl Program {
                 runtime.printer = Some(self.printer.clone());
                 while let Some(value) = events.read(&mut json)? {
                     let expr = if events.recovering() { &self.expr } else { &parser::Expr::Id };
-                    self.apply(expr, &runtime, &value, out, &mut status, false)?;
+                    self.apply(expr, &runtime, &value, out, status, false)?;
                 }
-                return Ok(status);
+                return Ok(status.last);
             }
             Plan::Regular { input, batch } => (input, batch),
         };
@@ -316,7 +350,7 @@ impl Program {
         runtime.printer = Some(self.printer.clone());
         let mut run = |sink: &mut dyn Write| {
             if opts.null_input {
-                self.apply(&self.expr, &runtime, &Value::Null, sink, &mut status, batch)?;
+                self.apply(&self.expr, &runtime, &Value::Null, sink, status, batch)?;
             } else {
                 while let Some(value) = runtime.next_input()? {
                     let mut expr = &self.expr;
@@ -328,10 +362,10 @@ impl Program {
                             Err(_) => {}
                         }
                     }
-                    self.apply(expr, &runtime, &value, sink, &mut status, batch)?;
+                    self.apply(expr, &runtime, &value, sink, status, batch)?;
                 }
             }
-            Ok(status)
+            Ok(status.last)
         };
         if batch {
             run(&mut io::BufWriter::new(out))
@@ -343,21 +377,26 @@ impl Program {
     #[unconfined]
     fn files(&self, opts: &Options, out: &mut dyn Write, report: &mut Diagnostic) -> Result<i32, Failure> {
         let mut status = 4;
+        let toml = self.printer.is_toml();
+        let mut results = FileResults::new(opts.output.as_deref().filter(|_| toml));
         if opts.files.is_empty() {
-            return self.process(BufReader::new(io::stdin()), "<stdin>", opts, out, report);
+            return self.process(BufReader::new(io::stdin()), "<stdin>", opts, out, report, &mut results)
+                .map_err(|e| results.error(None, opts, report, e));
         }
         for file in &opts.files {
             let path = file.as_str();
+            // All inputs share -o, but each -i replacement is independent.
+            if opts.in_place { results = FileResults::new(toml.then_some(path)); }
             let mut run = |sink: &mut dyn Write| {
                 let input = fs::File::open(path).map_err(io_error)?;
-                self.process(BufReader::new(input), path, opts, sink, report)
+                self.process(BufReader::new(input), path, opts, sink, report, &mut results)
             };
             let file_status = if opts.in_place {
                 replace_file(path, true, &mut run)
             } else {
                 run(out)
             }
-            .map_err(|e| file_error(path, opts, report, e))?;
+            .map_err(|e| results.error(Some(path), opts, report, e))?;
             // An empty or fully filtered file leaves the last output unchanged.
             if file_status != 4 {
                 status = file_status;

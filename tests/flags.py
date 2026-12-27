@@ -130,27 +130,46 @@ class Flags(unittest.TestCase):
             query = f"reduce inputs as $r (0; . + ({term}))"
             self.check(["-nc", query], b"", b"0\n")
             self.check(["-nc", query], data, b"2\n")
-            for records, message, location in [
+            self.check_sum_errors(query, [
                 (b'{"n":2}\n{"n":"bad"}\n{"n":', 'cannot calculate 2 + "bad"', {}),
                 (b'{"n":2}\n7\n{"n":', 'cannot index 7 with "n"', {}),
                 (b'{"n":2}\n{"n":', 'input starting at line 2: expected JSON value at byte 5',
                  {"line": 2, "byte": 5}),
-            ]:
-                report = dict(kind="diagnostic", **location, file="<stdin>",
-                              category="input" if location else "evaluation", message=message, status=5)
-                if location:
-                    report["code"] = "invalid_input"
-                for flags, error in [
-                    ([], "Error: " + message),
-                    (["--json-errors"], json.dumps(report, separators=(",", ":"))),
-                ]:
-                    with self.subTest(query=query, records=records, flags=flags):
-                        p = subprocess.run([self.program, *flags, "-nc", query], input=records,
-                                           capture_output=True, timeout=10)
-                        self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
+            ])
         self.check(["-nc", "reduce inputs as $r (0; . + ($r.n // 7))"], data, b"23\n")
         self.check(["-nc", "reduce inputs as $row (-1; . + ($row.tokens // 1.5))"],
                    b'{} {"tokens":2}', b"2.5\n")
+
+    def check_sum_errors(self, query, cases):
+        for records, message, location in cases:
+            report = dict(kind="diagnostic", **location, file="<stdin>",
+                          category="input" if location else "evaluation", message=message, status=5)
+            if location:
+                report["code"] = "invalid_input"
+            for flags, error in [
+                ([], "Error: " + message),
+                (["--json-errors"], json.dumps(report, separators=(",", ":"))),
+            ]:
+                with self.subTest(query=query, records=records, flags=flags):
+                    p = subprocess.run([self.program, *flags, "-nc", query], input=records,
+                                       capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
+
+    def test_nested_input_sum_defaults_and_error_order(self):
+        data = (b'{}\n{"usage":null}\n{"usage":{}}\n{"usage":{"total_tokens":null}}\n'
+                b'{"usage":{"total_tokens":false}}\n{"usage":{"total_tokens":0}}\n{"usage":{"total_tokens":2}}\n')
+        for default, expected in [(0, b"2\n"), (7, b"37\n")]:
+            query = f"reduce inputs as $r (0; . + ($r.usage.total_tokens // {default}))"
+            self.check(["-nc", query], b"", b"0\n")
+            self.check(["-nc", query], data, expected)
+            self.check_sum_errors(query, [
+                (b'{"usage":{"total_tokens":"bad"}}\n{"usage":', 'cannot calculate 0 + "bad"', {}),
+                (b'{"usage":4}\n{"usage":', 'cannot index 4 with "total_tokens"', {}),
+                (b'{"usage":{"total_tokens":2}}\n{"usage":', 'input starting at line 2: expected JSON value at byte 9',
+                 {"line": 2, "byte": 9}),
+            ])
+        self.check(["-nc", 'reduce inputs as $row (-1; . + ($row.a["b.c"].d // 1.5))'],
+                   b'{} {"a":{"b.c":{"d":2}}}', b"2.5\n")
 
     def test_input_sum_replay_and_cancellation(self):
         for query, records, expected in [
@@ -170,6 +189,11 @@ class Flags(unittest.TestCase):
              b'{} {"n":2}', b'[3,[]]\n'),
             ('try (reduce inputs as $r (0; . + ($r.n // 0))) catch [.,input]',
              b'{"n":2}\n{"n":"bad"}\n{"n":5}', b'["cannot calculate 2 + \\"bad\\"",{"n":5}]\n'),
+            ('try (reduce inputs as $r (0; . + ($r.usage.total_tokens // 7))) catch [.,input]',
+             b'{}\n{"usage":{"total_tokens":"bad"}}\n42\n99', b'["cannot calculate 7 + \\"bad\\"",42]\n'),
+            ('[reduce inputs as $r (0; . + ($r.a.n // (1,10)))]',
+             b'{} {"a":{"n":3}} {} {"a":{"n":4}}', b'[9,18,18,27]\n'),
+            ('reduce inputs as $r (0; . + ($r.a.n // input))', b'{} 7 {"a":{"n":3}}', b'10\n'),
         ]:
             self.check(["-nc", query], records, expected)
 
@@ -553,6 +577,20 @@ class Flags(unittest.TestCase):
                    b'["1.e",".e2","01.e2","1.e+","1.e2#x","1.e2"]\n')
         self.check(["--from", "toml"], b"x = 1.e2", status=5)
 
+    def test_strptime_modified_percent(self):
+        for pattern in ("%0F", "%_F", "%1F", "%F %0"):
+            self.check(["-c", f'strptime("{pattern}")'], b'"2024-02-29"', status=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "date.json")
+            original = b'"2024-02-29 %Y-12-31"\n'
+            path.write_bytes(original)
+            self.check(["-ic", 'strptime("%F %0%F") | strftime("%F")', path], status=5)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    def test_strptime_escaped_composite_rejects_mismatched_suffix(self):
+        self.check(["-c", 'strptime("%F %%F")'], b'"2024-02-29 %Y-12-31"', status=5)
+
     def test_yaml_string_types(self):
         for source, yaml in [
             (b'["+1",".5","-.5","+.5"]', b'["+1", ".5", "-.5", "+.5"]'),
@@ -584,6 +622,69 @@ class Flags(unittest.TestCase):
         self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
         for doc in (block, flow):
             self.assertNotIn(b"\t", doc)
+            self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "source.json")
+            output = Path(tmp, "output.yaml")
+            source.write_bytes(data + b"\n")
+            self.check(["--from", "json", "--to", "yaml", "-o", output, ".", source])
+            self.assertEqual(output.read_bytes(), block)
+            self.check(["--from", "json", "--to", "yaml", "-i", ".", source])
+            self.assertEqual(source.read_bytes(), block)
+            self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
+
+    def test_yaml_root_punctuation(self):
+        # A root string stays outside flow collections even with -c or toyaml.
+        for text in (b"Sure?", b"?x", b":x", b"a?b"):
+            data = b'"' + text + b'"'
+            doc = b"---\n" + text + b"\n...\n"
+            with self.subTest(text=text):
+                self.check(["-j", "--to", "yaml", "."], data, text + b"\n")
+                self.check(["-c", "--to", "yaml", "."], data, doc)
+                self.check(["-j", "toyaml"], data, text)
+                self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+    def test_yaml_flow_colons(self):
+        data = b'{"a:b":"https://example.test/a","v":["x:y"]}'
+        block = b"---\na:b: https://example.test/a\nv:\n  - x:y\n...\n"
+        compact = b'{"a:b": "https://example.test/a", v: ["x:y"]}'
+        flow = b"---\n" + compact + b"\n...\n"
+        self.check(["--to", "yaml", "."], data, block)
+        for opts in (["-c"], ["--indent", "0"]):
+            self.check(["--to", "yaml", *opts, "."], data, flow)
+        self.check(["-j", "toyaml"], data, compact)
+        for doc in (block, flow):
+            self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+    def test_yaml_colons_in_mixed_keys(self):
+        data = b"1: one\na:b: a:b\n? [q:r, s:t]\n: x:y\n"
+        block = b'---\n1: one\na:b: a:b\n["q:r", "s:t"]: x:y\n...\n'
+        flow = b'---\n{1: one, "a:b": "a:b", ["q:r", "s:t"]: "x:y"}\n...\n'
+        args = ["--from", "yaml", "--to", "yaml", "."]
+        self.check(args, data, block)
+        self.check(["-c", *args], data, flow)
+        self.check(args, flow, block)
+
+    def test_yaml_question_marks_in_strings(self):
+        data = (b'{"?x":1,"x":2,"reverse":{"x":2,"?x":1},"a?b":"middle",'
+                b'"leading":":x","internal":"a:b",'
+                b'"url":"https://example.test/path?q=1","nested":["a?","a ? b"]}')
+        block = (b'---\n"?x": 1\nx: 2\nreverse:\n  x: 2\n  "?x": 1\n'
+                 b'"a?b": middle\nleading: ":x"\ninternal: a:b\n'
+                 b'url: "https://example.test/path?q=1"\nnested:\n'
+                 b'  - "a?"\n  - "a ? b"\n...\n')
+        compact = (b'{"?x": 1, x: 2, reverse: {x: 2, "?x": 1}, "a?b": middle, '
+                   b'leading: ":x", internal: "a:b", '
+                   b'url: "https://example.test/path?q=1", nested: ["a?", "a ? b"]}')
+        flow = b"---\n" + compact + b"\n...\n"
+
+        self.check(["-c", "."], data, data + b"\n")
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["-c", "--to", "yaml", "."], data, flow)
+        self.check(["-j", "toyaml"], data, compact)
+        self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+        for doc in (block, flow):
             self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -893,7 +994,12 @@ class Flags(unittest.TestCase):
 
         for name in ("", "7day", ".a", "-a", "\u0301x", "order id", "a\tb", "x\n", "x>", "x/", "x=",
                      "x<", 'a"', "a\u00d7", "a\u037e", "a\u200b", "a\ufdd0", "a\ufffe", "a\U000f0000"):
-            for kind, node in [("element", {"t": name}), ("attribute", {"t": "r", "a": {name: "v"}})]:
+            for kind, node in [
+                ("element", {"t": name}),
+                ("attribute", {"t": "r", "a": {name: "v"}}),
+                ("processing instruction", {"pi": {"target": name}}),
+                ("DOCTYPE", {"doctype": {"name": name}}),
+            ]:
                 with self.subTest(name=name, kind=kind):
                     data = json.dumps(node).encode()
                     message = f"invalid XML {kind} name"
@@ -911,14 +1017,24 @@ class Flags(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             source, old, new = (Path(tmp, name + ".xml") for name in ("in", "out", "new"))
             original = b"<r><s/></r>\n"
-            for query in ('.c[0].t = "7day"', '.c[0].a = {"order id":"42"}'):
+            pi = b"<r><s/><?ping ok?></r>\n"
+            doctype = b"<!DOCTYPE r><r/>\n"
+            for data, query in [
+                (original, '.c[0].t = "7day"'),
+                (original, '.c[0].a = {"order id":"42"}'),
+                (pi, '.c[1].pi.target = "sync now"'),
+                (pi, '.c[1].pi.target = "7day"'),
+                (pi, '.c[1].pi.target = "xMl"'),
+                (doctype, 'if .doctype then .doctype.name = "7day" else . end'),
+                (doctype, 'if .doctype then .doctype.name = "r []" else . end'),
+            ]:
                 for flags in (["-i"], ["-o", old], ["-o", new]):
                     with self.subTest(query=query, flags=flags):
-                        source.write_bytes(original)
+                        source.write_bytes(data)
                         old.write_bytes(b"keep\n")
                         new.unlink(missing_ok=True)
                         self.check([*flags, "--to", "xml", query, source], status=2)
-                        self.assertEqual(source.read_bytes(), original)
+                        self.assertEqual(source.read_bytes(), data)
                         self.assertEqual(old.read_bytes(), b"keep\n")
                         self.assertEqual(set(Path(tmp).iterdir()), {source, old})
 
@@ -939,6 +1055,16 @@ class Flags(unittest.TestCase):
         for node in (b'{"pi":{"target":"t","name":"a"}}',
                      b'{"doctype":{"name":"n","target":"a"}}'):
             self.check(["--to", "xml"], node, status=2)
+        for target in ("xml", "xmL", "xMl", "xML", "Xml", "XmL", "XMl", "XML"):
+            with self.subTest(target=target):
+                data = json.dumps({"pi": {"target": target}}).encode()
+                self.check(["--to", "xml"], data, status=2)
+                self.check(["-r", "try toxml catch ."], data,
+                           b"reserved XML processing instruction target\n")
+
+        document = ('<?xml version="1.0"?>\n<!DOCTYPE xml>\n'
+                    '<xml><?xml-stylesheet href="x.css"?><?π ok?></xml>\n').encode()
+        self.check(["--from", "xml", "--to", "xml", "."], document, document)
 
     def test_xml_special_node_boundaries(self):
         import xml.parsers.expat
@@ -987,6 +1113,7 @@ class Flags(unittest.TestCase):
              "invalid XML processing instruction content"),
             ('.c=[{"comment":"valid"},{"comment":"bad--dash"}]',
              "invalid XML comment content"),
+            (r'.a={title:"a\u0001b"}', "invalid XML character"),
         ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1018,6 +1145,32 @@ class Flags(unittest.TestCase):
                     self.assertFalse(output.exists())
                     self.assertEqual(path.read_bytes(), original)
                     self.assertEqual(set(root.iterdir()), {path})
+
+    def test_xml_output_characters(self):
+        import xml.parsers.expat
+
+        for ch in "\x00\x01\x08\x0b\x0c\x1f\ufffe\uffff":
+            text = f"a{ch}b"
+            for node in [
+                {"t": "r", "a": {"title": text}},
+                {"t": "r", "c": [text]},
+                {"comment": text},
+                {"cdata": text},
+                {"pi": {"target": "ping", "content": text}},
+                {"doctype": {"name": "r", "external": f'SYSTEM "{text}"'}},
+                {"doctype": {"name": "r", "internal": f'<!ENTITY x "{text}">'}},
+            ]:
+                with self.subTest(node=node):
+                    data = json.dumps(node).encode()
+                    self.check(["--to", "xml"], data, status=2)
+                    self.check(["-r", "try toxml catch ."], data, b"invalid XML character\n")
+
+        text = "a\t\n\rb \ud7ff\ue000\ufffd\U00010000\U0010ffff &#x41; &amp;"
+        data = json.dumps({"t": "r", "c": [text]}).encode()
+        result = subprocess.run([self.program, "--to", "xml"], input=data, capture_output=True, timeout=10)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(result.stdout, f"<r>{text}</r>\n".encode())
+        xml.parsers.expat.ParserCreate().Parse(result.stdout, True)
 
     def test_xml_doctype_internal_subset(self):
         read = ["--from", "xml", "-c", "."]
@@ -2043,6 +2196,36 @@ class Flags(unittest.TestCase):
         self.check(["--explain", *opts, "."], data,
                    b'{"file":"<stdin>","format":"json","plan":"records","streaming":true,'
                    b'"group_limits":false,"max_groups":null,"max_group_bytes":null,"spill_allowed":false}\n')
+
+    def test_yaml_tab_indent(self):
+        data = b'{"outer":{"x":1}}\n[{"items":[2,"a,\\tb"]}]\n'
+        flow = (b'---\n{outer: {x: 1}}\n...\n'
+                b'---\n[{items: [2, "a,\\tb"]}]\n...\n')
+        block = (b'---\nouter:\n  x: 1\n...\n'
+                 b'---\n-\n  items:\n    - 2\n    - "a,\\tb"\n...\n')
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["--to", "yaml", "-c", "--tab", "."], data, flow)
+        self.check(["--from", "yaml", "-c", "."], flow, data)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for opts in (["--tab"], ["--tab", "--indent", "0"], ["--indent", "0", "--tab"]):
+                self.check(["--to", "yaml", *opts, "."], data, flow)
+                for name in ("records.yaml", "records.yml"):
+                    path = Path(tmp) / name
+                    with self.subTest(opts=opts, output=name):
+                        path.write_bytes(block)
+                        self.check([*opts, "-o", str(path), "."], data)
+                        self.assertEqual(path.read_bytes(), flow)
+                    with self.subTest(opts=opts, in_place=name):
+                        path.write_bytes(block)
+                        self.check(["--to", "yaml", *opts, "-i", ".", str(path)])
+                        self.assertEqual(path.read_bytes(), flow)
+
+            # A literal tab inside a plain scalar belongs to the value.
+            plain = b'{"items":[{"text":"a\\tb"}]}\n'
+            path = Path(tmp) / "scalar.yaml"
+            self.check(["--tab", "-o", str(path), "."], plain)
+            self.check(["-c", ".", str(path)], expected=plain)
 
     def test_yaml_standalone_root_anchor(self):
         read = ["--from", "yaml", "-c", "."]
