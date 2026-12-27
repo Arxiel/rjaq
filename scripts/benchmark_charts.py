@@ -1,4 +1,4 @@
-"""Render bilingual charts from the stable-release table in docs/ai-benchmarks.md."""
+"""Render the archived gallery and current bilingual comparison from local evidence."""
 
 from html import escape
 from math import ceil, isfinite
@@ -217,6 +217,10 @@ def charts():
 
 
 if __name__ == "__main__":
+    from stable_evidence import load_comparison
+    from stable_report import comparison
+
+    comparison(load_comparison(Path.cwd()), write=True)
     for path, chart in charts():
         path.write_text(chart, encoding="utf-8")
         print(path)

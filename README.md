@@ -4,9 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 **Keep the logs local. Give your agent just the answer.**
 
-rjaq is a JSON and JSONL command-line tool for AI agents. Use familiar
-[jq filters](docs/compatibility.md) to find a timeout, count tokens or
-summarize a run before sending anything to the model.
+rjaq is a JSON and JSONL command-line tool for AI agents. Your agent runtime can run [jq filters](docs/compatibility.md) locally
+to check token budgets, inspect MCP calls or pass a failed span ID to another agent.
 
 [Install](#install) · [Benchmarks](#benchmarks) · [Examples](#agent-workflows) · [Guide](docs/guide.md) · [Script upgrades](docs/scripting.md)
 
@@ -47,24 +46,15 @@ See the [installation guide](docs/guide.md) for verification, Homebrew trust pro
 
 ## Benchmarks
 
-**351.94 MiB of agent logs. 2.32 MiB peak RSS.**
-
-[rjaq 0.14.0](docs/ai-benchmarks.md#stable-releases) grouped 3,013 public
-SWE-smith trajectories by model and counted attempts and solved tasks in **356.54 ms**.
-The chart shows historical Linux x86-64 results, with medians of 5 runs per query.
-
-![Time and peak memory for rjaq, jq and jaq on SWE-smith and BFCL](docs/public-benchmarks.svg)
-
-[Datasets and filters](docs/ai-benchmarks.md#public-data) · [Raw samples](docs/ai-benchmarks.md#measurement-log) · [Reproduce the comparison](docs/ai-benchmarks.md#reproduce-the-comparison)
+[Compare the tools](docs/stable-comparison.md) or browse the [earlier runs and raw samples](docs/ai-benchmarks.md#stable-releases).
 
 ## Agent workflows
 
-Run these examples from the repository root with the [sample logs](examples/ai/).
+Try the [sample logs](examples/ai/) from the repository root. The [guide](docs/guide.md#agent-traces-and-model-context-logs) covers live traces and matching results by call ID.
 
 ### Did the retry work?
 
-The weather tool timed out on its first attempt. The [retry filter](examples/ai/trace-latest.jq)
-uses sequence numbers to resolve out-of-order events. Both calls in the `trip` run succeeded.
+The timeout arrived after the retry succeeded. The [filter](examples/ai/trace-latest.jq) takes the latest status by sequence number for each attempt, then checks the last attempt of each call.
 
 ```sh
 rjaq -cs --max-group-bytes 1048576 \
@@ -74,35 +64,54 @@ rjaq -cs --max-group-bytes 1048576 \
 ```
 
 The 1 MiB budget covers grouping buffers. The process can use more memory.
-
-With 0.17.0, try `--check` before sending the log. It loads the filter and
-leaves the trace unread. Success is silent with status 0. Use `--explain`
-to inspect the plan and `--group-stats` for measurements during execution.
+Use `--check` to load the filter without reading the trace. Success is silent with exit status 0.
 
 ```sh
 rjaq --check -cs --max-group-bytes 1048576 \
   -f examples/ai/trace-latest.jq examples/ai/trace.jsonl
 ```
 
-### How many tokens did the model use?
+### Which MCP call needs a status check?
 
-Extract the model, message count and token usage while keeping the conversation text out of the result.
+The [MCP filter](examples/ai/mcp.jq) flags `write` because its duration is missing. Check whether it took effect before retrying.
 
 ```sh
-rjaq -c '{
-  model: .request.model,
-  messages: (.request.messages | length),
-  tokens: .response.usage.total_tokens
-}' examples/ai/context.json
-# {"model":"demo-planner","messages":7,"tokens":314}
+rjaq -cs -f examples/ai/mcp.jq examples/ai/mcp.jsonl |
+  rjaq -c '.[] | select(.pending > 0) | {tool, pending}'
+# {"tool":"write","pending":1}
 ```
 
-To read the first message's role and supply a default when it is missing,
-use a [fixed index](docs/guide.md).
+### Which agent used more tokens?
+
+Compare the reviewer and planner in session `s1`. The [filter](examples/ai/usage.jq) counts each turn once.
 
 ```sh
-rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
-# system
+rjaq -cs -f examples/ai/usage.jq examples/ai/usage.jsonl |
+  rjaq -c '.[] | select(.session_id == "s1") |
+    {agent_id, input_tokens, output_tokens}'
+# {"agent_id":"reviewer","input_tokens":200,"output_tokens":60}
+# {"agent_id":"planner","input_tokens":180,"output_tokens":54}
+```
+
+### How many tokens did the model use?
+
+This turn used 314 tokens. Check a 350-token budget before starting the next turn.
+With `-e`, a missing count or a count above the limit yields `false` and exit status 1.
+
+```sh
+rjaq -e '.response.usage.total_tokens |
+  type == "number" and . >= 0 and . <= 350' examples/ai/context.json
+# true
+```
+
+### Where did the run fail?
+
+Pass trace and span IDs from flattened OpenTelemetry logs to the next agent. Leave out prompts and tool arguments.
+
+```sh
+rjaq -c 'select(.status.code == 2) |
+  {traceId, spanId, name}' examples/ai/otel.jsonl
+# {"traceId":"abc","spanId":"02","name":"tools/call"}
 ```
 
 ## Built with Rattle

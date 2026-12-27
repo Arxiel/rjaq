@@ -2,7 +2,7 @@
 
 [<img src="rjaq-logo.png" width="92" align="right" alt="rjaq home">](../README.md)
 
-[Guide](guide.md) · [Stable releases](#stable-releases) · [Reproduce the comparison](#reproduce-the-comparison)
+[Guide](guide.md) · [Comparison](stable-comparison.md) · [简体中文](stable-comparison.zh-CN.md) · [Historical results](#stable-releases) · [Reproduce the comparison](#reproduce-the-comparison)
 
 ## Upgrade measurements for group and projection queries
 
@@ -377,6 +377,9 @@ map(.question | length) | add
 ```
 
 ## Stable releases
+
+This table and its charts are historical. For new runs, see the comparison
+in [English](stable-comparison.md) or [简体中文](stable-comparison.zh-CN.md).
 
 Each cell gives **wall time in ms / peak RSS in MiB**. Lower values are
 better. Each metric is a separate median following one warmup.

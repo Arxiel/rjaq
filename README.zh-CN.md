@@ -4,9 +4,8 @@
 
 **把长日志留在本地，只把答案交给 AI。**
 
-rjaq 是面向 AI 智能体的 JSON 和 JSONL 命令行工具。用熟悉的
-[jq 过滤器](docs/compatibility.zh-CN.md)找出超时的工具调用、统计 token 用量、汇总一次运行的结果，
-再把需要的信息交给模型。
+rjaq 是面向 AI 智能体的 JSON 和 JSONL 命令行工具。智能体运行时可以在本地
+执行 [jq 过滤器](docs/compatibility.zh-CN.md)，核对 token 预算、排查 MCP 调用，或把报错的 span ID 交给另一个智能体。
 
 [安装](#安装) · [性能对比](#性能对比) · [示例](#智能体工作流) · [使用指南](docs/guide.zh-CN.md) · [脚本升级](docs/scripting.zh-CN.md)
 
@@ -47,24 +46,15 @@ rjaq --version
 
 ## 性能对比
 
-**汇总 351.94 MiB 智能体日志，峰值常驻内存仅 2.32 MiB。**
-
-[rjaq 0.14.0](docs/ai-benchmarks.md#stable-releases) 按模型汇总 SWE-smith 公开数据集中的
-3,013 条执行轨迹，统计各模型的尝试次数和解决的任务数，耗时 **356.54 ms**。
-下图为 Linux x86-64 上的历史测试结果，每项查询取 5 次运行的中位数。
-
-![rjaq、jq 和 jaq 处理 SWE-smith 与 BFCL 数据的耗时和峰值常驻内存](docs/public-benchmarks.zh-CN.svg)
-
-[数据集和查询](docs/ai-benchmarks.md#public-data) · [原始样本](docs/ai-benchmarks.md#measurement-log) · [复现方法](docs/ai-benchmarks.md#reproduce-the-comparison)
+[查看性能对比](docs/stable-comparison.zh-CN.md)或查阅[历史测试和原始样本](docs/ai-benchmarks.md#stable-releases)。
 
 ## 智能体工作流
 
-在仓库根目录运行以下命令，查询随仓库提供的[示例日志](examples/ai/)。
+在仓库根目录用[示例日志](examples/ai/)试试下面的命令。[使用指南](docs/guide.zh-CN.md#智能体执行轨迹与模型上下文日志)还介绍了如何处理实时轨迹、按调用 ID 匹配工具结果。
 
 ### 超时后重试成功了吗？
 
-天气工具首次调用超时。[重试统计脚本](examples/ai/trace-latest.jq)按序号还原乱序事件，
-可以看到 `trip` 这次运行中的两次工具调用最终都成功了。
+超时记录比重试成功的记录更晚到达。[过滤器](examples/ai/trace-latest.jq)按序号选出每次尝试的最新状态，再检查每个调用的最后一次尝试。
 
 ```sh
 rjaq -cs --max-group-bytes 1048576 \
@@ -73,34 +63,55 @@ rjaq -cs --max-group-bytes 1048576 \
 # {"calls":2,"retries":1,"failed_calls":0}
 ```
 
-这里的 1 MiB 预算只限制分组缓冲区，进程实际占用的内存可能更高。
-
-也可以先用 0.17.0 的 `--check` 预检，成功时返回 0，不输出内容。它会加载过滤器，
-但不会读取轨迹数据。`--explain` 可查看计划，`--group-stats` 则在执行时报告实际用量。
+1 MiB 预算只限制分组缓冲区，进程实际占用的内存可能更高。
+用 `--check` 加载过滤器，无须读取轨迹。成功时退出码为 0，不输出内容。
 
 ```sh
 rjaq --check -cs --max-group-bytes 1048576 \
   -f examples/ai/trace-latest.jq examples/ai/trace.jsonl
 ```
 
-### 模型用了多少 token？
+### 哪次 MCP 调用需要先查状态？
 
-只提取模型名、消息数和 token 用量，结果中不含对话正文。
+[MCP 过滤器](examples/ai/mcp.jq)发现 `write` 没有耗时记录。重试前，先确认这次写入是否已生效。
 
 ```sh
-rjaq -c '{
-  model: .request.model,
-  messages: (.request.messages | length),
-  tokens: .response.usage.total_tokens
-}' examples/ai/context.json
-# {"model":"demo-planner","messages":7,"tokens":314}
+rjaq -cs -f examples/ai/mcp.jq examples/ai/mcp.jsonl |
+  rjaq -c '.[] | select(.pending > 0) | {tool, pending}'
+# {"tool":"write","pending":1}
 ```
 
-用[固定下标](docs/guide.zh-CN.md)读取第一条消息的角色，缺失时返回默认值。
+### 哪个智能体用了更多 token？
+
+比较会话 `s1` 中审查和规划两个智能体的用量。[用量过滤器](examples/ai/usage.jq)每轮只计一次。
 
 ```sh
-rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
-# system
+rjaq -cs -f examples/ai/usage.jq examples/ai/usage.jsonl |
+  rjaq -c '.[] | select(.session_id == "s1") |
+    {agent_id, input_tokens, output_tokens}'
+# {"agent_id":"reviewer","input_tokens":200,"output_tokens":60}
+# {"agent_id":"planner","input_tokens":180,"output_tokens":54}
+```
+
+### 模型用了多少 token？
+
+本轮用了 314 个 token。开始下一轮前，检查本轮是否在 350 个 token 的预算内。
+加上 `-e` 后，用量缺失或超出预算都会输出 `false`，退出码为 1。
+
+```sh
+rjaq -e '.response.usage.total_tokens |
+  type == "number" and . >= 0 and . <= 350' examples/ai/context.json
+# true
+```
+
+### 运行中的哪一步报错了？
+
+从展平的 OpenTelemetry 记录中找出报错的 span。把标识符交给下一个智能体排查，无须传递提示词或工具参数。
+
+```sh
+rjaq -c 'select(.status.code == 2) |
+  {traceId, spanId, name}' examples/ai/otel.jsonl
+# {"traceId":"abc","spanId":"02","name":"tools/call"}
 ```
 
 ## 用 Rattle 构建

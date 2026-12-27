@@ -23,7 +23,7 @@ guide for details and to the changelog for release history.
 
 Both READMEs may highlight selected verified strengths of the current
 stable build. State the workload and conditions and link directly to the
-[complete comparison](docs/ai-benchmarks.md#stable-releases), including
+[complete comparison](docs/stable-comparison.md), including
 slower cases, regressions, exclusions and raw data. Use the localized
 chart if including one. Individual changes and releases do not need a
 README edit unless they affect the introduction, examples or evidence.
@@ -53,9 +53,9 @@ Default to the latest published stable artifacts. Verify rjaq against the
 release and formula. Pin exact tags, revisions, build IDs and digests in
 machine-readable evidence. Use tool names and an observation date without
 version numbers in new README highlights, benchmark prose, tables and charts.
-Label development and historical evidence separately. Preserve the existing
-numbered historical link until [#310](https://github.com/Constantine3/rjaq/issues/310)
-migrates its validator. Never relabel an archived run as current.
+Label development builds, candidates and historical runs separately. Keep the
+[archived comparison](docs/ai-benchmarks.md#stable-releases), its charts
+and the original logs intact. Never relabel an archived run as current.
 
 For each optimization, including one without a version bump, run the
 affected benchmarks on the previous and updated builds. Save the raw
@@ -64,14 +64,21 @@ SHA-256, and report regressions alongside improvements. Put full results
 and reproduction steps in [the report](docs/ai-benchmarks.md). Link to
 that section from the changelog entries in both languages.
 
-Keep the stable comparison separate from source builds that print the
-same version. In the report's `Measurement log`, keep a single
-`<!-- release-benchmark: historical -->` marker followed by
-`[rjaq X.Y.Z](benchmarks/vX.Y.Z.jsonl)` on the next line. Record the
-release asset digest there. Use `current` only for the current CLI and
-formula asset. After changing the stable table run
-`python3 scripts/benchmark_charts.py` and include changed charts in both
-languages. Run `python3 scripts/check-readmes.py` again.
+Keep the single `<!-- release-benchmark: historical -->` marker in the
+archive's `Measurement log`, the numbered link on the next line and the
+release asset digest. For new results, verify the run details in
+`docs/benchmarks/stable.json`, the tool identities in `docs/benchmarks/stable-tools.json`
+and the raw samples in `docs/benchmarks/stable.jsonl`. Review the peer
+programs, loaders and queries on main before pinning their digest in
+`scripts/stable-peers.sha256`. Review the release or candidate identity and
+the sampler's original rows before recording the lowercase SHA-256 of
+`docs/benchmarks/stable.json` followed by one LF in `docs/benchmarks/stable-run.sha256`.
+Keep that review record with the manifest and raw samples. Leave all three absent
+when there is no comparison. Run `python3 scripts/benchmark_charts.py`
+to refresh both reports, their charts
+and the README benchmark sections. Review both languages and run
+`python3 scripts/check-readmes.py`. Leave the homepage free of performance
+claims until the published binary and its measurements are verified.
 
 ## Version changes
 
