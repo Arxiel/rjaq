@@ -717,9 +717,86 @@ def check_benchmarks(work, check):
     check(0, ok)
     report.write_text(text.replace(digest, "missing") + source_table.replace("b" * 64, digest))
     check(1, f"needs one release asset digest for {label}")
+def check_portable_doc_paths():
+    import doc_pairs as docs
+    import json
+    import tempfile
+    from pathlib import Path, PureWindowsPath, PurePosixPath
+    from unittest.mock import patch
 
+    en = "docs/nested/guide.md"
+    zh = "docs/nested/guide.zh-CN.md"
+    files = ["guide.md", "guide.zh-CN.md"]
+
+    def expect_error(action, message):
+        try:
+            action()
+        except ValueError as exc:
+            assert message in str(exc), str(exc)
+        else:
+            raise AssertionError(f"Expected {message}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        inventory = Path(tmp) / "inventory.json"
+        inventory.write_text(
+            json.dumps({"required": [en], "pending": {}}),
+            encoding="utf-8",
+        )
+
+        for style in (PureWindowsPath, PurePosixPath):
+            root = str(style("docs/nested"))
+
+            def discover(names):
+                with patch.object(docs, "INVENTORY", inventory), \
+                     patch.object(docs, "Path", style), \
+                     patch.object(docs, "sections", return_value=()), \
+                     patch.object(docs.os, "walk",
+                                  return_value=[(root, [], names)]):
+                    return docs.discover(False)
+
+            pages, pairs = discover(files)
+            assert set(pages) == {en, zh}
+            assert pairs[en] == zh
+            assert pairs[zh] == en
+
+            expect_error(
+                lambda: discover(["guide.md"]),
+                "Missing required documentation pair",
+            )
+            expect_error(
+                lambda: discover(files + ["extra.md", "extra.zh-CN.md"]),
+                "Unclassified pair",
+            )
+
+            images = {
+                "docs/nested/chart.png",
+                "docs/nested/chart.zh-CN.png",
+            }
+
+            class ImagePath(style):
+                def exists(self):
+                    return self.as_posix() in images
+
+                def resolve(self):
+                    return style("/checkout") / self
+
+                @classmethod
+                def cwd(cls):
+                    return style("/checkout")
+
+            with patch.object(docs, "Path", ImagePath):
+                expected = "docs/nested/chart.png"
+                assert docs.resolve(
+                    en, "chart.png", "chart", pairs, {}
+                )[0] == expected
+                assert docs.resolve(
+                    zh, "chart.zh-CN.png", "chart", pairs, {}
+                )[0] == expected
+
+    print("Portable documentation path checks passed")
 
 def main():
+    check_portable_doc_paths()
     check_maintainer_commands()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
