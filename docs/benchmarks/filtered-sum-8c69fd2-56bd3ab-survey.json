@@ -1,0 +1,6106 @@
+{
+  "tools": {
+    "jq": {
+      "tag": "jq-1.8.2",
+      "name": "jq",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "release_asset": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "artifact_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "binary_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "build_id": "0ebe5e235d5742c8130152e28cb1d081554d06bb",
+      "version": "jq-1.8.2",
+      "documentation": "https://github.com/jqlang/jq/tree/34f7186b86743a083a589741b6cea95293524108",
+      "readme_url": "https://github.com/jqlang/jq/blob/34f7186b86743a083a589741b6cea95293524108/README.md",
+      "readme_blob": "9ef09cc4f2071afadbe0bdb12a93d77ef710a553",
+      "reference": "https://jqlang.org/manual/",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Keep the identical jq filter as a portable control and verify missing input separately."
+    },
+    "jaq": {
+      "tag": "v3.2.0",
+      "name": "jaq",
+      "revision": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "release_asset": "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-unknown-linux-gnu",
+      "artifact_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "binary_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "build_id": "da96222803acbecdde01dfef1ad952d2ef1c5e8e",
+      "version": "jaq 3.2.0",
+      "documentation": "https://github.com/01mf02/jaq/tree/0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "readme_url": "https://github.com/01mf02/jaq/blob/0ee33bbcf44aed00c91748071e5031e8a5410339/README.md",
+      "readme_blob": "33165bfc0617e55bd283c3bd88dcb88559dff823",
+      "reference": "https://gedenkt.at/jaq/manual/",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Retain this independent implementation as a query semantics control."
+    },
+    "gojq": {
+      "tag": "v0.12.21",
+      "name": "gojq",
+      "revision": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "release_asset": "https://github.com/itchyny/gojq/releases/download/v0.12.21/gojq_v0.12.21_linux_amd64.tar.gz",
+      "artifact_sha256": "065ba52401a5fdc1f3e475ba392c55783c5752a4779c0a1e8359fc94a7b53e5f",
+      "binary_sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "build_id": "51c8137f7c123616424c61c83d847ed5f30cc059",
+      "version": "gojq 0.12.21 (rev: d12562d/go1.27.4)",
+      "documentation": "https://github.com/itchyny/gojq/tree/d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "readme_url": "https://github.com/itchyny/gojq/blob/d12562d5df5ce08fad7b6389861dd3fd9d50d5db/README.md",
+      "readme_blob": "e577ea71dd9a1f7b0527728422d1fc897de577ee",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Check diagnostics and values across implementations before measuring the same filter."
+    },
+    "qj": {
+      "tag": "v0.3.0",
+      "name": "qj",
+      "revision": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "release_asset": "https://github.com/6/qj/releases/download/v0.3.0/qj-x86_64-unknown-linux-gnu.tar.gz",
+      "artifact_sha256": "7ffec1b2f77db24e9be83c0ee4f0fd2b63de1d848576b819694a3220fa03c549",
+      "binary_sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "build_id": "7cd17250e025c0e5cf7302f8c01975eef48b2bcf",
+      "version": "qj 0.3.0",
+      "documentation": "https://github.com/6/qj/tree/67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "readme_url": "https://github.com/6/qj/blob/67569d66af8cb337b6c33e65060cd0a55385eac2/README.md",
+      "readme_blob": "059540256ff6b97fd6dc82ba81512223b407d885",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Retain the same JSONL spelling and test full validation before comparing memory."
+    },
+    "sjq": {
+      "tag": "v0.4.1",
+      "name": "sjq",
+      "revision": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "release_asset": "https://github.com/simdjson/sjq/releases/download/v0.4.1/sjq-linux-x86_64.tar.gz",
+      "artifact_sha256": "60200bcf5fafda15e2a09cff6f9ef920043f4dd2072d87ef802dbbb6ba277f9b",
+      "binary_sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "build_id": "20dd11db8f2a5f5ff27638e779ba0861ced6eb25",
+      "version": "sjq 0.4.1 (simdjson 5.3.0)",
+      "documentation": "https://github.com/simdjson/sjq/tree/107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "readme_url": "https://github.com/simdjson/sjq/blob/107f89c40a0b0439dc61b02fdbe211bd62bdc204/README.md",
+      "readme_blob": "aded691fb595302a9397996a17bb1850dca3c436",
+      "observation": "Failed small checks for plain (malformed), pass (malformed), drop (malformed).",
+      "decision": "Keep the malformed tail and duplicate key probes in the contract."
+    },
+    "zq": {
+      "tag": "v0.2.3",
+      "name": "zq",
+      "revision": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "release_asset": "https://github.com/Enriquefft/zq/releases/download/v0.2.3/zq-0.2.3-linux-amd64.tar.gz",
+      "artifact_sha256": "bbea720970c0efd00ab02fce11ae5f091337485c00623c2d278aa2c5e469133b",
+      "binary_sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "build_id": null,
+      "version": "zq 0.2.3",
+      "documentation": "https://github.com/Enriquefft/zq/tree/979276c6618148ecebce071527d2daf63f1af2f3",
+      "readme_url": "https://github.com/Enriquefft/zq/blob/979276c6618148ecebce071527d2daf63f1af2f3/README.md",
+      "readme_blob": "7daf7e4c470a025f332a1bbed75f0fcfd8b59787",
+      "observation": "Failed small checks for plain (malformed), pass (duplicate, malformed), drop (duplicate, malformed).",
+      "decision": "Verify the exact selected value after repeated keys, including the shape of the output."
+    },
+    "yq": {
+      "tag": "v4.55.1",
+      "name": "yq",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "release_asset": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64",
+      "artifact_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "binary_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "version": "yq (https://github.com/mikefarah/yq/) version v4.55.1",
+      "documentation": "https://mikefarah.gitbook.io/yq/operators/reduce",
+      "readme_url": "https://github.com/mikefarah/yq/blob/c445872bc57a912fb752f753abb620fd249f8f09/README.md",
+      "readme_blob": "711fa6ac8222475fbfce1b04eb61dc6d05828a20",
+      "reference": "https://mikefarah.gitbook.io/yq/operators/select",
+      "observation": "Failed small checks for plain (wrong, mixed), pass (wrong, distinct, mixed), drop (wrong, distinct, mixed).",
+      "decision": "Check null, invalid field types and empty input with the native selector."
+    },
+    "jj": {
+      "tag": "v1.9.2",
+      "name": "jj",
+      "revision": "edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "release": "https://github.com/tidwall/jj/releases/tag/v1.9.2",
+      "release_asset": "https://github.com/tidwall/jj/releases/download/v1.9.2/jj-1.9.2-linux-amd64.tar.gz",
+      "artifact_sha256": "839928cd38453e6c5f06220e51e7fe3c5a9c13a72f48787d57ebb0fe1656fb09",
+      "binary_sha256": "6f5c2dbdb7258b7899c210048db9ad382945be574dc308c2da7b9b6d095047bc",
+      "build_id": null,
+      "version": "jj - JSON Stream Editor 1.9.2",
+      "documentation": "https://github.com/tidwall/jj/tree/edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "readme_url": "https://github.com/tidwall/jj/blob/edc12d8082f6012a0b3577f3421f18eb42b51a12/README.md",
+      "readme_blob": "a96a9c78821173880202b36e1c3676109073f830",
+      "observation": "Failed small checks for plain (empty, match, rejected, zero, null, missing, duplicate, wrong, malformed, distinct, mixed), pass (empty, match, rejected, zero, null, missing, duplicate, wrong, wrong-rejected, malformed, distinct, mixed), drop (empty, match, rejected, zero, null, missing, duplicate, wrong, wrong-rejected, malformed, distinct, mixed).",
+      "decision": "A path extraction alone cannot implement all parts of this operation. Record projection samples separately."
+    },
+    "stable": {
+      "tag": "v0.17.0",
+      "name": "stable",
+      "revision": "a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "release": "https://github.com/Constantine3/rjaq/releases/tag/v0.17.0",
+      "release_asset": "https://github.com/Constantine3/rjaq/releases/download/v0.17.0/rjaq-linux-x86_64",
+      "artifact_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "binary_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "build_id": "6936622c419e6e4a",
+      "version": "rjaq 0.17.0",
+      "documentation": "https://github.com/Constantine3/rjaq/tree/a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "formula": "https://github.com/Constantine3/rjaq/blob/3c79f2424ad9cb1569649f59ed1d082b8848465b/Formula/rjaq.rb",
+      "readme_url": "https://github.com/Constantine3/rjaq/blob/a2d1f2b1fee96d25e6790f7a02ff79614296f9a0/README.md",
+      "readme_blob": "aaae04d09c996b37327156cbeaff82a2adb8b334",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Preserve the published rjaq control separately from the two source trees."
+    },
+    "qq": {
+      "tag": "v0.6.0",
+      "name": "qq",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "release_asset": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "artifact_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "binary_sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "version": "qq version v0.6.0",
+      "documentation": "https://github.com/JFryy/qq/tree/76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "readme_url": "https://github.com/JFryy/qq/blob/76cb81f8ab5f38f5dd956082369a5abe416d53d5/README.md",
+      "readme_blob": "2a6673a9a34f1baf86653499fb16cc1eb9297b05",
+      "observation": "Failed small checks for plain (wrong, malformed, mixed), pass (wrong, malformed, mixed), drop (wrong, malformed, mixed).",
+      "decision": "Require nonzero status on invalid lookups and input syntax before comparing."
+    },
+    "fx": {
+      "tag": "40.0.2",
+      "name": "fx",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "release_asset": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "artifact_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "binary_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "version": "40.0.2",
+      "documentation": "https://fx.wtf/input-formats",
+      "readme_url": "https://github.com/antonmedv/fx/blob/0cd57fae925d65f2f488b227d9c141316859e893/README.md",
+      "readme_blob": "78ed87104344e23cfde89339970df8fee8cebd6f",
+      "reference": "https://fx.wtf/",
+      "observation": "Failed small checks for plain (wrong, mixed), pass (wrong, mixed), drop (wrong, mixed).",
+      "decision": "The JavaScript expression is an alternative spelling. Preserve strict lookup diagnostics."
+    },
+    "mlr": {
+      "tag": "v6.25.0",
+      "name": "mlr",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "release_asset": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "artifact_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "binary_sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "version": "mlr 6.25.0",
+      "documentation": "https://miller.readthedocs.io/en/latest/reference-dsl-introduction/",
+      "readme_url": "https://github.com/johnkerl/miller/blob/be73dcd88b96976f06c21e2a2cd9c0f74b653bd5/README.md",
+      "readme_blob": "455d14a27dde539e2e6a65a14e0c13142eb02823",
+      "observation": "Failed small checks for plain (wrong, malformed, mixed), pass (wrong, malformed, mixed), drop (wrong, malformed, mixed).",
+      "decision": "Require the same empty input result and lookup behavior from the record expression."
+    },
+    "duckdb": {
+      "tag": "v2.0.1",
+      "name": "duckdb",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "release_asset": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "artifact_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "binary_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "version": "v2.0.1 (Cyanoptera) 8d78114e90",
+      "documentation": "https://duckdb.org/docs/stable/data/json/loading_json",
+      "readme_url": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "readme_blob": "62a575f9e8e82d1bbbba89ce140b3803af28fdbe",
+      "observation": "Failed small checks for plain (wrong, malformed), pass (duplicate, wrong, malformed), drop (duplicate, wrong, malformed).",
+      "decision": "Check repeated JSON keys and wrong types before considering the SQL alternative."
+    },
+    "qsv": {
+      "tag": "30.0.0",
+      "name": "qsv",
+      "revision": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "release_asset": "https://github.com/dathere/qsv/releases/download/30.0.0/qsv-30.0.0-x86_64-unknown-linux-gnu.zip",
+      "artifact_sha256": "a726a562d4e39452d01c5db43ec994fdeb4e71d3fe32a9404e18cdb96fa02866",
+      "binary_sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "build_id": "dc78244509e64cf48b013862c5c3c1a1b0d8017f",
+      "version": "qsv 30.0.0",
+      "documentation": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/src/cmd/sqlp.rs",
+      "extra_libraries": {
+        "bookworm-libffi8.deb": "6d9f6c25c30efccce6d4bceaa48ea86c329a3432abb360a141f76ac223a4c34a",
+        "bookworm-libssl3.deb": "89be24b41bff568ee6e7caf5680a3d808e80315ed92e407056ce0fa7a5bda025",
+        "bookworm-libgcc-s1.deb": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
+        "bookworm-libstdc++6.deb": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
+        "bookworm-libwayland-client0.deb": "1f002d028b8b79eec9847c636d8886d10dfe8c884cc2bebe18086b1391c5a28d"
+      },
+      "readme_url": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/README.md",
+      "readme_blob": "a9b471ad6088fe0e583d56276ab039afe45cdf73",
+      "observation": "Failed small checks for plain (empty, match, rejected, zero, null, missing, duplicate, distinct), pass (empty, match, rejected, zero, null, missing, duplicate, wrong-rejected, distinct), drop (empty, match, rejected, zero, null, missing, duplicate, wrong-rejected, distinct).",
+      "decision": "Require the exact scalar or object output and empty input behavior from the SQL reader."
+    },
+    "dasel": {
+      "name": "dasel",
+      "tag": "v3.12.1",
+      "release": "https://github.com/TomWright/dasel/releases/tag/v3.12.1",
+      "revision": "10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "release_asset": "https://github.com/TomWright/dasel/releases/download/v3.12.1/dasel_linux_amd64.gz",
+      "artifact_sha256": "9b33eeb53ec486ce1b62f619ccacb610b97d5faf3328017b7f98b295f5015b98",
+      "binary_sha256": "faa0c23edcd91c400a9ce401a0b2ab0840a969b0c287fef6a79db498e0724001",
+      "build_id": "93d7b8d6d89d30db0ae7580e87ee2ebc47b45638",
+      "documentation": "https://github.com/TomWright/dasel/tree/10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "version": "3.12.1",
+      "readme_url": "https://github.com/TomWright/dasel/blob/10a84d04b959afe5121bdbc172b3e50369370ac7/README.md",
+      "readme_blob": "ed91dc6df6e8cd5b86a79f194ecc8e4c92bdb57a",
+      "reference": "https://daseldocs.tomwright.me/",
+      "observation": "Failed small checks for plain (empty, null, missing, distinct), pass (empty, null, missing, distinct), drop (empty, distinct).",
+      "decision": "Compare the native expression on every input record and check missing fields separately."
+    },
+    "jg": {
+      "name": "jg",
+      "tag": "v0.11.0",
+      "release": "https://github.com/micahkepe/jsongrep/releases/tag/v0.11.0",
+      "revision": "28d55ce89546178b281951aac2cb249762cafc92",
+      "release_asset": "https://github.com/micahkepe/jsongrep/releases/download/v0.11.0/jsongrep-0.11.0-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "ba3e101db2cad519802c82238aaa6293bf3c8122ac759cf64c9841effbf4edde",
+      "binary_sha256": "4128e481e3a2c22789e3cd65cb75dd243b4c9566b7e64a6d805ef67c6184fcff",
+      "build_id": "eefb5c9925511ab6fd5f265379be2550efd553d7",
+      "documentation": "https://github.com/micahkepe/jsongrep/tree/28d55ce89546178b281951aac2cb249762cafc92",
+      "version": "jg 0.11.0",
+      "readme_url": "https://github.com/micahkepe/jsongrep/blob/28d55ce89546178b281951aac2cb249762cafc92/README.md",
+      "readme_blob": "484bf3ec61746fcc10b443bacf8f622742381f4a",
+      "observation": "Failed small checks for plain (empty, missing, wrong, distinct, mixed), pass (empty, rejected, missing, duplicate, wrong, wrong-rejected, distinct, mixed), drop (empty, match, zero, missing, wrong, wrong-rejected, distinct, mixed).",
+      "decision": "Keep this lookup as a partial example. It cannot stand in for the complete filter."
+    },
+    "jp": {
+      "name": "jp",
+      "tag": "0.2.1",
+      "release": "https://github.com/jmespath/jp/releases/tag/0.2.1",
+      "revision": "1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "release_asset": "https://github.com/jmespath/jp/releases/download/0.2.1/jp-linux-amd64",
+      "artifact_sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "binary_sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "build_id": null,
+      "documentation": "https://github.com/jmespath/jp/tree/1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "version": "jp version 0.2.1",
+      "readme_url": "https://github.com/jmespath/jp/blob/1331b6f3cbdbea8820b89eea5b8d1a92148f6b32/README.md",
+      "readme_blob": "b1a352d4a3c9473be2fb4f5fd3fdde96939d9f30",
+      "reference": "https://jmespath.org/specification.html",
+      "observation": "Failed small checks for plain (empty, match, rejected, zero, null, missing, duplicate, distinct), pass (empty, match, rejected, zero, null, missing, duplicate, wrong-rejected, distinct), drop (empty, match, rejected, zero, null, missing, duplicate, wrong-rejected, distinct).",
+      "decision": "Check the result shape and JSONL handling of the JMESPath expression."
+    },
+    "jql": {
+      "name": "jql",
+      "tag": "jql-v9.0.6",
+      "release": "https://github.com/yamafaktory/jql/releases/tag/jql-v9.0.6",
+      "revision": "3caa45eda5284864d4639317ccea3273874f03c2",
+      "release_asset": "https://github.com/yamafaktory/jql/releases/download/jql-v9.0.6/jql-v9.0.6-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "1db7b9411afaade0a3233f13779ad547e2336639913af9092a84a2c67691beb1",
+      "binary_sha256": "22d94f90d4e57763ec71fee594c96140bda13eb6d2b50885ed23878aaf7b3a4b",
+      "build_id": null,
+      "documentation": "https://github.com/yamafaktory/jql/tree/3caa45eda5284864d4639317ccea3273874f03c2",
+      "version": "jql 9.0.6",
+      "readme_url": "https://github.com/yamafaktory/jql/blob/3caa45eda5284864d4639317ccea3273874f03c2/README.md",
+      "readme_blob": "e3899f42ee7263275dd4ac8320c9eb26e070f1fb",
+      "observation": "Failed small checks for plain (empty, missing, distinct), pass (empty, rejected, missing, duplicate, wrong-rejected, distinct), drop (empty, match, zero, missing, wrong-rejected, distinct).",
+      "decision": "The selected values alone do not verify output structure or evaluation order."
+    },
+    "polars": {
+      "name": "polars",
+      "version": "2.2.0",
+      "release": "https://pypi.org/project/polars/2.2.0/",
+      "revision": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+      "wheels": [
+        {
+          "wheel": "polars-2.2.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/03/bd/f7e92f928be51649fb5ab5b230a5a1ff86c43402836b8989d16c6491fe75/polars-2.2.0-py3-none-any.whl",
+          "sha256": "892770de126ceb0233e7dee9084c69bd49dd3c8939f90c4a53eb7b5dc735d60f"
+        },
+        {
+          "wheel": "polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/ef/f8/45a4df9586584f0ed5e5f06b684e7b1e83fa1e38eb1b67efd73647c07f66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "sha256": "4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9"
+        }
+      ],
+      "documentation": "https://docs.pola.rs/api/python/stable/reference/api/polars.scan_ndjson.html",
+      "binary_sha256": "8291c1b91b0e6d641ce38ed6baacd42c5cfcf051b5a6af05bcdb016c5b331814",
+      "build_id": "46cee52ae609595b7a12b8c16a5ae99aeea365ee",
+      "tag": "py-2.2.0",
+      "readme_url": "https://github.com/pola-rs/polars/blob/08b2814ce6386c0efe0fea512912353f42a8b7b6/README.md",
+      "readme_blob": "b868bcab455d882692515ea01d67726a73e84568",
+      "observation": "Failed small checks for plain (empty, missing), pass (empty, missing, duplicate, wrong-rejected), drop (empty, missing, duplicate, wrong-rejected).",
+      "decision": "Keep empty and schema-changing rows in the checks for the inferred NDJSON reader.",
+      "runtime": "Python 3.12.9 with the recorded runtime extension."
+    }
+  },
+  "glibc": {
+    "for_tools": [
+      "jaq",
+      "qj",
+      "qsv"
+    ],
+    "invocation": "ld-linux-x86-64.so.2 --library-path LIBDIR PROGRAM ARGS... using the extracted lib64 directory",
+    "url": "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/g/glibc-2.39-147.el10_3.3.x86_64.rpm",
+    "rpm_sha256": "ddd4d725302b0221b1e2604425301402ea6dcd0575a4ec2cbd17eed9faf818db",
+    "loader_sha256": "2cf84eee2bc13bf42d8f2618698b7c5456fc3594f437231f0b9300450a7f2188",
+    "libc_sha256": "c5d386eb9c9ad0cbb98b4aa80150ed492f772820c96d6d19738a3204a2c04420"
+  },
+  "date_utc": "2026-12-27",
+  "operation": "filtered-sum",
+  "source": "Latest stable releases checked via GitHub releases/latest and Git tags, plus the current Polars package and runtime wheels. Compared SHA-256, revision and available ELF build IDs locally. Each readme_blob is the blob in the referenced release source.",
+  "published_control": "stable denotes the published rjaq asset checked against the release and Formula/rjaq.rb.",
+  "policy": "Run all commands with a regular file on stdin. Compare expected UTF-8 stdout bytes including newlines, status 0 and empty stderr. A null expected value denotes an error probe requiring nonzero status, no stdout and a diagnostic. Do not compare diagnostic wording across languages. Exclude failed probes and partial projections from timings. Each full file is checked separately. No cross-tool ranking.",
+  "environment": {
+    "QSV_NO_UPDATE": "1",
+    "QSV_NO_NEWS": "1",
+    "POLARS_MAX_THREADS": "1",
+    "GOMAXPROCS": "1",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NO_COLOR": "1"
+  },
+  "checks_cpu": 27,
+  "small_timeout_s": 15,
+  "load_timeout_s": 45,
+  "load_failure_note": "Mismatches retain the status, stdout SHA-256 and bounded stdout and stderr prefixes. A timeout has no result.",
+  "inputs": {
+    "plain": {
+      "empty": {
+        "stdin": "",
+        "expected": "null\n"
+      },
+      "match": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":314},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "314\n"
+      },
+      "rejected": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "7\n"
+      },
+      "zero": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":0},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "0\n"
+      },
+      "null": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":null},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "missing": {
+        "stdin": "{\"ok\":true,\"response\":{}}\n",
+        "expected": "null\n"
+      },
+      "duplicate": {
+        "stdin": "{\"ok\":true,\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "7\n"
+      },
+      "wrong": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      },
+      "malformed": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":[1,]}}\n",
+        "expected": null
+      },
+      "distinct": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":2},\"content\":\"\"}}\n{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":10},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":\"\"}}\n",
+        "expected": "15\n"
+      },
+      "mixed": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":1},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":\"abc\"},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      }
+    },
+    "pass": {
+      "empty": {
+        "stdin": "",
+        "expected": "null\n"
+      },
+      "match": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":314},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "314\n"
+      },
+      "rejected": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "zero": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":0},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "0\n"
+      },
+      "null": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":null},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "missing": {
+        "stdin": "{\"ok\":true,\"response\":{}}\n",
+        "expected": "null\n"
+      },
+      "duplicate": {
+        "stdin": "{\"ok\":true,\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "wrong": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      },
+      "wrong-rejected": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":true}}\n",
+        "expected": "null\n"
+      },
+      "malformed": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":[1,]}}\n",
+        "expected": null
+      },
+      "distinct": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":2},\"content\":\"\"}}\n{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":10},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":\"\"}}\n",
+        "expected": "5\n"
+      },
+      "mixed": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":1},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":\"abc\"},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      }
+    },
+    "drop": {
+      "empty": {
+        "stdin": "",
+        "expected": "null\n"
+      },
+      "match": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":314},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "rejected": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "7\n"
+      },
+      "zero": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":0},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "null": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":null},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "null\n"
+      },
+      "missing": {
+        "stdin": "{\"ok\":true,\"response\":{}}\n",
+        "expected": "null\n"
+      },
+      "duplicate": {
+        "stdin": "{\"ok\":true,\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":7},\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\n",
+        "expected": "7\n"
+      },
+      "wrong": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      },
+      "wrong-rejected": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":true}}\n",
+        "expected": "null\n"
+      },
+      "malformed": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":[1,]}}\n",
+        "expected": null
+      },
+      "distinct": {
+        "stdin": "{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":2},\"content\":\"\"}}\n{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":10},\"content\":\"\"}}\n{\"ok\":true,\"response\":{\"usage\":{\"total_tokens\":3},\"content\":\"\"}}\n",
+        "expected": "10\n"
+      },
+      "mixed": {
+        "stdin": "{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":1},\"content\":\"\"}}\n{\"ok\":false,\"response\":{\"usage\":{\"total_tokens\":\"abc\"},\"content\":\"\"}}\n{\"ok\":false,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      }
+    }
+  },
+  "result_format": [
+    "exit status",
+    "stdout",
+    "stderr"
+  ],
+  "result_table": [
+    [
+      0,
+      "null\n",
+      ""
+    ],
+    [
+      0,
+      "314\n",
+      ""
+    ],
+    [
+      0,
+      "7\n",
+      ""
+    ],
+    [
+      0,
+      "0\n",
+      ""
+    ],
+    [
+      5,
+      "",
+      "jq: error (at <stdin>:1): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "jq: parse error: Expected another array element at line 1, column 64\n"
+    ],
+    [
+      0,
+      "15\n",
+      ""
+    ],
+    [
+      5,
+      "",
+      "jq: error (at <stdin>:3): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "Error: cannot index true with \"total_tokens\"\n"
+    ],
+    [
+      5,
+      "",
+      "Error: failed to parse: value expected\n"
+    ],
+    [
+      5,
+      "",
+      "gojq: expected an object but got: boolean (true)\n"
+    ],
+    [
+      5,
+      "",
+      "gojq: invalid json: <stdin>\n    ponse\":{\"usage\":{\"total_tokens\":3},\"content\":[1,]}}\n                                                    ^  invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      5,
+      "",
+      "qj: error (at <stdin>:1): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "qj: parse error: Expected another array element at line 1, column 64\n"
+    ],
+    [
+      5,
+      "",
+      "qj: error (at <stdin>:3): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "sjq: error (at <stdin>): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      2,
+      "null\n",
+      "sjq: error (at <stdin>): invalid JSON at line 1, column 64: expected a value but found ']' after ','\n"
+    ],
+    [
+      4,
+      "",
+      "zq: type error at line 1, col 6\n  map(.response.usage.total_tokens) | add\n       ^\n  type error\n"
+    ],
+    [
+      5,
+      "null\n",
+      "zq: parse error (skipping malformed input)\n"
+    ],
+    [
+      1,
+      "",
+      "Error: bad file '-': invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      0,
+      "\"1abc\"\n",
+      ""
+    ],
+    [
+      0,
+      "[]\n",
+      ""
+    ],
+    [
+      0,
+      "[314]\n",
+      ""
+    ],
+    [
+      0,
+      "[7]\n",
+      ""
+    ],
+    [
+      0,
+      "[0]\n",
+      ""
+    ],
+    [
+      0,
+      "[null]\n",
+      ""
+    ],
+    [
+      0,
+      "[3]\n",
+      ""
+    ],
+    [
+      0,
+      "[2,10,3]\n",
+      ""
+    ],
+    [
+      0,
+      "[1,\"abc\"]\n",
+      ""
+    ],
+    [
+      5,
+      "",
+      "Error: input starting at line 1: expected JSON value at byte 63\n"
+    ],
+    [
+      1,
+      "Error executing jq expression: expected an object but got: boolean (true)\n",
+      ""
+    ],
+    [
+      1,
+      "error parsing JSON: invalid character ']' looking for beginning of value\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Trailing comma is not allowed in strict mode on line 1.\n\n  otal_tokens\":3},\"content\":[1,]}}\n  ............................^\n\n"
+    ],
+    [
+      0,
+      "1abc\n",
+      ""
+    ],
+    [
+      0,
+      "(error)\n",
+      ""
+    ],
+    [
+      1,
+      "null\n",
+      "mlr: invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      0,
+      "3\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Conversion Error: Failed to cast value to numerical: \"abc\"\n\nLINE 1:  SELECT coalesce(sum(cast(json_extract(json,'$.response.usage.total_tokens') AS BIGINT))::VARCHAR...\n                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\" }) }\n"
+    ],
+    [
+      0,
+      "{\"tokens\":314}\n",
+      ""
+    ],
+    [
+      0,
+      "{\"tokens\":7}\n",
+      ""
+    ],
+    [
+      0,
+      "{\"tokens\":0}\n",
+      ""
+    ],
+    [
+      0,
+      "{\"tokens\":null}\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"usage\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"NDJson SCAN [/dev/stdin]\\nPROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"total_tokens\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"NDJson SCAN [/dev/stdin]\\nPROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"InternalError(TapeError) at character 63 (']')\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\" }) }\n"
+    ],
+    [
+      0,
+      "{\"tokens\":15}\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: SchemaMismatch(ErrString(\"failed to determine supertype of struct[2] and struct[2]\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.CallExpr: error preparing arguments: error evaluating argument 0: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.PropertyExpr: unexpected type: expected map, got null\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.CallExpr: error executing function: error execution func \"sum\": cannot sum non-numeric value of type null\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.CallExpr: error preparing arguments: error evaluating argument 0: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.PropertyExpr: map key not found: \"usage\"\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.CallExpr: error preparing arguments: error evaluating argument 0: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.PropertyExpr: unexpected type: expected map, got bool\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error reading input: could not decode object: unexpected ']' at offset 63 after ','\n"
+    ],
+    [
+      0,
+      "2\n\n10\n\n3\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: branch execution error when processing ast.CallExpr: error executing function: error execution func \"sum\": cannot sum non-numeric value of type string\n"
+    ],
+    [
+      1,
+      "",
+      ""
+    ],
+    [
+      2,
+      "",
+      "Error: Failed to parse JSONL line 1\n\nCaused by:\n    trailing comma at line 1 column 64\n"
+    ],
+    [
+      0,
+      "2\n10\n3\n",
+      ""
+    ],
+    [
+      0,
+      "1\n\"abc\"\n",
+      ""
+    ],
+    [
+      2,
+      "",
+      "Error parsing input json: EOF\n\n"
+    ],
+    [
+      1,
+      "",
+      "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+    ],
+    [
+      2,
+      "",
+      "Error parsing input json: invalid character ']' looking for beginning of value\n\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to deserialize the JSON data\n"
+    ],
+    [
+      1,
+      "",
+      "Key \"usage\" doesn't exist in parent {}\n"
+    ],
+    [
+      1,
+      "",
+      "Value true is not a JSON object (boolean)\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: usage\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nNDJson SCAN [open-file]\nPROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: total_tokens\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nNDJson SCAN [open-file]\nPROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: InternalError(TapeError) at character 63 (']')\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.SchemaError: failed to determine supertype of struct[2] and struct[2]\n"
+    ],
+    [
+      0,
+      "5\n",
+      ""
+    ],
+    [
+      4,
+      "",
+      "zq: type error at line 1, col 20\n  map(select(.ok) | .response.usage.total_tokens) | add\n                     ^\n  type error\n"
+    ],
+    [
+      0,
+      "5\n5\n5\n",
+      ""
+    ],
+    [
+      0,
+      "\"1abc\"\n\"1abc\"\n\"1abc\"\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"usage\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"FILTER (col(\\\"ok\\\") == true)\\nFROM\\n  NDJson SCAN [/dev/stdin]\\n  PROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"total_tokens\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"FILTER (col(\\\"ok\\\") == true)\\nFROM\\n  NDJson SCAN [/dev/stdin]\\n  PROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"InternalError(TapeError) at character 63 (']')\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\" }) }\n"
+    ],
+    [
+      0,
+      "{\"tokens\":5}\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\n\nERROR: Polars error: Attached { error: SchemaMismatch(ErrString(\"failed to determine supertype of struct[2] and struct[2]\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ConditionalExpr: error evaluating condition: execution error when processing ast.PropertyExpr: unexpected type: expected map, got null\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ConditionalExpr: error executing then block: execution error when processing ast.CallExpr: error executing function: error execution func \"sum\": cannot sum non-numeric value of type null\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ConditionalExpr: error executing then block: execution error when processing ast.CallExpr: error preparing arguments: error evaluating argument 0: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.PropertyExpr: map key not found: \"usage\"\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ConditionalExpr: error executing then block: execution error when processing ast.CallExpr: error preparing arguments: error evaluating argument 0: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.PropertyExpr: unexpected type: expected map, got bool\n"
+    ],
+    [
+      0,
+      "2\n\nnull\n\n3\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: branch execution error when processing ast.ConditionalExpr: error executing then block: execution error when processing ast.CallExpr: error executing function: error execution func \"sum\": cannot sum non-numeric value of type string\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: usage\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nFILTER col(\"ok\") == true\nFROM\n  NDJson SCAN [open-file]\n  PROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: total_tokens\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nFILTER col(\"ok\") == true\nFROM\n  NDJson SCAN [open-file]\n  PROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ],
+    [
+      0,
+      "10\n",
+      ""
+    ],
+    [
+      4,
+      "",
+      "zq: type error at line 1, col 29\n  map(select(.ok == false) | .response.usage.total_tokens) | add\n                              ^\n  type error\n"
+    ],
+    [
+      0,
+      "10\n10\n10\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"usage\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"FILTER (col(\\\"ok\\\") == false)\\nFROM\\n  NDJson SCAN [/dev/stdin]\\n  PROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"total_tokens\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"FILTER (col(\\\"ok\\\") == false)\\nFROM\\n  NDJson SCAN [/dev/stdin]\\n  PROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"InternalError(TapeError) at character 63 (']')\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\" }) }\n"
+    ],
+    [
+      0,
+      "{\"tokens\":10}\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\n\nERROR: Polars error: Attached { error: SchemaMismatch(ErrString(\"failed to determine supertype of struct[2] and struct[2]\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ConditionalExpr: error evaluating condition: execution error when processing ast.BinaryExpr: error evaluating left expression: execution error when processing ast.PropertyExpr: unexpected type: expected map, got null\n"
+    ],
+    [
+      0,
+      "null\n\n10\n\nnull\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: usage\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nFILTER col(\"ok\") == false\nFROM\n  NDJson SCAN [open-file]\n  PROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: total_tokens\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nFILTER col(\"ok\") == false\nFROM\n  NDJson SCAN [open-file]\n  PROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'select'\n\t[2] 'select'\n\n"
+    ]
+  ],
+  "checks": [
+    {
+      "tool": "jq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 4,
+        "malformed": 5,
+        "distinct": 6,
+        "mixed": 7
+      }
+    },
+    {
+      "tool": "jaq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 8,
+        "malformed": 9,
+        "distinct": 6,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "gojq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 10,
+        "malformed": 11,
+        "distinct": 6,
+        "mixed": 10
+      }
+    },
+    {
+      "tool": "qj",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 12,
+        "malformed": 13,
+        "distinct": 6,
+        "mixed": 14
+      }
+    },
+    {
+      "tool": "sjq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 15,
+        "malformed": 16,
+        "distinct": 6,
+        "mixed": 15
+      }
+    },
+    {
+      "tool": "zq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 17,
+        "malformed": 18,
+        "distinct": 6,
+        "mixed": 17
+      }
+    },
+    {
+      "tool": "yq",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "ea",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "[.] | .[] as $r ireduce (null; . + $r.response.usage.total_tokens)",
+        "-"
+      ],
+      "failed": [
+        "wrong",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "malformed": 19,
+        "distinct": 6,
+        "mixed": 20
+      }
+    },
+    {
+      "tool": "jj",
+      "query": "plain",
+      "syntax": "projection",
+      "argv": [
+        "-n",
+        "..#.response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong",
+        "malformed",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 21,
+        "match": 22,
+        "rejected": 23,
+        "zero": 24,
+        "null": 25,
+        "missing": 21,
+        "duplicate": 23,
+        "wrong": 21,
+        "malformed": 26,
+        "distinct": 27,
+        "mixed": 28
+      }
+    },
+    {
+      "tool": "stable",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 8,
+        "malformed": 29,
+        "distinct": 6,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "qq",
+      "query": "plain",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(.response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 30,
+        "malformed": 31,
+        "distinct": 6,
+        "mixed": 30
+      }
+    },
+    {
+      "tool": "fx",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "--strict",
+        "--slurp",
+        "xs=>{let a=xs.map(r=>r.response?.usage?.total_tokens).filter(x=>x!=null); return a.length?a.reduce((x,y)=>x+y):null}"
+      ],
+      "failed": [
+        "wrong",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "malformed": 32,
+        "distinct": 6,
+        "mixed": 33
+      }
+    },
+    {
+      "tool": "mlr",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "--ijsonl",
+        "-x",
+        "put",
+        "-q",
+        "if (true && !is_null($response[\"usage\"][\"total_tokens\"])) {@n+=$response[\"usage\"][\"total_tokens\"]} end {print is_absent(@n) ? \"null\" : @n}"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 34,
+        "malformed": 35,
+        "distinct": 6,
+        "mixed": 34
+      }
+    },
+    {
+      "tool": "duckdb",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "SET threads=1; SELECT coalesce(sum(cast(json_extract(json,'$.response.usage.total_tokens') AS BIGINT))::VARCHAR,'null') FROM read_ndjson_objects('/dev/stdin')"
+      ],
+      "failed": [
+        "wrong",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "malformed": 36,
+        "distinct": 6,
+        "mixed": 37
+      }
+    },
+    {
+      "tool": "qsv",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "sqlp",
+        "SKIP_INPUT",
+        "SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin')",
+        "--format",
+        "jsonl",
+        "--streaming",
+        "--quiet"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 38,
+        "match": 39,
+        "rejected": 40,
+        "zero": 41,
+        "null": 42,
+        "missing": 43,
+        "duplicate": 40,
+        "wrong": 44,
+        "malformed": 45,
+        "distinct": 46,
+        "mixed": 47
+      }
+    },
+    {
+      "tool": "dasel",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "-i",
+        "json",
+        "-o",
+        "json",
+        "--compact",
+        "sum(response.usage.total_tokens)"
+      ],
+      "failed": [
+        "empty",
+        "null",
+        "missing",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 48,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 49,
+        "missing": 50,
+        "duplicate": 2,
+        "wrong": 51,
+        "malformed": 52,
+        "distinct": 53,
+        "mixed": 54
+      }
+    },
+    {
+      "tool": "jg",
+      "query": "plain",
+      "syntax": "projection",
+      "argv": [
+        "--porcelain",
+        "-f",
+        "jsonl",
+        "[*].response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "missing",
+        "wrong",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 55,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 55,
+        "duplicate": 2,
+        "wrong": 55,
+        "malformed": 56,
+        "distinct": 57,
+        "mixed": 58
+      }
+    },
+    {
+      "tool": "jp",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "sum([*].response.usage.total_tokens)"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 59,
+        "match": 60,
+        "rejected": 60,
+        "zero": 60,
+        "null": 60,
+        "missing": 60,
+        "duplicate": 60,
+        "wrong": 60,
+        "malformed": 61,
+        "distinct": 60,
+        "mixed": 60
+      }
+    },
+    {
+      "tool": "jql",
+      "query": "plain",
+      "syntax": "projection",
+      "argv": [
+        "\"response\"\"usage\"\"total_tokens\""
+      ],
+      "failed": [
+        "empty",
+        "missing",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 62,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 63,
+        "duplicate": 2,
+        "wrong": 64,
+        "malformed": 62,
+        "distinct": 57,
+        "mixed": 64
+      }
+    },
+    {
+      "tool": "polars",
+      "query": "plain",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "import polars as p,sys,json; d=p.scan_ndjson(sys.stdin.buffer); a=d.select(p.col(\"response\").struct.field(\"usage\").struct.field(\"total_tokens\").alias(\"tokens\")).select(p.when(p.col(\"tokens\").count()>0).then(p.col(\"tokens\").sum()).alias(\"tokens\")).collect(engine=\"streaming\")[\"tokens\"].to_list(); show=lambda x:print(json.dumps(x,separators=(\",\",\":\"))); [show(x) for x in a]"
+      ],
+      "failed": [
+        "empty",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 65,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 66,
+        "duplicate": 2,
+        "wrong": 67,
+        "malformed": 68,
+        "distinct": 6,
+        "mixed": 69
+      }
+    },
+    {
+      "tool": "jq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 4,
+        "wrong-rejected": 0,
+        "malformed": 5,
+        "distinct": 70,
+        "mixed": 7
+      }
+    },
+    {
+      "tool": "jaq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 8,
+        "wrong-rejected": 0,
+        "malformed": 9,
+        "distinct": 70,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "gojq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 10,
+        "wrong-rejected": 0,
+        "malformed": 11,
+        "distinct": 70,
+        "mixed": 10
+      }
+    },
+    {
+      "tool": "qj",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 12,
+        "wrong-rejected": 0,
+        "malformed": 13,
+        "distinct": 70,
+        "mixed": 14
+      }
+    },
+    {
+      "tool": "sjq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 15,
+        "wrong-rejected": 0,
+        "malformed": 16,
+        "distinct": 70,
+        "mixed": 15
+      }
+    },
+    {
+      "tool": "zq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "duplicate",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 71,
+        "wrong-rejected": 0,
+        "malformed": 18,
+        "distinct": 70,
+        "mixed": 71
+      }
+    },
+    {
+      "tool": "yq",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "ea",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "[.] | .[] | select(.ok) as $r ireduce (null; . + $r.response.usage.total_tokens)",
+        "-"
+      ],
+      "failed": [
+        "wrong",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 19,
+        "distinct": 72,
+        "mixed": 73
+      }
+    },
+    {
+      "tool": "jj",
+      "query": "pass",
+      "syntax": "projection",
+      "argv": [
+        "-n",
+        "..#.response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong",
+        "wrong-rejected",
+        "malformed",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 21,
+        "match": 22,
+        "rejected": 23,
+        "zero": 24,
+        "null": 25,
+        "missing": 21,
+        "duplicate": 23,
+        "wrong": 21,
+        "wrong-rejected": 21,
+        "malformed": 26,
+        "distinct": 27,
+        "mixed": 28
+      }
+    },
+    {
+      "tool": "stable",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 8,
+        "wrong-rejected": 0,
+        "malformed": 29,
+        "distinct": 70,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "qq",
+      "query": "pass",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 30,
+        "wrong-rejected": 0,
+        "malformed": 31,
+        "distinct": 70,
+        "mixed": 30
+      }
+    },
+    {
+      "tool": "fx",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "--strict",
+        "--slurp",
+        "xs=>{let a=xs.filter(r=>r.ok).map(r=>r.response?.usage?.total_tokens).filter(x=>x!=null); return a.length?a.reduce((x,y)=>x+y):null}"
+      ],
+      "failed": [
+        "wrong",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 32,
+        "distinct": 70,
+        "mixed": 33
+      }
+    },
+    {
+      "tool": "mlr",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "--ijsonl",
+        "-x",
+        "put",
+        "-q",
+        "if ($ok && !is_null($response[\"usage\"][\"total_tokens\"])) {@n+=$response[\"usage\"][\"total_tokens\"]} end {print is_absent(@n) ? \"null\" : @n}"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 34,
+        "wrong-rejected": 0,
+        "malformed": 35,
+        "distinct": 70,
+        "mixed": 34
+      }
+    },
+    {
+      "tool": "duckdb",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "SET threads=1; SELECT coalesce(sum(cast(json_extract(json,'$.response.usage.total_tokens') AS BIGINT))::VARCHAR,'null') FROM read_ndjson_objects('/dev/stdin') WHERE json_extract(json,'$.ok') = 'true'"
+      ],
+      "failed": [
+        "duplicate",
+        "wrong",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 36,
+        "distinct": 70,
+        "mixed": 37
+      }
+    },
+    {
+      "tool": "qsv",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "sqlp",
+        "SKIP_INPUT",
+        "SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = TRUE",
+        "--format",
+        "jsonl",
+        "--streaming",
+        "--quiet"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 74,
+        "match": 39,
+        "rejected": 42,
+        "zero": 41,
+        "null": 42,
+        "missing": 75,
+        "duplicate": 40,
+        "wrong": 76,
+        "wrong-rejected": 76,
+        "malformed": 77,
+        "distinct": 78,
+        "mixed": 79
+      }
+    },
+    {
+      "tool": "dasel",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "-i",
+        "json",
+        "-o",
+        "json",
+        "--compact",
+        "if(ok){sum(response.usage.total_tokens)}"
+      ],
+      "failed": [
+        "empty",
+        "null",
+        "missing",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 80,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 81,
+        "missing": 82,
+        "duplicate": 0,
+        "wrong": 83,
+        "wrong-rejected": 0,
+        "malformed": 52,
+        "distinct": 84,
+        "mixed": 85
+      }
+    },
+    {
+      "tool": "jg",
+      "query": "pass",
+      "syntax": "projection",
+      "argv": [
+        "--porcelain",
+        "-f",
+        "jsonl",
+        "[*].response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "rejected",
+        "missing",
+        "duplicate",
+        "wrong",
+        "wrong-rejected",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 55,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 55,
+        "duplicate": 2,
+        "wrong": 55,
+        "wrong-rejected": 55,
+        "malformed": 56,
+        "distinct": 57,
+        "mixed": 58
+      }
+    },
+    {
+      "tool": "jp",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "sum([?ok == `true`].response.usage.total_tokens)"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 59,
+        "match": 60,
+        "rejected": 60,
+        "zero": 60,
+        "null": 60,
+        "missing": 60,
+        "duplicate": 60,
+        "wrong": 60,
+        "wrong-rejected": 60,
+        "malformed": 61,
+        "distinct": 60,
+        "mixed": 60
+      }
+    },
+    {
+      "tool": "jql",
+      "query": "pass",
+      "syntax": "projection",
+      "argv": [
+        "\"response\"\"usage\"\"total_tokens\""
+      ],
+      "failed": [
+        "empty",
+        "rejected",
+        "missing",
+        "duplicate",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 62,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 63,
+        "duplicate": 2,
+        "wrong": 64,
+        "wrong-rejected": 64,
+        "malformed": 62,
+        "distinct": 57,
+        "mixed": 64
+      }
+    },
+    {
+      "tool": "polars",
+      "query": "pass",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "import polars as p,sys,json; d=p.scan_ndjson(sys.stdin.buffer); d=d.filter(p.col(\"ok\")==True); a=d.select(p.col(\"response\").struct.field(\"usage\").struct.field(\"total_tokens\").alias(\"tokens\")).select(p.when(p.col(\"tokens\").count()>0).then(p.col(\"tokens\").sum()).alias(\"tokens\")).collect(engine=\"streaming\")[\"tokens\"].to_list(); show=lambda x:print(json.dumps(x,separators=(\",\",\":\"))); [show(x) for x in a]"
+      ],
+      "failed": [
+        "empty",
+        "missing",
+        "duplicate",
+        "wrong-rejected"
+      ],
+      "result_ids": {
+        "empty": 65,
+        "match": 1,
+        "rejected": 0,
+        "zero": 3,
+        "null": 0,
+        "missing": 86,
+        "duplicate": 2,
+        "wrong": 87,
+        "wrong-rejected": 87,
+        "malformed": 68,
+        "distinct": 70,
+        "mixed": 69
+      }
+    },
+    {
+      "tool": "jq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 4,
+        "wrong-rejected": 0,
+        "malformed": 5,
+        "distinct": 88,
+        "mixed": 7
+      }
+    },
+    {
+      "tool": "jaq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 8,
+        "wrong-rejected": 0,
+        "malformed": 9,
+        "distinct": 88,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "gojq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 10,
+        "wrong-rejected": 0,
+        "malformed": 11,
+        "distinct": 88,
+        "mixed": 10
+      }
+    },
+    {
+      "tool": "qj",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 12,
+        "wrong-rejected": 0,
+        "malformed": 13,
+        "distinct": 88,
+        "mixed": 14
+      }
+    },
+    {
+      "tool": "sjq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 15,
+        "wrong-rejected": 0,
+        "malformed": 16,
+        "distinct": 88,
+        "mixed": 15
+      }
+    },
+    {
+      "tool": "zq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "duplicate",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 89,
+        "wrong-rejected": 0,
+        "malformed": 18,
+        "distinct": 88,
+        "mixed": 89
+      }
+    },
+    {
+      "tool": "yq",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "ea",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "[.] | .[] | select(.ok == false) as $r ireduce (null; . + $r.response.usage.total_tokens)",
+        "-"
+      ],
+      "failed": [
+        "wrong",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 19,
+        "distinct": 90,
+        "mixed": 73
+      }
+    },
+    {
+      "tool": "jj",
+      "query": "drop",
+      "syntax": "projection",
+      "argv": [
+        "-n",
+        "..#.response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong",
+        "wrong-rejected",
+        "malformed",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 21,
+        "match": 22,
+        "rejected": 23,
+        "zero": 24,
+        "null": 25,
+        "missing": 21,
+        "duplicate": 23,
+        "wrong": 21,
+        "wrong-rejected": 21,
+        "malformed": 26,
+        "distinct": 27,
+        "mixed": 28
+      }
+    },
+    {
+      "tool": "stable",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 8,
+        "wrong-rejected": 0,
+        "malformed": 29,
+        "distinct": 88,
+        "mixed": 8
+      }
+    },
+    {
+      "tool": "qq",
+      "query": "drop",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "map(select(.ok == false) | .response.usage.total_tokens) | add"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 30,
+        "wrong-rejected": 0,
+        "malformed": 31,
+        "distinct": 88,
+        "mixed": 30
+      }
+    },
+    {
+      "tool": "fx",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "--strict",
+        "--slurp",
+        "xs=>{let a=xs.filter(r=>r.ok===false).map(r=>r.response?.usage?.total_tokens).filter(x=>x!=null); return a.length?a.reduce((x,y)=>x+y):null}"
+      ],
+      "failed": [
+        "wrong",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 32,
+        "distinct": 88,
+        "mixed": 33
+      }
+    },
+    {
+      "tool": "mlr",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "--ijsonl",
+        "-x",
+        "put",
+        "-q",
+        "if ($ok == false && !is_null($response[\"usage\"][\"total_tokens\"])) {@n+=$response[\"usage\"][\"total_tokens\"]} end {print is_absent(@n) ? \"null\" : @n}"
+      ],
+      "failed": [
+        "wrong",
+        "malformed",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 34,
+        "wrong-rejected": 0,
+        "malformed": 35,
+        "distinct": 88,
+        "mixed": 34
+      }
+    },
+    {
+      "tool": "duckdb",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "SET threads=1; SELECT coalesce(sum(cast(json_extract(json,'$.response.usage.total_tokens') AS BIGINT))::VARCHAR,'null') FROM read_ndjson_objects('/dev/stdin') WHERE json_extract(json,'$.ok') = 'false'"
+      ],
+      "failed": [
+        "duplicate",
+        "wrong",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 0,
+        "wrong": 0,
+        "wrong-rejected": 0,
+        "malformed": 0,
+        "distinct": 88,
+        "mixed": 37
+      }
+    },
+    {
+      "tool": "qsv",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "sqlp",
+        "SKIP_INPUT",
+        "SELECT SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') WHERE ok = FALSE",
+        "--format",
+        "jsonl",
+        "--streaming",
+        "--quiet"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 91,
+        "match": 42,
+        "rejected": 40,
+        "zero": 42,
+        "null": 42,
+        "missing": 92,
+        "duplicate": 42,
+        "wrong": 93,
+        "wrong-rejected": 93,
+        "malformed": 94,
+        "distinct": 95,
+        "mixed": 96
+      }
+    },
+    {
+      "tool": "dasel",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "-i",
+        "json",
+        "-o",
+        "json",
+        "--compact",
+        "if(ok == false){sum(response.usage.total_tokens)}"
+      ],
+      "failed": [
+        "empty",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 97,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 0,
+        "duplicate": 2,
+        "wrong": 83,
+        "wrong-rejected": 0,
+        "malformed": 52,
+        "distinct": 98,
+        "mixed": 85
+      }
+    },
+    {
+      "tool": "jg",
+      "query": "drop",
+      "syntax": "projection",
+      "argv": [
+        "--porcelain",
+        "-f",
+        "jsonl",
+        "[*].response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "zero",
+        "missing",
+        "wrong",
+        "wrong-rejected",
+        "distinct",
+        "mixed"
+      ],
+      "result_ids": {
+        "empty": 55,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 55,
+        "duplicate": 2,
+        "wrong": 55,
+        "wrong-rejected": 55,
+        "malformed": 56,
+        "distinct": 57,
+        "mixed": 58
+      }
+    },
+    {
+      "tool": "jp",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "sum([?ok == `false`].response.usage.total_tokens)"
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "rejected",
+        "zero",
+        "null",
+        "missing",
+        "duplicate",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 59,
+        "match": 60,
+        "rejected": 60,
+        "zero": 60,
+        "null": 60,
+        "missing": 60,
+        "duplicate": 60,
+        "wrong": 60,
+        "wrong-rejected": 60,
+        "malformed": 61,
+        "distinct": 60,
+        "mixed": 60
+      }
+    },
+    {
+      "tool": "jql",
+      "query": "drop",
+      "syntax": "projection",
+      "argv": [
+        "\"response\"\"usage\"\"total_tokens\""
+      ],
+      "failed": [
+        "empty",
+        "match",
+        "zero",
+        "missing",
+        "wrong-rejected",
+        "distinct"
+      ],
+      "result_ids": {
+        "empty": 62,
+        "match": 1,
+        "rejected": 2,
+        "zero": 3,
+        "null": 0,
+        "missing": 63,
+        "duplicate": 2,
+        "wrong": 64,
+        "wrong-rejected": 64,
+        "malformed": 62,
+        "distinct": 57,
+        "mixed": 64
+      }
+    },
+    {
+      "tool": "polars",
+      "query": "drop",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "import polars as p,sys,json; d=p.scan_ndjson(sys.stdin.buffer); d=d.filter(p.col(\"ok\")==False); a=d.select(p.col(\"response\").struct.field(\"usage\").struct.field(\"total_tokens\").alias(\"tokens\")).select(p.when(p.col(\"tokens\").count()>0).then(p.col(\"tokens\").sum()).alias(\"tokens\")).collect(engine=\"streaming\")[\"tokens\"].to_list(); show=lambda x:print(json.dumps(x,separators=(\",\",\":\"))); [show(x) for x in a]"
+      ],
+      "failed": [
+        "empty",
+        "missing",
+        "duplicate",
+        "wrong-rejected"
+      ],
+      "result_ids": {
+        "empty": 65,
+        "match": 0,
+        "rejected": 2,
+        "zero": 0,
+        "null": 0,
+        "missing": 99,
+        "duplicate": 0,
+        "wrong": 100,
+        "wrong-rejected": 100,
+        "malformed": 68,
+        "distinct": 88,
+        "mixed": 69
+      }
+    }
+  ],
+  "files": [
+    {
+      "case": "8MiB.plain",
+      "stdin_sha256": "cd5e53e4b2d6f788eeb705ecb151b588b008bb193284298b3ea4a2b0d9dfdacf",
+      "expected_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 15,
+          "stdout_sha256": "380457b0530c002c93b26b7c41ac024f3e9781708d79b9f26d85356c02363e62",
+          "stdout_prefix": "{\"tokens\":314}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": true
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": true
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "64MiB.plain",
+      "stdin_sha256": "f701ac00d709736897a6d00b1dca3075a5e4b1774a8df3f96e63065e55dea246",
+      "expected_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Invalid Input Error: \"maximum_object_size\" of 16777216 bytes exceeded while reading file \"/dev/stdin\" (>33554428 bytes).\n Try increasing \"maximum_object_size\".\n"
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 15,
+          "stdout_sha256": "380457b0530c002c93b26b7c41ac024f3e9781708d79b9f26d85356c02363e62",
+          "stdout_prefix": "{\"tokens\":314}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": true
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": true
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "short.plain",
+      "stdin_sha256": "293ee520c642f07b707cb4904212fb119fb7e80923aa73b2ac176341b65b3aa2",
+      "expected_sha256": "2d9bc02c27dfffdb06538ce9e39591861392571820ae1d16e477f1ef943e4d85",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32770,
+          "stdout_sha256": "20317979eb6334ed0166362a3ac1d3d3a25c0c2b830cfa429abf66fe5d67cf12",
+          "stdout_prefix": "[2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 17,
+          "stdout_sha256": "39ce98d5f48969c7d3c6c90f9d490cd6f63b426f281bc2c2e7c1db9d5c267297",
+          "stdout_prefix": "{\"tokens\":24576}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 49151,
+          "stdout_sha256": "55985bc3453eb7a40c00a2e72ebedcddcc2fef0b8eb2894c770fa2dfe540d121",
+          "stdout_prefix": "2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1\n\n2\n\n1",
+          "stderr_prefix": ""
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "8MiB.pass",
+      "stdin_sha256": "cd5e53e4b2d6f788eeb705ecb151b588b008bb193284298b3ea4a2b0d9dfdacf",
+      "expected_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 15,
+          "stdout_sha256": "380457b0530c002c93b26b7c41ac024f3e9781708d79b9f26d85356c02363e62",
+          "stdout_prefix": "{\"tokens\":314}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": true
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": true
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "64MiB.pass",
+      "stdin_sha256": "f701ac00d709736897a6d00b1dca3075a5e4b1774a8df3f96e63065e55dea246",
+      "expected_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Invalid Input Error: \"maximum_object_size\" of 16777216 bytes exceeded while reading file \"/dev/stdin\" (>33554428 bytes).\n Try increasing \"maximum_object_size\".\n"
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 15,
+          "stdout_sha256": "380457b0530c002c93b26b7c41ac024f3e9781708d79b9f26d85356c02363e62",
+          "stdout_prefix": "{\"tokens\":314}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": true
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": true
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "short.pass",
+      "stdin_sha256": "293ee520c642f07b707cb4904212fb119fb7e80923aa73b2ac176341b65b3aa2",
+      "expected_sha256": "33f50728129313570f6b953c08b559d9cb5f673e981e647cee4dc10d6cd48e99",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": "timeout",
+          "match": false
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32770,
+          "stdout_sha256": "20317979eb6334ed0166362a3ac1d3d3a25c0c2b830cfa429abf66fe5d67cf12",
+          "stdout_prefix": "[2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 17,
+          "stdout_sha256": "5694b96f0a4bdfc1d93a4ec663e0ec91c571acf3e5a296230a59bc1f5cb7fe17",
+          "stdout_prefix": "{\"tokens\":16384}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 73727,
+          "stdout_sha256": "1e72c6476556704882ff0f3721ecde703e2a3c4bdd019bb4bf04a996eac39ba8",
+          "stdout_prefix": "2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2\n\nnull\n\n2",
+          "stderr_prefix": ""
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "8MiB.drop",
+      "stdin_sha256": "cd5e53e4b2d6f788eeb705ecb151b588b008bb193284298b3ea4a2b0d9dfdacf",
+      "expected_sha256": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 16,
+          "stdout_sha256": "8dc7e5573c7c3b8d11fee8930585a917f80be0c80d53a1953ad4acdb864b1724",
+          "stdout_prefix": "{\"tokens\":null}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+          "stdout_prefix": "314\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+          "stdout_prefix": "314\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "64MiB.drop",
+      "stdin_sha256": "f701ac00d709736897a6d00b1dca3075a5e4b1774a8df3f96e63065e55dea246",
+      "expected_sha256": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "a19fe82fc683a5410030fcea660cf3a691d9030b750b4fdd90ab98187ae491d7",
+          "stdout_prefix": "[314]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Invalid Input Error: \"maximum_object_size\" of 16777216 bytes exceeded while reading file \"/dev/stdin\" (>33554428 bytes).\n Try increasing \"maximum_object_size\".\n"
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 16,
+          "stdout_sha256": "8dc7e5573c7c3b8d11fee8930585a917f80be0c80d53a1953ad4acdb864b1724",
+          "stdout_prefix": "{\"tokens\":null}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": true
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+          "stdout_prefix": "314\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "79d03872c65b8680b09df96eeb31d4713d439108f1bad6a0bf53369a4bb30c7a",
+          "stdout_prefix": "314\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "short.drop",
+      "stdin_sha256": "293ee520c642f07b707cb4904212fb119fb7e80923aa73b2ac176341b65b3aa2",
+      "expected_sha256": "131e490ede5d344e5a8539d4a5335ccc70db7eacb397b876cffc72578b1331bf",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": "timeout",
+          "match": false
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32770,
+          "stdout_sha256": "20317979eb6334ed0166362a3ac1d3d3a25c0c2b830cfa429abf66fe5d67cf12",
+          "stdout_prefix": "[2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 16,
+          "stdout_sha256": "763d1f85174a11c39a2dd703cf1e5d23949b4d52b672f6ef08fadd741ea3e6c0",
+          "stdout_prefix": "{\"tokens\":8192}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 73727,
+          "stdout_sha256": "8f2ba4c628c919d6860b8468678a03b850e832dfc6edcbe60264af2db9897f9a",
+          "stdout_prefix": "null\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nnull\n\n1\n\nn",
+          "stderr_prefix": ""
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: Invalid type for: <nil>, expected: []jmespath.jpType{\"array[number]\"}\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "c3ead6bba64b2eeddb92c5f03fc17f714a22ae78fdcbb35f4d79417c34bb1c9f",
+          "stdout_prefix": "2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n2\n1\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    }
+  ],
+  "timing_note": "Only verified commands are timed. Use one warmup and five iterations, drawing a fresh shuffled list of tools each time from Python random.Random(617) per issue. The order includes the warmup. Samples use wall milliseconds, KiB peak RSS, filesystem inputs and outputs from GNU time. See the build record for the host and CPU.",
+  "samples": [
+    {
+      "case": "8MiB.plain",
+      "order": [
+        [
+          "jq",
+          "gojq",
+          "jaq",
+          "stable",
+          "qj"
+        ],
+        [
+          "qj",
+          "jaq",
+          "stable",
+          "gojq",
+          "jq"
+        ],
+        [
+          "gojq",
+          "jq",
+          "stable",
+          "jaq",
+          "qj"
+        ],
+        [
+          "jq",
+          "stable",
+          "gojq",
+          "qj",
+          "jaq"
+        ],
+        [
+          "jaq",
+          "stable",
+          "jq",
+          "qj",
+          "gojq"
+        ],
+        [
+          "qj",
+          "jq",
+          "stable",
+          "jaq",
+          "gojq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            74.205433,
+            19112,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              72.996927,
+              19112,
+              0,
+              0
+            ],
+            [
+              77.020154,
+              19140,
+              0,
+              0
+            ],
+            [
+              77.796176,
+              19116,
+              0,
+              0
+            ],
+            [
+              71.761992,
+              19104,
+              0,
+              0
+            ],
+            [
+              73.215719,
+              19128,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            73.215719,
+            19116,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            37.737372,
+            43188,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              37.347888,
+              43080,
+              0,
+              0
+            ],
+            [
+              40.794189,
+              43200,
+              0,
+              0
+            ],
+            [
+              37.240307,
+              43076,
+              0,
+              0
+            ],
+            [
+              37.4125,
+              43132,
+              0,
+              0
+            ],
+            [
+              37.518279,
+              43104,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            37.4125,
+            43104,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            35.446337,
+            39876,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              33.653331,
+              39892,
+              0,
+              0
+            ],
+            [
+              33.666014,
+              39880,
+              0,
+              0
+            ],
+            [
+              32.930729,
+              39940,
+              0,
+              0
+            ],
+            [
+              33.07398,
+              39816,
+              0,
+              0
+            ],
+            [
+              33.246865,
+              39852,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            33.246865,
+            39880,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            10.21118,
+            35816,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              10.073121,
+              35896,
+              0,
+              0
+            ],
+            [
+              13.740728,
+              35736,
+              0,
+              0
+            ],
+            [
+              10.843772,
+              35820,
+              0,
+              0
+            ],
+            [
+              10.387092,
+              35892,
+              0,
+              0
+            ],
+            [
+              10.510394,
+              35896,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            10.510394,
+            35892,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            5.61775,
+            2768,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              6.066296,
+              2768,
+              0,
+              0
+            ],
+            [
+              5.498846,
+              2572,
+              0,
+              0
+            ],
+            [
+              5.736994,
+              2768,
+              0,
+              0
+            ],
+            [
+              5.790956,
+              2768,
+              0,
+              0
+            ],
+            [
+              5.959354,
+              2768,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            5.790956,
+            2768,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "64MiB.plain",
+      "order": [
+        [
+          "gojq",
+          "qj",
+          "stable",
+          "jaq",
+          "jq"
+        ],
+        [
+          "stable",
+          "qj",
+          "jq",
+          "gojq",
+          "jaq"
+        ],
+        [
+          "stable",
+          "qj",
+          "gojq",
+          "jq",
+          "jaq"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "jaq",
+          "qj",
+          "stable",
+          "jq",
+          "gojq"
+        ],
+        [
+          "jq",
+          "qj",
+          "gojq",
+          "stable",
+          "jaq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            603.754,
+            133760,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              637.851448,
+              133736,
+              0,
+              0
+            ],
+            [
+              602.008352,
+              133752,
+              0,
+              0
+            ],
+            [
+              606.285828,
+              133744,
+              0,
+              0
+            ],
+            [
+              599.509486,
+              133760,
+              0,
+              0
+            ],
+            [
+              623.815672,
+              133764,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            606.285828,
+            133752,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            262.701735,
+            155836,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              271.469507,
+              155760,
+              0,
+              0
+            ],
+            [
+              265.608078,
+              155856,
+              0,
+              0
+            ],
+            [
+              265.244384,
+              155752,
+              0,
+              0
+            ],
+            [
+              263.24605,
+              155756,
+              0,
+              0
+            ],
+            [
+              267.269086,
+              155732,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            265.608078,
+            155756,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            225.742649,
+            269804,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              240.793745,
+              269728,
+              0,
+              0
+            ],
+            [
+              238.83181,
+              269740,
+              0,
+              0
+            ],
+            [
+              225.952093,
+              269796,
+              0,
+              0
+            ],
+            [
+              238.831449,
+              269768,
+              0,
+              0
+            ],
+            [
+              241.308635,
+              269776,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            238.83181,
+            269768,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            54.860159,
+            207964,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              59.429946,
+              207816,
+              0,
+              0
+            ],
+            [
+              58.161017,
+              207968,
+              0,
+              0
+            ],
+            [
+              53.641504,
+              207816,
+              0,
+              0
+            ],
+            [
+              57.751014,
+              207964,
+              0,
+              0
+            ],
+            [
+              57.996707,
+              207792,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            57.996707,
+            207816,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            31.721111,
+            2700,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              30.804105,
+              2636,
+              0,
+              0
+            ],
+            [
+              32.338124,
+              2764,
+              0,
+              0
+            ],
+            [
+              31.223244,
+              2640,
+              0,
+              0
+            ],
+            [
+              28.985759,
+              2700,
+              0,
+              0
+            ],
+            [
+              35.604304,
+              2700,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            31.223244,
+            2700,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "short.plain",
+      "order": [
+        [
+          "jq",
+          "gojq",
+          "stable",
+          "jaq",
+          "qj"
+        ],
+        [
+          "jaq",
+          "jq",
+          "stable",
+          "qj",
+          "gojq"
+        ],
+        [
+          "qj",
+          "stable",
+          "gojq",
+          "jq",
+          "jaq"
+        ],
+        [
+          "jaq",
+          "qj",
+          "jq",
+          "gojq",
+          "stable"
+        ],
+        [
+          "jq",
+          "gojq",
+          "qj",
+          "jaq",
+          "stable"
+        ],
+        [
+          "jaq",
+          "jq",
+          "stable",
+          "gojq",
+          "qj"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            64.375431,
+            27064,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              67.373037,
+              27064,
+              0,
+              0
+            ],
+            [
+              68.093453,
+              27052,
+              0,
+              0
+            ],
+            [
+              56.640523,
+              27104,
+              0,
+              0
+            ],
+            [
+              53.446879,
+              27076,
+              0,
+              0
+            ],
+            [
+              60.991578,
+              27068,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            60.991578,
+            27068,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            51.275428,
+            34880,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              50.612048,
+              35004,
+              0,
+              0
+            ],
+            [
+              48.266322,
+              35008,
+              0,
+              0
+            ],
+            [
+              53.370114,
+              35004,
+              0,
+              0
+            ],
+            [
+              50.938885,
+              34936,
+              0,
+              0
+            ],
+            [
+              53.058317,
+              34964,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            50.938885,
+            35004,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            81.630216,
+            30100,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              85.836279,
+              30068,
+              0,
+              0
+            ],
+            [
+              86.727017,
+              29560,
+              0,
+              0
+            ],
+            [
+              85.761939,
+              29720,
+              0,
+              0
+            ],
+            [
+              85.723778,
+              29928,
+              0,
+              0
+            ],
+            [
+              84.24348,
+              30276,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            85.761939,
+            29928,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            19.281815,
+            19520,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              18.650224,
+              19516,
+              0,
+              0
+            ],
+            [
+              16.809929,
+              19356,
+              0,
+              0
+            ],
+            [
+              17.351539,
+              19468,
+              0,
+              0
+            ],
+            [
+              18.473201,
+              19304,
+              0,
+              0
+            ],
+            [
+              17.344825,
+              19388,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            17.351539,
+            19388,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            15.633483,
+            2640,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              15.220474,
+              2700,
+              0,
+              0
+            ],
+            [
+              14.551896,
+              2704,
+              0,
+              0
+            ],
+            [
+              14.927603,
+              2632,
+              0,
+              0
+            ],
+            [
+              24.851744,
+              2764,
+              0,
+              0
+            ],
+            [
+              15.032501,
+              2640,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            15.032501,
+            2700,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "8MiB.pass",
+      "order": [
+        [
+          "jaq",
+          "jq",
+          "gojq",
+          "qj",
+          "stable"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "jq",
+          "jaq",
+          "stable",
+          "gojq",
+          "qj"
+        ],
+        [
+          "jq",
+          "stable",
+          "qj",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "qj",
+          "stable",
+          "jq",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "stable",
+          "qj",
+          "gojq",
+          "jaq",
+          "jq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            74.608243,
+            19156,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              73.435873,
+              19164,
+              0,
+              0
+            ],
+            [
+              74.284231,
+              19156,
+              0,
+              0
+            ],
+            [
+              72.79122,
+              19168,
+              0,
+              0
+            ],
+            [
+              74.253023,
+              19112,
+              0,
+              0
+            ],
+            [
+              78.094769,
+              19160,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            74.253023,
+            19160,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            38.063907,
+            43196,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              37.394517,
+              43200,
+              0,
+              0
+            ],
+            [
+              37.671348,
+              43128,
+              0,
+              0
+            ],
+            [
+              37.855485,
+              43192,
+              0,
+              0
+            ],
+            [
+              37.543146,
+              43196,
+              0,
+              0
+            ],
+            [
+              37.519883,
+              43084,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            37.543146,
+            43192,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            35.116395,
+            39884,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              34.174722,
+              39880,
+              0,
+              0
+            ],
+            [
+              34.956084,
+              39824,
+              0,
+              0
+            ],
+            [
+              37.296974,
+              39852,
+              0,
+              0
+            ],
+            [
+              35.352361,
+              39800,
+              0,
+              0
+            ],
+            [
+              35.275866,
+              39896,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            35.275866,
+            39852,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            11.212056,
+            35788,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              10.939513,
+              35892,
+              0,
+              0
+            ],
+            [
+              11.020746,
+              35824,
+              0,
+              0
+            ],
+            [
+              10.440413,
+              35904,
+              0,
+              0
+            ],
+            [
+              12.874816,
+              35820,
+              0,
+              0
+            ],
+            [
+              10.718286,
+              35764,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            10.939513,
+            35824,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            9.647971,
+            11064,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              9.719084,
+              11196,
+              0,
+              0
+            ],
+            [
+              9.377811,
+              11132,
+              0,
+              0
+            ],
+            [
+              9.115477,
+              11128,
+              0,
+              0
+            ],
+            [
+              9.979225,
+              11196,
+              0,
+              0
+            ],
+            [
+              9.647749,
+              11064,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            9.647749,
+            11132,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "64MiB.pass",
+      "order": [
+        [
+          "jq",
+          "stable",
+          "jaq",
+          "qj",
+          "gojq"
+        ],
+        [
+          "stable",
+          "qj",
+          "jq",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "jq",
+          "gojq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "stable",
+          "gojq",
+          "jq",
+          "jaq",
+          "qj"
+        ],
+        [
+          "stable",
+          "jaq",
+          "qj",
+          "gojq",
+          "jq"
+        ],
+        [
+          "jq",
+          "gojq",
+          "stable",
+          "jaq",
+          "qj"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            629.709311,
+            133760,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              603.49979,
+              133792,
+              0,
+              0
+            ],
+            [
+              619.176245,
+              133768,
+              0,
+              0
+            ],
+            [
+              632.28902,
+              133756,
+              0,
+              0
+            ],
+            [
+              608.720793,
+              133740,
+              0,
+              0
+            ],
+            [
+              601.755005,
+              133788,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            608.720793,
+            133768,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            267.044624,
+            155784,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              265.834184,
+              155796,
+              0,
+              0
+            ],
+            [
+              266.180105,
+              155844,
+              0,
+              0
+            ],
+            [
+              269.025054,
+              155748,
+              0,
+              0
+            ],
+            [
+              266.008041,
+              155828,
+              0,
+              0
+            ],
+            [
+              268.191743,
+              155844,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            266.180105,
+            155828,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            244.260345,
+            204084,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              231.66349,
+              269700,
+              0,
+              0
+            ],
+            [
+              232.757108,
+              269804,
+              0,
+              0
+            ],
+            [
+              229.067971,
+              269796,
+              0,
+              0
+            ],
+            [
+              246.242256,
+              269784,
+              0,
+              0
+            ],
+            [
+              257.204913,
+              269800,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            232.757108,
+            269796,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            59.355937,
+            207952,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              55.787176,
+              207868,
+              0,
+              0
+            ],
+            [
+              59.803119,
+              207876,
+              0,
+              0
+            ],
+            [
+              56.127518,
+              207968,
+              0,
+              0
+            ],
+            [
+              55.312792,
+              207888,
+              0,
+              0
+            ],
+            [
+              61.817714,
+              207820,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            56.127518,
+            207876,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            60.383472,
+            68212,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              61.713516,
+              68332,
+              0,
+              0
+            ],
+            [
+              60.049904,
+              67948,
+              0,
+              0
+            ],
+            [
+              59.281196,
+              68272,
+              0,
+              0
+            ],
+            [
+              55.631242,
+              68340,
+              0,
+              0
+            ],
+            [
+              65.428023,
+              67952,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            60.049904,
+            68272,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "short.pass",
+      "order": [
+        [
+          "jq",
+          "stable",
+          "qj",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "stable",
+          "qj"
+        ],
+        [
+          "jaq",
+          "qj",
+          "gojq",
+          "stable",
+          "jq"
+        ],
+        [
+          "stable",
+          "jq",
+          "qj",
+          "gojq",
+          "jaq"
+        ],
+        [
+          "gojq",
+          "jaq",
+          "stable",
+          "qj",
+          "jq"
+        ],
+        [
+          "jaq",
+          "gojq",
+          "qj",
+          "jq",
+          "stable"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            67.769062,
+            26804,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              57.560815,
+              26780,
+              0,
+              0
+            ],
+            [
+              65.072084,
+              26796,
+              0,
+              0
+            ],
+            [
+              63.651648,
+              26788,
+              0,
+              0
+            ],
+            [
+              62.350476,
+              26788,
+              0,
+              0
+            ],
+            [
+              59.593113,
+              26788,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            62.350476,
+            26788,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            52.3546,
+            30908,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              57.698816,
+              30824,
+              0,
+              0
+            ],
+            [
+              51.138712,
+              30744,
+              0,
+              0
+            ],
+            [
+              65.459882,
+              30888,
+              0,
+              0
+            ],
+            [
+              51.11197,
+              30900,
+              0,
+              0
+            ],
+            [
+              60.70593,
+              30892,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            57.698816,
+            30888,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            88.618799,
+            29512,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              88.025461,
+              29556,
+              0,
+              0
+            ],
+            [
+              88.149054,
+              29588,
+              0,
+              0
+            ],
+            [
+              84.130486,
+              29336,
+              0,
+              0
+            ],
+            [
+              89.545143,
+              29600,
+              0,
+              0
+            ],
+            [
+              97.091496,
+              29340,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            88.149054,
+            29556,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            21.19628,
+            19444,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              20.43696,
+              19360,
+              0,
+              0
+            ],
+            [
+              20.365174,
+              19540,
+              0,
+              0
+            ],
+            [
+              21.10604,
+              19468,
+              0,
+              0
+            ],
+            [
+              21.252796,
+              19456,
+              0,
+              0
+            ],
+            [
+              22.450663,
+              19540,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            21.10604,
+            19468,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            17.624313,
+            2704,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              17.119622,
+              2768,
+              0,
+              0
+            ],
+            [
+              18.963436,
+              2764,
+              0,
+              0
+            ],
+            [
+              17.668147,
+              2768,
+              0,
+              0
+            ],
+            [
+              16.729717,
+              2768,
+              0,
+              0
+            ],
+            [
+              17.345787,
+              2768,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            17.345787,
+            2768,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "8MiB.drop",
+      "order": [
+        [
+          "stable",
+          "qj",
+          "jq",
+          "gojq",
+          "jaq"
+        ],
+        [
+          "gojq",
+          "qj",
+          "jaq",
+          "stable",
+          "jq"
+        ],
+        [
+          "jq",
+          "jaq",
+          "qj",
+          "gojq",
+          "stable"
+        ],
+        [
+          "jaq",
+          "gojq",
+          "jq",
+          "stable",
+          "qj"
+        ],
+        [
+          "gojq",
+          "jq",
+          "qj",
+          "jaq",
+          "stable"
+        ],
+        [
+          "jaq",
+          "jq",
+          "stable",
+          "gojq",
+          "qj"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            93.330722,
+            19120,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              73.600644,
+              19124,
+              0,
+              0
+            ],
+            [
+              77.151132,
+              19168,
+              0,
+              0
+            ],
+            [
+              76.193408,
+              19152,
+              0,
+              0
+            ],
+            [
+              77.03359,
+              19140,
+              0,
+              0
+            ],
+            [
+              75.303482,
+              19140,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            76.193408,
+            19140,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            40.049367,
+            43196,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              39.299074,
+              43196,
+              0,
+              0
+            ],
+            [
+              38.071821,
+              43100,
+              0,
+              0
+            ],
+            [
+              38.079847,
+              43088,
+              0,
+              0
+            ],
+            [
+              38.815293,
+              43108,
+              0,
+              0
+            ],
+            [
+              39.044233,
+              43196,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            38.815293,
+            43108,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            39.361171,
+            39884,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              39.958064,
+              39848,
+              0,
+              0
+            ],
+            [
+              35.945506,
+              39944,
+              0,
+              0
+            ],
+            [
+              37.844754,
+              39888,
+              0,
+              0
+            ],
+            [
+              38.385102,
+              39900,
+              0,
+              0
+            ],
+            [
+              37.188028,
+              39988,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            37.844754,
+            39900,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            10.548807,
+            35836,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              12.326325,
+              35896,
+              0,
+              0
+            ],
+            [
+              11.415138,
+              35896,
+              0,
+              0
+            ],
+            [
+              12.546148,
+              35824,
+              0,
+              0
+            ],
+            [
+              11.563147,
+              35832,
+              0,
+              0
+            ],
+            [
+              11.508554,
+              35908,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            11.563147,
+            35896,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            9.941804,
+            11132,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              10.448989,
+              11004,
+              0,
+              0
+            ],
+            [
+              10.125729,
+              11132,
+              0,
+              0
+            ],
+            [
+              10.419313,
+              11132,
+              0,
+              0
+            ],
+            [
+              10.271374,
+              11192,
+              0,
+              0
+            ],
+            [
+              9.647108,
+              11196,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            10.271374,
+            11132,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "64MiB.drop",
+      "order": [
+        [
+          "gojq",
+          "jaq",
+          "stable",
+          "jq",
+          "qj"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "jaq",
+          "gojq",
+          "stable",
+          "qj",
+          "jq"
+        ],
+        [
+          "jaq",
+          "gojq",
+          "stable",
+          "qj",
+          "jq"
+        ],
+        [
+          "qj",
+          "stable",
+          "jq",
+          "gojq",
+          "jaq"
+        ],
+        [
+          "qj",
+          "stable",
+          "gojq",
+          "jaq",
+          "jq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            606.123642,
+            133748,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              623.750439,
+              133764,
+              0,
+              0
+            ],
+            [
+              621.414601,
+              133784,
+              0,
+              0
+            ],
+            [
+              601.226831,
+              133756,
+              0,
+              0
+            ],
+            [
+              774.685031,
+              133748,
+              0,
+              0
+            ],
+            [
+              852.608105,
+              133796,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            623.750439,
+            133764,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            270.720026,
+            155744,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              268.843171,
+              155844,
+              0,
+              0
+            ],
+            [
+              577.963929,
+              155836,
+              0,
+              0
+            ],
+            [
+              266.759617,
+              155828,
+              0,
+              0
+            ],
+            [
+              283.687068,
+              155784,
+              0,
+              0
+            ],
+            [
+              289.916189,
+              155752,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            283.687068,
+            155828,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            228.50449,
+            269728,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              223.10964,
+              269808,
+              0,
+              0
+            ],
+            [
+              232.06753,
+              269844,
+              0,
+              0
+            ],
+            [
+              240.065514,
+              269768,
+              0,
+              0
+            ],
+            [
+              289.458296,
+              269812,
+              0,
+              0
+            ],
+            [
+              350.363351,
+              269812,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            240.065514,
+            269812,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            56.067173,
+            207736,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              62.748797,
+              207884,
+              0,
+              0
+            ],
+            [
+              62.551305,
+              207868,
+              0,
+              0
+            ],
+            [
+              61.999175,
+              207876,
+              0,
+              0
+            ],
+            [
+              59.521929,
+              207856,
+              0,
+              0
+            ],
+            [
+              68.67096,
+              207876,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            62.551305,
+            207876,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            57.856543,
+            68020,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              62.710145,
+              67952,
+              0,
+              0
+            ],
+            [
+              59.737796,
+              67956,
+              0,
+              0
+            ],
+            [
+              62.952281,
+              68272,
+              0,
+              0
+            ],
+            [
+              71.296785,
+              68148,
+              0,
+              0
+            ],
+            [
+              76.394656,
+              68080,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            62.952281,
+            68080,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "short.drop",
+      "order": [
+        [
+          "gojq",
+          "qj",
+          "jq",
+          "jaq",
+          "stable"
+        ],
+        [
+          "jq",
+          "gojq",
+          "jaq",
+          "stable",
+          "qj"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "qj",
+          "gojq",
+          "jq",
+          "jaq",
+          "stable"
+        ],
+        [
+          "stable",
+          "jq",
+          "gojq",
+          "qj",
+          "jaq"
+        ],
+        [
+          "jq",
+          "stable",
+          "qj",
+          "jaq",
+          "gojq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            106.018539,
+            26812,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              65.167231,
+              26804,
+              0,
+              0
+            ],
+            [
+              64.922501,
+              26836,
+              0,
+              0
+            ],
+            [
+              104.700235,
+              26804,
+              0,
+              0
+            ],
+            [
+              98.095567,
+              26780,
+              0,
+              0
+            ],
+            [
+              73.324444,
+              26812,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            73.324444,
+            26804,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            74.693023,
+            30904,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              77.221373,
+              30816,
+              0,
+              0
+            ],
+            [
+              81.138751,
+              30872,
+              0,
+              0
+            ],
+            [
+              69.959407,
+              30860,
+              0,
+              0
+            ],
+            [
+              80.269195,
+              30912,
+              0,
+              0
+            ],
+            [
+              86.073755,
+              30912,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            80.269195,
+            30872,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            147.06401,
+            28968,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              147.046558,
+              29136,
+              0,
+              0
+            ],
+            [
+              110.068856,
+              29060,
+              0,
+              0
+            ],
+            [
+              132.327457,
+              28896,
+              0,
+              0
+            ],
+            [
+              136.557854,
+              28696,
+              0,
+              0
+            ],
+            [
+              131.501711,
+              28940,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            132.327457,
+            28940,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            27.658992,
+            19360,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              30.891148,
+              19464,
+              0,
+              0
+            ],
+            [
+              30.205247,
+              19388,
+              0,
+              0
+            ],
+            [
+              31.668803,
+              19524,
+              0,
+              0
+            ],
+            [
+              31.119428,
+              19524,
+              0,
+              0
+            ],
+            [
+              22.026804,
+              19304,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            30.891148,
+            19464,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            17.040574,
+            2764,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              30.860781,
+              2636,
+              0,
+              0
+            ],
+            [
+              29.43184,
+              2768,
+              0,
+              0
+            ],
+            [
+              16.960913,
+              2636,
+              0,
+              0
+            ],
+            [
+              24.941614,
+              2704,
+              0,
+              0
+            ],
+            [
+              17.542067,
+              2576,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            24.941614,
+            2636,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

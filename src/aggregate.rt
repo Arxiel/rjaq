@@ -191,6 +191,22 @@ impl Spec {
         }
     }
 
+    // Project both inputs without doing the lookup here. The mapper must
+    // still test each flag before deciding whether to read the addend.
+    fn filtered_sum_selection(&self) -> Option<Node> {
+        let flag = self.test.as_ref()?.flag()?;
+        let field = &self.field;
+        if field.length || field.default.is_some() || field.path.len() < 2
+            || !field.path.iter().all(|k| matches!(k, Value::Str(_)))
+        {
+            return None;
+        }
+        let mut root = Node::Branch(Vec::new());
+        root.retain(flag)?;
+        root.retain(&field.path)?;
+        Some(root)
+    }
+
     fn start(&self) -> Progress {
         let state = match &self.kind {
             Kind::Count => State::Count(0),
@@ -297,6 +313,7 @@ impl Plan {
         }
         let selection = match &spec.kind {
             Kind::Groups(g) => g.selection().map(Box::new),
+            Kind::Add if spec.eager_map => spec.filtered_sum_selection().map(Box::new),
             _ => None,
         };
         Self { spec, fields, selection, progress: None }
@@ -518,6 +535,26 @@ pub(crate) fn map_add(expr: &Expr) -> Option<(Vec<Value>, Plan)> {
     // A later lookup error must still win over an earlier addition error.
     let spec = Spec { kind: Kind::Add, field, test: None, eager_map: true };
     Some((keys, Plan::new(spec)))
+}
+
+#[test]
+#[unconfined]
+fn filtered_sums_project_a_flag_and_a_fixed_object_path() {
+    for (code, projected) in [
+        ("map(select(.ok) | .response.usage.n) | add", true),
+        ("map(select(.ok == false) | .response.usage.n) | add", true),
+        ("map(select(.ok) | .response) | add", false),
+        ("map(select(.ok) | .response[0].n) | add", false),
+        ("map(select(.ok) | .response.n // 0) | add", false),
+        ("map(select(.meta.ok) | .response.n) | add", false),
+        ("map(select(.ok and .other) | .response.n) | add", false),
+    ] {
+        let mut opts = cli::Options::default();
+        opts.filter = Some(code.to_string());
+        let expr = crate::cli_modules::load(&opts, &mut Vec::new()).unwrap();
+        let (_, fold) = plan(&expr, &Vec::new()).unwrap();
+        assert_eq!(fold.selection().is_some(), projected, "{}", code);
+    }
 }
 
 #[test]

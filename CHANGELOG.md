@@ -81,6 +81,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- [Filtered sums with a top-level flag](docs/ai-benchmarks.md#filtered-sums-over-nested-fields)
+  skip unrelated fields along a fixed object path. With a 64 MiB sibling,
+  median peak RSS fell from 68,164 to 2,720 KiB for a match and from
+  68,032 to 2,656 KiB for a rejection in the first run. The unfiltered
+  control took 0.03% and 10.46% longer in two runs.
 - With `-s`, `map(.usage.total_tokens // 0) | add // 0` and `map(.n) | add // 0`
   now stream fixed string-key paths. Empty input still returns zero. On
   65,536 rows the first query used about 2.67 MiB of peak memory, down from
