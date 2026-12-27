@@ -130,27 +130,46 @@ class Flags(unittest.TestCase):
             query = f"reduce inputs as $r (0; . + ({term}))"
             self.check(["-nc", query], b"", b"0\n")
             self.check(["-nc", query], data, b"2\n")
-            for records, message, location in [
+            self.check_sum_errors(query, [
                 (b'{"n":2}\n{"n":"bad"}\n{"n":', 'cannot calculate 2 + "bad"', {}),
                 (b'{"n":2}\n7\n{"n":', 'cannot index 7 with "n"', {}),
                 (b'{"n":2}\n{"n":', 'input starting at line 2: expected JSON value at byte 5',
                  {"line": 2, "byte": 5}),
-            ]:
-                report = dict(kind="diagnostic", **location, file="<stdin>",
-                              category="input" if location else "evaluation", message=message, status=5)
-                if location:
-                    report["code"] = "invalid_input"
-                for flags, error in [
-                    ([], "Error: " + message),
-                    (["--json-errors"], json.dumps(report, separators=(",", ":"))),
-                ]:
-                    with self.subTest(query=query, records=records, flags=flags):
-                        p = subprocess.run([self.program, *flags, "-nc", query], input=records,
-                                           capture_output=True, timeout=10)
-                        self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
+            ])
         self.check(["-nc", "reduce inputs as $r (0; . + ($r.n // 7))"], data, b"23\n")
         self.check(["-nc", "reduce inputs as $row (-1; . + ($row.tokens // 1.5))"],
                    b'{} {"tokens":2}', b"2.5\n")
+
+    def check_sum_errors(self, query, cases):
+        for records, message, location in cases:
+            report = dict(kind="diagnostic", **location, file="<stdin>",
+                          category="input" if location else "evaluation", message=message, status=5)
+            if location:
+                report["code"] = "invalid_input"
+            for flags, error in [
+                ([], "Error: " + message),
+                (["--json-errors"], json.dumps(report, separators=(",", ":"))),
+            ]:
+                with self.subTest(query=query, records=records, flags=flags):
+                    p = subprocess.run([self.program, *flags, "-nc", query], input=records,
+                                       capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
+
+    def test_nested_input_sum_defaults_and_error_order(self):
+        data = (b'{}\n{"usage":null}\n{"usage":{}}\n{"usage":{"total_tokens":null}}\n'
+                b'{"usage":{"total_tokens":false}}\n{"usage":{"total_tokens":0}}\n{"usage":{"total_tokens":2}}\n')
+        for default, expected in [(0, b"2\n"), (7, b"37\n")]:
+            query = f"reduce inputs as $r (0; . + ($r.usage.total_tokens // {default}))"
+            self.check(["-nc", query], b"", b"0\n")
+            self.check(["-nc", query], data, expected)
+            self.check_sum_errors(query, [
+                (b'{"usage":{"total_tokens":"bad"}}\n{"usage":', 'cannot calculate 0 + "bad"', {}),
+                (b'{"usage":4}\n{"usage":', 'cannot index 4 with "total_tokens"', {}),
+                (b'{"usage":{"total_tokens":2}}\n{"usage":', 'input starting at line 2: expected JSON value at byte 9',
+                 {"line": 2, "byte": 9}),
+            ])
+        self.check(["-nc", 'reduce inputs as $row (-1; . + ($row.a["b.c"].d // 1.5))'],
+                   b'{} {"a":{"b.c":{"d":2}}}', b"2.5\n")
 
     def test_input_sum_replay_and_cancellation(self):
         for query, records, expected in [
@@ -170,6 +189,11 @@ class Flags(unittest.TestCase):
              b'{} {"n":2}', b'[3,[]]\n'),
             ('try (reduce inputs as $r (0; . + ($r.n // 0))) catch [.,input]',
              b'{"n":2}\n{"n":"bad"}\n{"n":5}', b'["cannot calculate 2 + \\"bad\\"",{"n":5}]\n'),
+            ('try (reduce inputs as $r (0; . + ($r.usage.total_tokens // 7))) catch [.,input]',
+             b'{}\n{"usage":{"total_tokens":"bad"}}\n42\n99', b'["cannot calculate 7 + \\"bad\\"",42]\n'),
+            ('[reduce inputs as $r (0; . + ($r.a.n // (1,10)))]',
+             b'{} {"a":{"n":3}} {} {"a":{"n":4}}', b'[9,18,18,27]\n'),
+            ('reduce inputs as $r (0; . + ($r.a.n // input))', b'{} 7 {"a":{"n":3}}', b'10\n'),
         ]:
             self.check(["-nc", query], records, expected)
 

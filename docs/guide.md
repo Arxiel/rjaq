@@ -920,14 +920,22 @@ printf '%s\n' '{"tokens":2}' '{}' '{"tokens":false}' '{"tokens":3}' |
 # 5
 ```
 
-Version 0.15.0 [sums these counters in one pass](ai-benchmarks.md#summing-optional-counters).
-It keeps the current record and accumulator. This applies to `reduce` with
-one row variable, a numeric literal as the initial value and an update of
-the form `. + ($row.key // 0)`. The lookup must use a single mandatory string
-key. The default can be any numeric literal and applies to missing fields,
-`null` and `false`. Zero counts as a value. Empty input returns the initial
-value. Multiple initial values or a fallback that produces several results
-can require keeping earlier records for other branches.
+The [single-field sum](ai-benchmarks.md#summing-optional-counters) keeps
+only the current record and accumulator. The development build also does
+this for [nested counters](ai-benchmarks.md#summing-nested-counters).
+
+```sh
+printf '%s\n' '{"usage":{"total_tokens":2}}' '{}' '{"usage":{"total_tokens":0}}' |
+  rjaq -nc 'reduce inputs as $row (0; . + ($row.usage.total_tokens // 7))'
+# 9
+```
+
+Use one row variable, a numeric literal as the initial value and an update
+of the form `. + ($row.path.to.key // 7)`. Each step must be a fixed
+string key without `?`. The default can be any numeric literal. It applies
+to missing fields, `null` and `false`. Zero counts as a value. Empty input
+returns the initial value. Multiple initial values or a fallback that
+produces several results can require keeping earlier records for other branches.
 
 ### Index rows by key
 

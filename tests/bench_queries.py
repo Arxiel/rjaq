@@ -498,6 +498,26 @@ class InputFoldHarness(Harness):
         self.check(rows)
 
 
+class NestedInputQueries(unittest.TestCase):
+    def test_nested_default_and_controls_share_the_same_records(self):
+        terms = {"nested": "$r.usage.total_tokens // 0", "flat": "$r.total_tokens // 0",
+                 "conditional": "if $r.usage.total_tokens then $r.usage.total_tokens else 0 end"}
+        row = bench.compact({"total_tokens": 1, "usage": {"total_tokens": 1}, "body": "x" * 1024})
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = bench.SUITES["nested-input"](Path(tmp))
+            self.assertEqual(len(cases), 6)
+            for rows in (8192, 65536):
+                source = cases[f"rows{rows}.nested"].source
+                with source.open("rb") as data:
+                    self.assertEqual(sum(line == row for line in data), rows)
+                self.assertEqual(source.stat().st_size, rows * len(row))
+                for name, term in terms.items():
+                    case = cases[f"rows{rows}.{name}"]
+                    self.assertEqual(case.source, source)
+                    self.assertEqual(case.args, ["-nc", f"reduce inputs as $r (0; . + ({term}))"])
+                    self.assertEqual(case.expected, f"{rows}\n".encode())
+
+
 class DefaultsHarness(Harness):
     suite = "defaults"
 

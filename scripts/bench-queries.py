@@ -18,6 +18,7 @@ from typing import NamedTuple, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from discovery import unique
 from group_scale import write_trace
+from nested_input import cases as nested_input_cases
 from stream_scale import write_counters
 from upgrade_events import invalid_constant
 
@@ -512,6 +513,14 @@ def projections(root, widths=(16, 32, 33, 64), count=20_000):
 
 
 SUITES["projections"] = projections
+
+
+def nested_input_fold(root):
+    return {name: Case(source, ["-nc", query], expected)
+            for name, source, query, expected in nested_input_cases(root)}
+
+
+SUITES["nested-input"] = nested_input_fold
 
 
 def main():
