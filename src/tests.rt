@@ -395,6 +395,24 @@ fn xml_special_nodes_reject_unrecognised_fields() {
 
 #[test]
 #[unconfined]
+fn xml_output_checks_characters_in_raw_fields() {
+    for node in [
+        r#"{"doctype":{"name":"r","external":"SYSTEM \"a\u0001b\""}}"#,
+        r#"{"doctype":{"name":"r","internal":"<!ENTITY x 'a\u0001b'>"}}"#,
+        r#"{"xmldecl":{"version":"1.0\u0001"}}"#,
+        r#"{"t":"r","c":[{"t":"ok"},"bad\u0000text"]}"#,
+    ] {
+        check("try toxml catch .", node, &[r#""invalid XML character""#]);
+    }
+    check(
+        "try toxml catch .",
+        r#"{"comment":"bad--dash\u0001"}"#,
+        &[r#""invalid XML comment content""#],
+    );
+}
+
+#[test]
+#[unconfined]
 fn xml_special_nodes_preserve_their_delimiters() {
     for node in [
         r#"{"comment":"a-b 雪 &amp;"}"#,

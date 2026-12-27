@@ -80,6 +80,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   [constructed values](docs/guide.md) too. Unquoted identifiers fail on output.
 - XML output rejects comment, CDATA and processing-instruction contents that
   contain their closing delimiters, preventing edits from changing the node tree.
+- `toxml` and `--to xml` reject characters outside the XML 1.0 character set,
+  including in quoted `DOCTYPE` identifiers and internal subsets. Failed edits
+  leave existing files intact.
 - XML reads keep the full `DOCTYPE` internal subset when a comment, processing
   instruction or quoted declaration contains `]` or `]>`. Earlier builds
   could return a truncated first node and fail to read the following root.

@@ -987,6 +987,7 @@ class Flags(unittest.TestCase):
              "invalid XML processing instruction content"),
             ('.c=[{"comment":"valid"},{"comment":"bad--dash"}]',
              "invalid XML comment content"),
+            (r'.a={title:"a\u0001b"}', "invalid XML character"),
         ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1018,6 +1019,32 @@ class Flags(unittest.TestCase):
                     self.assertFalse(output.exists())
                     self.assertEqual(path.read_bytes(), original)
                     self.assertEqual(set(root.iterdir()), {path})
+
+    def test_xml_output_characters(self):
+        import xml.parsers.expat
+
+        for ch in "\x00\x01\x08\x0b\x0c\x1f\ufffe\uffff":
+            text = f"a{ch}b"
+            for node in [
+                {"t": "r", "a": {"title": text}},
+                {"t": "r", "c": [text]},
+                {"comment": text},
+                {"cdata": text},
+                {"pi": {"target": "ping", "content": text}},
+                {"doctype": {"name": "r", "external": f'SYSTEM "{text}"'}},
+                {"doctype": {"name": "r", "internal": f'<!ENTITY x "{text}">'}},
+            ]:
+                with self.subTest(node=node):
+                    data = json.dumps(node).encode()
+                    self.check(["--to", "xml"], data, status=2)
+                    self.check(["-r", "try toxml catch ."], data, b"invalid XML character\n")
+
+        text = "a\t\n\rb \ud7ff\ue000\ufffd\U00010000\U0010ffff &#x41; &amp;"
+        data = json.dumps({"t": "r", "c": [text]}).encode()
+        result = subprocess.run([self.program, "--to", "xml"], input=data, capture_output=True, timeout=10)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(result.stdout, f"<r>{text}</r>\n".encode())
+        xml.parsers.expat.ParserCreate().Parse(result.stdout, True)
 
     def test_xml_doctype_internal_subset(self):
         read = ["--from", "xml", "-c", "."]
