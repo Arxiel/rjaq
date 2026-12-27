@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- JSON sequence recovery now resets unfinished `fromstream` values when a live
+  `inputs` event source is followed by one or more identity pipes.
 - JSON sequence recovery now follows zero-argument local aliases that resolve
   lexically to the live `inputs` event producer, including through
   `truncate_stream`. Recursive aliases, shadowed built-ins and constructed

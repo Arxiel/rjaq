@@ -124,17 +124,25 @@ fn live_alias(body: &Expr, env: &Env, aliases: &mut Vec<*const Expr>) -> bool {
 }
 
 fn live_events_inner(source: &Expr, env: &Env, aliases: &mut Vec<*const Expr>) -> bool {
-    let producer = match source {
-        Expr::Pipe(_, right) => &**right,
-        _ => source,
-    };
+    let mut producer = source;
+    let _ = crate::planner::view::stages(source, &mut |stage| {
+        if !matches!(stage, Expr::Id) {
+            producer = stage;
+        }
+        Some(())
+    });
+    if let Expr::Def(defs, body) = producer {
+        return live_events_inner(body, &env.push(Binding::Functions(defs)), aliases);
+    }
     let Expr::Call(name, args) = producer else { return false; };
     if let Some(alias) = calls::resolve(name, args.len(), env) {
         if !args.is_empty() {
             return false;
         }
         return match alias {
-            calls::Resolved::Argument(body, ctx) => live_alias(body, ctx, aliases),
+            // A forwarded filter is bound in an earlier caller. Its syntax
+            // can recur in separate calls without forming an alias cycle.
+            calls::Resolved::Argument(body, ctx) => live_events(body, ctx),
             calls::Resolved::Function(def, ctx) => live_alias(&def.body, &ctx, aliases),
         };
     }
