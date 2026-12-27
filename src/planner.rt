@@ -87,10 +87,13 @@ pub(crate) fn choose<'e>(
     let mode = Mode::new(format, opts);
     let project = mode.projection();
     let mut projected = None;
-    if project && let Some(fields) = selected_fields(expr) {
+    if project && let Some(mut fields) = selected_fields(expr) {
         let predicate = if let Some((test, tail)) = aggregate::Predicate::compile(expr, vars) {
             match aggregate::Selection::compile(test, tail) {
-                Ok(select) => return Ok(Plan::Direct { fields, select }),
+                Ok(select) => {
+                    select.project_index(&mut fields);
+                    return Ok(Plan::Direct { fields, select });
+                }
                 Err(test) => Some((test, tail)),
             }
         } else {
@@ -233,7 +236,7 @@ fn collect_fields(expr: &Expr, fields: &mut aggregate::Node) -> Option<()> {
         Expr::Path(..) => {
             let path = view::Path::new(expr)?.retained()?;
             let Value::Str(_) = path.first()? else { return None };
-            // Indexed lookups still need the complete top-level member.
+            // Only a compiled, single-reader selection may narrow this member.
             if path.iter().all(|k| matches!(k, Value::Str(_))) {
                 fields.retain(&path)?;
             } else {

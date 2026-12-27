@@ -49,6 +49,22 @@ impl Selection {
         }
     }
 
+    // Only this lookup can observe the sparse representation. Any shared
+    // root, object output or other predicate keeps the original projection.
+    pub(crate) fn project_index(&self, fields: &mut [(String, Node)]) {
+        let Self(Predicate(test), winner::Projection::Field(field)) = self else { return; };
+        let Some([Value::Str(flag)]) = test.flag() else { return; };
+        let Some((Value::Str(name), tail)) = field.path.split_first() else { return; };
+        if flag == name || field.length || field.default.is_some()
+            || tail.iter().filter(|k| matches!(k, Value::Int(_))).count() != 1
+        {
+            return;
+        }
+        if let Some((_, node)) = fields.iter_mut().find(|(key, _)| key == name) {
+            *node = Node::Indexed(tail.to_vec());
+        }
+    }
+
     pub(crate) fn read(&self, row: &Value) -> Result<Option<Value>, String> {
         if !self.0.accepts(row)? { return Ok(None); }
         self.1.read(row).map(Some)

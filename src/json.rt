@@ -606,6 +606,7 @@ impl<'a> Keep<'a> {
         node.reset();
         match node {
             Node::Whole => Self::All,
+            Node::Indexed(path) => Self::path(path, None),
             Node::Branch(children) => Self::Branch(children),
             Node::Folds(out) => Self::Fold(out),
         }
@@ -648,6 +649,7 @@ impl<'a> Keep<'a> {
             Self::Project(children) => {
                 match children.iter().find(|(s, _)| crate::ops::string_key(key, s)) {
                     Some((_, Node::Branch(sub))) => Keep::Project(sub),
+                    Some((_, Node::Indexed(path))) => Keep::path(path, None),
                     Some(_) => Keep::All,
                     None => Keep::Skip,
                 }

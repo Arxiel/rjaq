@@ -2760,6 +2760,149 @@ development builds and the [stable comparison](#stable-releases).
 | dense | 298.764 / 2.414 | 669.831 / 2.414 | 1327.375 / 11.367 | 332.320 / 11.605 | timeout |
 | split | 7.884 / 2.414 | 52.298 / 10.414 | 40.361 / 22.703 | 14.568 / 25.531 | 112.894 / 22.281 |
 
+## Fixed array indexes after select
+
+For [#475](https://github.com/Constantine3/rjaq/issues/475), the direct reader can
+keep one sparse array lookup alongside a separate top-level flag. The
+selected value retains its original index. Missing and very large
+indexes need no preceding slots. The predicate runs before the lookup
+can report an error. A shared root, an output that reads the whole
+array or a second index keeps the existing projection.
+
+The native planner test reads a nonzero index through a one-byte
+buffer and checks the one-entry map. CLI comparisons cover both flag
+values, missing and huge indexes, duplicate ancestors and flags, wrong
+types and malformed tails.
+
+- `path` runs `-c '.messages[0].usage.total_tokens'`.
+- `pass` runs `-c 'select(.ok) | .messages[0].usage.total_tokens'`.
+- `drop` runs `-c 'select(.ok == false) | .messages[0].usage.total_tokens'`.
+
+These are development builds measured on 2026-12-27. Compare
+[`8c69fd2`](https://github.com/Constantine3/rjaq/commit/8c69fd25de05228d36ff04bd8f48136f755e7e88)
+with this patch alone (Git `src` tree `4f5d9a2`). The
+[build record](benchmarks/selected-index-8c69fd2-4f5d9a2-builds.json)
+gives revisions, binary hashes, toolchain, host and limits.
+Each cell shows medians in previous → candidate order. The two runs
+use seeds 617 and 701.
+
+| Input and query | Peak KiB, first run | Peak KiB, repeat | Wall ms, first run | Wall ms, repeat |
+|---|---:|---:|---:|---:|
+| `8MiB.path` | 2,648 → 2,592 | 2,652 → 2,588 | 8.154 → 8.331 (+2.17%) | 5.816 → 6.319 (+8.65%) |
+| `64MiB.path` | 2,648 → 2,656 | 2,584 → 2,652 | 33.748 → 31.658 (-6.19%) | 32.789 → 33.706 (+2.80%) |
+| `short.path` | 2,588 → 2,656 | 2,588 → 2,592 | 147.191 → 169.802 (+15.36%) | 128.352 → 134.472 (+4.77%) |
+| `8MiB.pass` | 10,932 → 2,512 | 10,996 → 2,508 | 9.908 → 6.332 (-36.10%) | 8.800 → 6.010 (-31.70%) |
+| `64MiB.pass` | 68,152 → 2,572 | 68,212 → 2,572 | 65.956 → 44.714 (-32.21%) | 58.443 → 31.461 (-46.17%) |
+| `short.pass` | 2,504 → 2,572 | 2,568 → 2,512 | 96.182 → 109.942 (+14.31%) | 85.957 → 88.320 (+2.75%) |
+| `8MiB.drop` | 10,928 → 2,444 | 10,868 → 2,444 | 12.162 → 8.074 (-33.61%) | 9.325 → 5.720 (-38.66%) |
+| `64MiB.drop` | 68,020 → 2,444 | 67,952 → 2,448 | 63.875 → 31.955 (-49.97%) | 63.835 → 31.589 (-50.51%) |
+| `short.drop` | 2,568 → 2,636 | 2,568 → 2,508 | 80.281 → 80.802 (+0.65%) | 86.573 → 88.233 (+1.92%) |
+
+At 64 MiB the two predicates took less time in both runs. On the
+short file the `.ok` predicate took 14.31% and 2.75% longer.
+The `.ok == false` predicate took 0.65% and 1.92% longer. Even the bare
+path varied by +15.36% and +4.77% on that file. This change targets
+retained memory and does not guarantee a speedup on small records.
+
+Across 34 additional controls, the largest elapsed increase was for
+`indexed-defaults.messages64.piped` (+50.31% and +3.36% in run order).
+The largest peak increase was for `selection.usage1.object`
+(+72 and -120 KiB). The [control samples](benchmarks/selected-index-8c69fd2-4f5d9a2-controls.jsonl)
+include both runs for every case. Host load and process startup affect
+these measurements, especially the small inputs.
+
+A separate run used `tests/stream_scale.py` with its 320 MiB address
+space limit and strict peak RSS ceiling of 8,192 KiB. The previous
+build exceeded the RSS ceiling on the affected queries at 8 MiB.
+At 64 MiB those queries exited with status 133 under that address
+space limit. The paired table uses completed runs without that cap.
+The candidate passed at all three sizes.
+
+| Query | Previous at 8 MiB | After at 8 MiB | After at 64 MiB | After at 1 GiB |
+|---|---:|---:|---:|---:|
+| `path` | 2648 | 2592 | 2656 | 2712 |
+| `pass` | 11060 | 2508 | 2512 | 2572 |
+| `drop` | 10932 | 2504 | 2508 | 2512 |
+
+All peaks in this table are KiB. The 1 GiB file uses the same layout.
+
+The [tool survey](benchmarks/selected-index-8c69fd2-4f5d9a2-survey.json) records the latest stable
+artifacts checked on 2026-12-27, commands, documentation, stdout,
+diagnostics and exclusions. All 19 tools ran on the small fixtures
+(551 probes) and each matching input shape. The published rjaq
+control, jq, jaq, gojq and qj passed every small query check. The bare path also passed with zq. Its filtered queries differed on a duplicate flag.
+For errors, the survey requires a failure, empty stdout and a diagnostic.
+The rjaq regression tests also compare the diagnostics themselves.
+
+Only verified commands were timed (48 tool and input combinations,
+one warmup and five shuffled repetitions). Native equivalents and
+partial lookups have separate labels. The survey includes the order and
+raw measurements. The table above compares the two source builds only.
+
+### Reproduce fixed array indexes after select
+
+Build both trees with `./scripts/setup.sh`. Put absolute symlinks to
+their verified `bazel-bin/rjaq` executables on `PATH` as `before` and
+`candidate`. Run the following from the candidate checkout.
+
+For each wide input write `{"ok":true,"messages":[{"usage":{"total_tokens":314},"content":"…"}]}`
+as a single compact JSON line, ending with LF. Replace the ellipsis
+with 8 or 64 MiB of ASCII `x`. The `short` file has 16,384 lines with
+empty content, alternating `true` with 2 and `false` with 1. Use the
+same field order throughout.
+The `pass` and `drop` labels refer to the wide row. Each predicate
+accepts half of the short rows.
+
+Use the [paired samples](benchmarks/selected-index-8c69fd2-4f5d9a2-cases.jsonl)
+for exact arguments, byte counts, input and output hashes and execution
+order. For each seed, initialize Python `random.Random(seed)` once.
+For each case in file order, shuffle a fresh `["before", "after"]` once
+for a warmup and once per measured pair (11 pairs). Pin both processes
+to one logical CPU (39 here), running one at a time. Pass a regular
+file as stdin. Capture both output streams and verify status and bytes
+each time. Measure elapsed time around the process with
+`time.perf_counter_ns()` including startup. Record peak RSS and file
+I/O with GNU `time -q -o FILE -f '%M %I %O'`.
+
+Use fresh report filenames for the additional controls. The suite
+records RSS in MiB. Check each report against the same binaries.
+
+```sh
+python3 tests/streaming.py ./bazel-bin/rjaq --baseline before
+for seed in 617 701
+do
+  for suite in selection indexed-defaults general
+  do
+    file=$(mktemp)
+    set -- --suite "$suite" --before before --rjaq candidate --repeat 7 --seed "$seed"
+    taskset -c 39 python3 scripts/bench-queries.py "$@" > "$file"
+    taskset -c 39 python3 scripts/bench-queries.py "$@" --check-report "$file"
+  done
+done
+```
+
+Repeat the memory check on a writable copy of each wide input,
+`wide.jsonl`. To reproduce a previous failure, substitute `before` at
+8 and 64 MiB. The Linux helper adds `-c` and expects GNU time at
+`/usr/bin/time`. On the measurement host the runner substituted the
+path to a local copy of GNU time, leaving the helper and limits intact.
+
+```sh
+PYTHONPATH=tests python3 - <<'PY'
+from pathlib import Path
+from stream_scale import measure
+
+for query, expected in [
+    ('.messages[0].usage.total_tokens', b'314\n'),
+    ('select(.ok) | .messages[0].usage.total_tokens', b'314\n'),
+    ('select(.ok == false) | .messages[0].usage.total_tokens', b''),
+]:
+    peak, error = measure("candidate", Path("wide.jsonl"), [], query, expected)
+    print(query, peak, error)
+    assert error is None
+PY
+```
+
 ## Nested fields in select
 
 The [#50 source build](https://github.com/Constantine3/rjaq/issues/50)

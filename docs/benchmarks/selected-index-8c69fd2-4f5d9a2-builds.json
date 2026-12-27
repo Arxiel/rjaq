@@ -1,0 +1,396 @@
+{
+  "operation": "selected-index",
+  "date_utc": "2026-12-27",
+  "source_builds": {
+    "before": {
+      "version": "rjaq 0.17.0",
+      "sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+      "elf_build_id": "35fbd4b814dc1aac",
+      "commit": "8c69fd25de05228d36ff04bd8f48136f755e7e88",
+      "src_tree": "088d75194b24b14b3c3f2382e6fec45a0c48b8ca",
+      "kind": "source"
+    },
+    "after": {
+      "version": "rjaq 0.17.0",
+      "sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+      "elf_build_id": "3fa3233a5098a383",
+      "kind": "source",
+      "base_commit": "8c69fd25de05228d36ff04bd8f48136f755e7e88",
+      "src_tree": "4f5d9a2588bd7acf7be5cad43c386b6d95ed1e91",
+      "src_diff_sha256": "f1e9273ed6fb06bd73e37f30fe6937f1223ef3e0a6974c56b8be1993f207b45b",
+      "native_harness_sha256": "245ffa40783673b54a98b80308d2381f82a70d16825f6c91a1539284b47f8504"
+    }
+  },
+  "build": {
+    "rattle_revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "compiler_sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
+    "bazel": "bazel 9.3.1",
+    "bazel_sha256": "7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c",
+    "command": "RJAQ_PREBUILT=1 ./scripts/setup.sh",
+    "identity": "Git src tree under the base commit with only the issue changes. Recreate with git write-tree --prefix=src/ after staging src/. For each source build the CLI and its Rattle verdict were byte-identical."
+  },
+  "host": {
+    "os": "TencentOS Server 3.2 (Final)",
+    "kernel": "5.4.119-19.0009.40",
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 7K83 64-Core Processor",
+    "python": "3.12.9",
+    "timer": "time (GNU Time) UNKNOWN",
+    "timer_sha256": "8f691f006f1e922e59889531a641409df3652f95095bf492191dfac1c61c57ab",
+    "available_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "date": "2026-12-27"
+  },
+  "timing": {
+    "cpu": 39,
+    "affinity": "taskset -c 39",
+    "concurrency": 1,
+    "stdin": "Regular file, compact UTF-8 JSONL with an LF per record.",
+    "timer": "GNU time -q -o FILE -f \"%M %I %O\" and time.perf_counter_ns around the process, capturing stdout and stderr. Timings include process startup. System GNU time was absent, so the same local executable was used for all timers.",
+    "seeds": [
+      617,
+      701
+    ],
+    "scenario_warmups": 1,
+    "scenario_repetitions": 11,
+    "scenario_order": "Python random.Random(seed) per issue and run. In recorded case order, shuffle [before,after] once per warmup or repetition. Record the first role in first_in_pair.",
+    "sample_format": [
+      "wall_ms",
+      "peak_RSS_KiB",
+      "filesystem_inputs",
+      "filesystem_outputs"
+    ],
+    "controls": {
+      "suites": [
+        "selection",
+        "indexed-defaults",
+        "general"
+      ],
+      "warmup": 1,
+      "repeat": 7,
+      "seeds": [
+        617,
+        701
+      ],
+      "unit": [
+        "wall_ms",
+        "peak_RSS_MiB"
+      ],
+      "runner": "scripts/bench-queries.py",
+      "validation": "Rebuilt the inventory and verified each JSONL report with --check-report."
+    },
+    "semantics": "Validate exact output, empty stderr and status 0, except for explicitly recorded grouping statistics and expected baseline budget errors. No speed ratio is computed for a failing side."
+  },
+  "linux_memory_check": {
+    "reader": "tests/stream_scale.py measure",
+    "limit_rss_KiB_exclusive": 8192,
+    "limit_address_space_MiB": 320,
+    "timeout_s": 120,
+    "scope": "Separate from the timed pairs. A failed process does not give the peak for a completed query. The 1 GiB check runs only on the candidate.",
+    "samples": [
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "path",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          ".messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2648,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "pass",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          "select(.ok) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 11060,
+        "limit_KiB": 8192,
+        "check_error": "streaming filter reached 8 MiB RSS"
+      },
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "drop",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          "select(.ok == false) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "",
+        "peak_KiB": 10932,
+        "limit_KiB": 8192,
+        "check_error": "streaming filter reached 8 MiB RSS"
+      },
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "path",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          ".messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2588,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "pass",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          "select(.ok) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 35248,
+        "limit_KiB": 8192,
+        "check_error": "incorrect program result (status 133, stdout matches: False, stderr bytes: 0)"
+      },
+      {
+        "issue": 475,
+        "role": "before",
+        "binary_sha256": "6a9a749367a83ff17605e1e70b9341ce8ebdfa23aa331698485564c2bbd389b1",
+        "case": "drop",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          "select(.ok == false) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "",
+        "peak_KiB": 35444,
+        "limit_KiB": 8192,
+        "check_error": "incorrect program result (status 133, stdout matches: True, stderr bytes: 0)"
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "path",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          ".messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2592,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "pass",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          "select(.ok) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2508,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "drop",
+        "content_MiB": 8,
+        "input_bytes": 8388677,
+        "input_sha256": "ce772300d6d76aa5059de5cff7fed1c68fc14d1ef9084fb1fdabb5c0fe104a37",
+        "argv": [
+          "-c",
+          "select(.ok == false) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "",
+        "peak_KiB": 2504,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "path",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          ".messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2656,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "pass",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          "select(.ok) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2512,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "drop",
+        "content_MiB": 64,
+        "input_bytes": 67108933,
+        "input_sha256": "9d727c37e4dbef94644cd7d3acd8394c85fcbd29447f718bd65610569b546216",
+        "argv": [
+          "-c",
+          "select(.ok == false) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "",
+        "peak_KiB": 2508,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "path",
+        "content_MiB": 1024,
+        "input_bytes": 1073741893,
+        "input_sha256": "cb83d7d14f71240d51727f6c35ff312cf7cc3bfe2043cb2b7ecd51d3e6d89308",
+        "argv": [
+          "-c",
+          ".messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2712,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "pass",
+        "content_MiB": 1024,
+        "input_bytes": 1073741893,
+        "input_sha256": "cb83d7d14f71240d51727f6c35ff312cf7cc3bfe2043cb2b7ecd51d3e6d89308",
+        "argv": [
+          "-c",
+          "select(.ok) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "314\n",
+        "peak_KiB": 2572,
+        "limit_KiB": 8192,
+        "check_error": null
+      },
+      {
+        "issue": 475,
+        "role": "after",
+        "binary_sha256": "1286a849282000a271beaf1f092f55f8f2abd278f360bb6db504ce5db19fcb90",
+        "case": "drop",
+        "content_MiB": 1024,
+        "input_bytes": 1073741893,
+        "input_sha256": "cb83d7d14f71240d51727f6c35ff312cf7cc3bfe2043cb2b7ecd51d3e6d89308",
+        "argv": [
+          "-c",
+          "select(.ok == false) | .messages[0].usage.total_tokens"
+        ],
+        "expected": "",
+        "peak_KiB": 2512,
+        "limit_KiB": 8192,
+        "check_error": null
+      }
+    ]
+  }
+}

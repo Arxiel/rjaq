@@ -93,6 +93,11 @@ where you can download the binaries and checksums. Dates are in UTC.
   and all-match controls took 0.49% and 2.30% longer. Median peak RSS for
   ordinary evaluation rose from 2.648 to 2.715 MiB. See the
   [subtree measurements](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees).
+- [A fixed index after `select`](docs/ai-benchmarks.md#fixed-array-indexes-after-select)
+  can skip unused array fields when the flag is separate. With 64 MiB of
+  unused content, median peak RSS fell from 68,152 to 2,572 KiB for a
+  match and from 68,020 to 2,444 KiB for a rejection in the first run.
+  On short records `select(.ok)` took 14.31% and 2.75% longer in two runs.
 - [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
   while validating the full record. The built-in `empty` also works as a fallback.

@@ -60,6 +60,27 @@ def cases():
                      b'{"messages":[],"usage":3}', b'{"messages":[]} []', b'{"messages":[],"bad":1e+}']:
             yield query, data, False
 
+    # Put the flag after the lookup too. Only the last flag can decide
+    # whether a wrong type at the selected position is an error.
+    for predicate in [".ok", ".ok == false"]:
+        for index in [0, 1, 3, 9223372036854775807]:
+            query = f"select({predicate}) | .messages[{index}].usage.total_tokens"
+            for data in [
+                b'{"ok":true,"messages":[{},{"usage":{"total_tokens":314}}]}',
+                b'{"messages":[],"ok":true}', b'{"ok":true}', b'{"ok":true,"messages":false}',
+                b'{"ok":true,"messages":[{"usage":true},42],"ok":false}',
+                br'{"ok":false,"messages":[{"usage":true},42],"\u006fk":true}',
+                br'{"messages":[42],"messag\u0065s":[{"usage":{"total_tokens":0}}],"ok":true}',
+                b'{"messages":[{},{"usage":3,"usage":{"total_tokens":7}}],"ok":false}',
+                b'{"ok":true,"messages":[{"usage":[1,2]}]}',
+                b'{"ok":true,"messages":{1:{"usage":{"total_tokens":5}}}}',
+                b'{"ok":false,"messages":[{"usage":false}],"messages":null}',
+                br'{"ok":true,"messages":[{"content":"\q"}]}',
+                b'{"ok":true,"messages":[{},[1,]]}',
+                b'{"ok":false,"messages":[0],"tail":1e+}',
+            ]:
+                yield query, data, False
+
 
 def snapshot_cases():
     rng = random.Random(501)

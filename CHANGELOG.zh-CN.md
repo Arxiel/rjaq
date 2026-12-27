@@ -75,6 +75,10 @@
   51.51%。仅匹配末尾键名和每条记录都命中的对照查询分别慢了 0.49% 和 2.30%。
   普通事件执行的峰值 RSS 中位数从 2.648 MiB 增至 2.715 MiB。
   详见[子树裁剪测量结果](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees)。
+- [在 `select` 后读取固定下标](docs/ai-benchmarks.md#fixed-array-indexes-after-select)时，
+  如果判断条件使用独立的标志字段，就能跳过数组中无关的内容。对 64 MiB 的无关字段，
+  首轮命中时的峰值 RSS 中位数从 68,152 降至 2,572 KiB，未命中时从 68,020 降至
+  2,444 KiB。对短记录执行 `select(.ok)` 的两轮耗时分别增加 14.31% 和 2.75%。
 - `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。
