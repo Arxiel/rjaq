@@ -10,6 +10,8 @@ import sys
 
 from benchmark_charts import REPORT, TOOLS, charts, read_table
 from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, visible_text
+from benchmark_history import check_inventory
+from benchmark_sections import check_sections
 from stable_evidence import load_comparison
 from stable_report import comparison
 
@@ -240,6 +242,7 @@ def main():
         measured, measurements = check_release()
         gallery = check_charts(measured, measurements)
         check_archive(gallery)
+        check_sections(check_inventory())
         comparison(load_comparison(Path.cwd()))
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)

@@ -1,0 +1,369 @@
+{
+  "report": {"en": "docs/ai-benchmarks.md", "zh-CN": null, "pending": 342},
+  "archives": {
+    "v0.6.0": ["docs/ai-benchmarks.md#scale-with-the-number-of-groups", null],
+    "v0.11.0": ["docs/ai-benchmarks.md", null],
+    "v0.14.0": ["docs/guide.md", "docs/guide.zh-CN.md"],
+    "a2b17535d960bd75c0a0a2071c7fb536d6c69963": ["docs/roadmap.md", "docs/roadmap.zh-CN.md"]
+  },
+  "unlinked": [
+    "docs/benchmarks/equivalent-dbb7fb1.jsonl",
+    "docs/benchmarks/general-0de13da.jsonl",
+    "docs/benchmarks/general-planner-9c8e41a.jsonl",
+    "docs/benchmarks/general-planner-b414ede.jsonl",
+    "docs/benchmarks/v0.10.0.jsonl",
+    "docs/benchmarks/v0.7.0.jsonl",
+    "docs/benchmarks/v0.8.0.jsonl",
+    "docs/benchmarks/v0.9.0.jsonl"
+  ],
+  "sections": {
+    "measuring-rjaq-on-ai-logs": [1, "#stable-releases", "#reproduce-the-comparison"],
+    "upgrade-measurements-for-group-and-projection-queries": [
+      2,
+      "#stable-releases",
+      "docs/benchmarks/v0.16.0-winners.jsonl",
+      "docs/benchmarks/v0.16.0-summary.jsonl",
+      "docs/benchmarks/v0.16.0-projections.jsonl",
+      "docs/benchmarks/v0.16.0-general.jsonl"
+    ],
+    "choosing-comparison-tools": [
+      2,
+      "#other-readers-on-event-paths",
+      "docs/benchmarks",
+      "#other-readers-on-the-subtree-workload"
+    ],
+    "completed-comparison-of-raw-line-status": [3, "docs/benchmarks/tool-survey-2026-12-26.json"],
+    "design-example-without-timing": [3],
+    "wide-integer-division": [
+      3,
+      "docs/benchmarks/integer-division-2026-12-26.json",
+      "docs/benchmarks/tool-survey-2026-12-26.json"
+    ],
+    "reproduce-the-comparison": [
+      2,
+      "@v0.11.0/docs/ai-benchmarks.md",
+      "#what-changed-since-rjaq-0110",
+      "docs/benchmarks/v0.14.0.jsonl"
+    ],
+    "measurement-log": [
+      3,
+      "docs/benchmarks/v0.14.0.jsonl",
+      "@5eeb86c5cc68dd8dec1fc61529e10beef377a62a/docs/benchmarks/v0.14.0.jsonl"
+    ],
+    "public-data": [2],
+    "stable-releases": [2, "#nested-groups-and-output", "#trace-scaling", "#disk-spill", "#single-1-gib-string"],
+    "trace-scaling": [2, "docs/benchmarks/v0.14.0.jsonl"],
+    "what-changed-since-rjaq-0110": [
+      2,
+      "docs/benchmarks/v0.12.0.jsonl",
+      "#trace-count-and-trace-size",
+      "#nested-groups-and-output"
+    ],
+    "two-binary-comparison": [3],
+    "trace-count-and-trace-size": [3, "docs/benchmarks/v0.12.0.jsonl", "#scaling-retries-and-span-links"],
+    "grouped-sums-with-a-fixed-object-path": [
+      2,
+      "docs/benchmarks/group-sum-8c69fd2-69ad581-builds.json",
+      "docs/benchmarks/group-sum-8c69fd2-69ad581-controls.jsonl",
+      "docs/benchmarks/group-sum-8c69fd2-69ad581-survey.json"
+    ],
+    "reproduce-grouped-sums-with-a-fixed-object-path": [3, "docs/benchmarks/group-sum-8c69fd2-69ad581-cases.jsonl"],
+    "nested-groups-and-trace-joins": [
+      2,
+      "docs/benchmarks/issue-8.jsonl",
+      "#stable-releases",
+      "#nested-groups-and-output"
+    ],
+    "scaling-retries-and-span-links": [3],
+    "streaming-summaries-and-repeated-grouping": [
+      2,
+      "#trace-count-and-trace-size",
+      "#out-of-order-and-high-cardinality-traces",
+      "#nested-groups-and-output"
+    ],
+    "separate-runs-of-the-two-rjaq-versions": [3, "docs/benchmarks/v0.11.0.jsonl"],
+    "fixtures-and-filters": [2],
+    "out-of-order-and-high-cardinality-traces": [3],
+    "grouping-call-snapshots": [3],
+    "nested-groups-and-output": [2],
+    "disk-spill": [2, "@v0.6.0/docs/ai-benchmarks.md#scale-with-the-number-of-groups"],
+    "input-planner-integration": [2, "#what-the-checks-cover"],
+    "results-on-the-same-build": [3, "#fixed-object-paths", "#streaming-map-and-add", "#counting-distinct-groups"],
+    "rechecks-and-raw-samples": [
+      3,
+      "docs/benchmarks/general-planner-9c9ff4b-1.jsonl",
+      "docs/benchmarks/equivalent-planner-9c9ff4b-1.jsonl",
+      "docs/benchmarks/general-planner-9c9ff4b-2.jsonl",
+      "docs/benchmarks/equivalent-planner-9c9ff4b-2.jsonl",
+      "docs/benchmarks/general-planner-9c9ff4b-3.jsonl",
+      "docs/benchmarks/equivalent-planner-9c9ff4b-3.jsonl",
+      "docs/benchmarks/general-planner-9c9ff4b-4.jsonl",
+      "docs/benchmarks/equivalent-planner-9c9ff4b-4.jsonl",
+      "docs/benchmarks/general-planner-9c9ff4b-5.jsonl",
+      "docs/benchmarks/equivalent-planner-9c9ff4b-5.jsonl"
+    ],
+    "what-the-checks-cover": [
+      3,
+      "#error-order-and-fallback",
+      "#explicit-group-limits",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/scripts/bench-queries.py#L37-L65",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/scripts/bench-queries.py#L67-L108",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner.rt#L30-L84",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/mode.rt",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/tests/reference.rt",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/view.rt",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner.rt#L90-L112",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/aggregate.rt#L464-L488",
+      "@9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/aggregate.rt#L507-L531"
+    ],
+    "repeating-the-planner-comparison": [3],
+    "scalar-defaults-in-indexed-summaries": [2],
+    "keeping-the-array-and-an-indexed-default": [3, "docs/benchmarks/indexed-summary-mixed-383f1b1-a5e75ed.json"],
+    "original-single-field-comparison": [
+      3,
+      "docs/benchmarks/indexed-summary-8c69fd2-fb5ee20-builds.json",
+      "docs/benchmarks/indexed-summary-8c69fd2-fb5ee20-controls.jsonl",
+      "docs/benchmarks/indexed-summary-8c69fd2-fb5ee20-survey.json"
+    ],
+    "reproduce-scalar-defaults-in-indexed-summaries": [3, "docs/benchmarks/indexed-summary-8c69fd2-fb5ee20-cases.jsonl"],
+    "wide-summary-objects": [
+      2,
+      "docs/benchmarks/summary-slots-24f93b4.jsonl",
+      "docs/benchmarks/general-slots-24f93b4.jsonl"
+    ],
+    "streaming-map-and-add": [
+      2,
+      "docs/benchmarks/equivalent-map-add-547b82e.jsonl",
+      "docs/benchmarks/general-map-add-547b82e.jsonl"
+    ],
+    "error-order-and-fallback": [3],
+    "counting-distinct-groups": [
+      2,
+      "docs/benchmarks/equivalent-group-count-eb97104.jsonl",
+      "docs/benchmarks/general-group-count-eb97104.jsonl"
+    ],
+    "explicit-group-limits": [3],
+    "mixed-winners-in-grouped-logs": [2],
+    "planned-integration-after-93-and-98": [3],
+    "results-on-the-planned-parent": [4],
+    "repeats-and-controls": [
+      4,
+      "docs/benchmarks/winner-cpu-8160a54.json",
+      "docs/benchmarks/winners-8160a54-aca8370-26-busy.jsonl",
+      "docs/benchmarks/general-8160a54-aca8370-26-busy.jsonl",
+      "docs/benchmarks/winners-8160a54-aca8370-26.jsonl",
+      "docs/benchmarks/general-8160a54-aca8370-26.jsonl",
+      "docs/benchmarks/winners-8160a54-dcbc24b-18-busy.jsonl",
+      "docs/benchmarks/winners-8160a54-dcbc24b-18.jsonl",
+      "docs/benchmarks/winners-8160a54-dcbc24b-24.jsonl",
+      "docs/benchmarks/winners-8160a54-dcbc24b-26.jsonl",
+      "docs/benchmarks/general-8160a54-dcbc24b-26.jsonl",
+      "docs/benchmarks/winners-24f93b4-dcbc24b-26-busy.jsonl",
+      "docs/benchmarks/winners-24f93b4-dcbc24b-26.jsonl",
+      "docs/benchmarks/general-24f93b4-dcbc24b-26.jsonl"
+    ],
+    "reproduce-the-integration-comparison": [4],
+    "original-standalone-comparison-on-24f93b4": [
+      3,
+      "docs/benchmarks/winners-blocks-24f93b4.jsonl",
+      "docs/benchmarks/general-blocks-24f93b4.jsonl"
+    ],
+    "filtered-sums-over-nested-fields": [
+      2,
+      "docs/benchmarks/filtered-sum-8c69fd2-56bd3ab-builds.json",
+      "docs/benchmarks/filtered-sum-8c69fd2-56bd3ab-controls.jsonl",
+      "docs/benchmarks/filtered-sum-8c69fd2-56bd3ab-survey.json"
+    ],
+    "reproduce-filtered-sums-over-nested-fields": [3, "docs/benchmarks/filtered-sum-8c69fd2-56bd3ab-cases.jsonl"],
+    "summing-nested-counters": [2, "#summing-optional-counters"],
+    "nested-counter-measurements": [
+      3,
+      "docs/benchmarks/nested-input-438-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-617-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-builds-c7b2526-d55f4cf.json"
+    ],
+    "existing-controls-and-nonzero-defaults": [
+      3,
+      "docs/benchmarks/nested-input-alternating-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-cpu-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-single-438-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-single-617-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-slurp-438-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-slurp-617-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-general-438-c7b2526-d55f4cf.jsonl",
+      "docs/benchmarks/nested-input-general-617-c7b2526-d55f4cf.jsonl"
+    ],
+    "reproduce-the-nested-sums": [3],
+    "published-tools-on-nested-counters": [
+      3,
+      "docs/benchmarks/nested-input-survey-c7b2526-d55f4cf.json",
+      "docs/benchmarks/nested-input-peers-c7b2526-d55f4cf.jsonl"
+    ],
+    "summing-optional-counters": [2],
+    "when-a-fold-can-release-each-row": [3],
+    "input-fold-measurements-and-controls": [
+      3,
+      "docs/benchmarks/input-fold-b1e407b.jsonl",
+      "docs/benchmarks/general-input-fold-b1e407b.jsonl"
+    ],
+    "streaming-slurped-add-with-a-default": [2, "docs/benchmarks/slurp-add-builds-2e3571a-1cf0ebc.json"],
+    "development-builds-and-controls": [
+      3,
+      "docs/benchmarks/slurp-add-414-2e3571a-1cf0ebc.jsonl",
+      "docs/benchmarks/slurp-add-617-2e3571a-1cf0ebc.jsonl",
+      "docs/benchmarks/slurp-add-general-414-2e3571a-1cf0ebc.jsonl",
+      "docs/benchmarks/slurp-add-general-617-2e3571a-1cf0ebc.jsonl",
+      "docs/benchmarks/slurp-add-controls-2e3571a-1cf0ebc.jsonl",
+      "docs/benchmarks/slurp-add-preliminary-2e3571a-51a9fc9.jsonl"
+    ],
+    "published-tools-on-the-same-jsonl-task": [
+      3,
+      "docs/benchmarks/slurp-add-survey-2e3571a-1cf0ebc.json",
+      "docs/benchmarks/slurp-add-peers-2e3571a-1cf0ebc.jsonl"
+    ],
+    "reproduce-the-slurped-add-measurements": [3],
+    "signed-components-of-event-paths": [
+      2,
+      "docs/benchmarks/event-builds-47886ee-018681e.json",
+      "#stable-releases",
+      "docs/benchmarks/event-components-47886ee-018681e.jsonl"
+    ],
+    "reproduce-the-event-measurements": [3],
+    "other-readers-on-event-paths": [
+      3,
+      "#choosing-comparison-tools",
+      "docs/benchmarks/event-peers-47886ee-018681e.jsonl",
+      "docs/benchmarks/event-projections-47886ee-018681e.json",
+      "docs/benchmarks/event-native-47886ee-018681e.jsonl"
+    ],
+    "indexed-paths-with-defaults": [
+      2,
+      "docs/benchmarks/indexed-builds-cc42e3d-484adb0.json",
+      "#stable-releases",
+      "docs/benchmarks/indexed-defaults-cc42e3d-484adb0.jsonl",
+      "docs/benchmarks/defaults-cc42e3d-484adb0.jsonl"
+    ],
+    "reproduce-the-indexed-path-measurements": [3],
+    "other-readers-on-indexed-paths": [3, "docs/benchmarks/indexed-peers-cc42e3d-484adb0.jsonl"],
+    "fixed-fields-with-defaults": [
+      2,
+      "docs/benchmarks/defaults-8ceeb6c.jsonl",
+      "docs/benchmarks/general-defaults-8ceeb6c.jsonl",
+      "docs/benchmarks/equivalent-defaults-8ceeb6c.jsonl"
+    ],
+    "pruning-disjoint-event-subtrees": [2],
+    "development-builds": [
+      3,
+      "docs/benchmarks/subtree-builds-47886ee-67ca8b7.json",
+      "docs/benchmarks/subtree-events-47886ee-67ca8b7.jsonl",
+      "docs/benchmarks/subtree-errors-47886ee-67ca8b7.jsonl"
+    ],
+    "reproduce-the-subtree-measurements": [3],
+    "other-readers-on-the-subtree-workload": [
+      3,
+      "#choosing-comparison-tools",
+      "docs/benchmarks/subtree-peers-47886ee-67ca8b7.jsonl",
+      "#stable-releases"
+    ],
+    "fixed-array-indexes-after-select": [
+      2,
+      "docs/benchmarks/selected-index-8c69fd2-4f5d9a2-builds.json",
+      "docs/benchmarks/selected-index-8c69fd2-4f5d9a2-controls.jsonl",
+      "docs/benchmarks/selected-index-8c69fd2-4f5d9a2-survey.json"
+    ],
+    "reproduce-fixed-array-indexes-after-select": [3, "docs/benchmarks/selected-index-8c69fd2-4f5d9a2-cases.jsonl"],
+    "nested-fields-in-select": [
+      2,
+      "docs/benchmarks/selection-d4bc18e.jsonl",
+      "docs/benchmarks/general-select-d4bc18e.jsonl",
+      "docs/benchmarks/equivalent-select-d4bc18e.jsonl"
+    ],
+    "fixed-object-paths": [
+      2,
+      "docs/benchmarks/equivalent-path-de9f908.jsonl",
+      "docs/benchmarks/general-path-de9f908.jsonl"
+    ],
+    "literal-fields-in-materialized-map": [2],
+    "projection-batch-1": [
+      3,
+      "docs/benchmarks/projections-columns-24f93b4.jsonl",
+      "docs/benchmarks/general-columns-24f93b4.jsonl"
+    ],
+    "projection-batch-2": [
+      3,
+      "docs/benchmarks/projections-columns-2-24f93b4.jsonl",
+      "docs/benchmarks/general-columns-2-24f93b4.jsonl"
+    ],
+    "projection-batch-3": [
+      3,
+      "docs/benchmarks/projections-columns-3-24f93b4.jsonl",
+      "docs/benchmarks/general-columns-3-24f93b4.jsonl"
+    ],
+    "reproduce-the-column-measurements": [3],
+    "single-1-gib-string": [2, "@v0.14.0/tests/stream_scale.py"],
+    "memory-and-compatibility-limits": [2],
+    "agent-cli-integration-on-bd1c4a1": [2],
+    "functional-checks": [3],
+    "timing-and-memory": [
+      3,
+      "docs/benchmarks/agent-bd1c4a1-general.jsonl",
+      "docs/benchmarks/agent-bd1c4a1-equivalent.jsonl",
+      "docs/benchmarks/agent-bd1c4a1-group-stats.jsonl"
+    ]
+  },
+  "incoming": {
+    ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
+    "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
+    "CHANGELOG.md": [
+      "#filtered-sums-over-nested-fields",
+      "#streaming-slurped-add-with-a-default",
+      "#pruning-disjoint-event-subtrees",
+      "#fixed-array-indexes-after-select",
+      "#indexed-paths-with-defaults",
+      "#scalar-defaults-in-indexed-summaries",
+      "#keeping-the-array-and-an-indexed-default",
+      "#summing-nested-counters",
+      "#grouped-sums-with-a-fixed-object-path",
+      "#wide-integer-division",
+      "#signed-components-of-event-paths",
+      "#stable-releases",
+      "#agent-cli-integration-on-bd1c4a1",
+      "#mixed-winners-in-grouped-logs",
+      "#wide-summary-objects",
+      "#literal-fields-in-materialized-map",
+      "#upgrade-measurements-for-group-and-projection-queries",
+      "#input-planner-integration",
+      "#fixed-object-paths",
+      "#fixed-fields-with-defaults",
+      "#nested-fields-in-select",
+      "#streaming-map-and-add",
+      "#summing-optional-counters",
+      "#counting-distinct-groups",
+      "#explicit-group-limits",
+      "#stable-releases",
+      "#trace-count-and-trace-size",
+      "#two-binary-comparison"
+    ],
+    "CONTRIBUTING.md": ["#stable-releases", "#choosing-comparison-tools"],
+    "README.md": ["#stable-releases"],
+    "docs/compatibility.md": ["#"],
+    "docs/guide.md": [
+      "#",
+      "@v0.14.0/docs/guide.md",
+      "#fixed-fields-with-defaults",
+      "#indexed-paths-with-defaults",
+      "#summing-optional-counters",
+      "#summing-nested-counters",
+      "#streaming-summaries-and-repeated-grouping",
+      "#trace-count-and-trace-size",
+      "#disk-spill",
+      "#nested-fields-in-select",
+      "#",
+      "docs/benchmarks/general-0de13da.jsonl",
+      "docs/benchmarks/equivalent-dbb7fb1.jsonl"
+    ],
+    "docs/release-ci.md": ["#choosing-comparison-tools"],
+    "docs/roadmap.md": ["#", "@a2b17535d960bd75c0a0a2071c7fb536d6c69963/docs/roadmap.md"],
+    "docs/stable-comparison.md": ["#stable-releases", "#measurement-log", "#reproduce-the-comparison"]
+  }
+}

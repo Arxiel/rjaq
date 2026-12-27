@@ -77,6 +77,12 @@ python3 tests/release_checks.py
 中的离线测试，各运行一次。它们使用合成数据和本地替代程序。第三条命令检查封存和重新打包时
 的升级结果顺序和清单摘要。性能测量请在发布主机上单独运行。
 
+单独查看篇幅报告可运行 `python3 scripts/doc_lengths.py`。
+`./scripts/ci.sh check` 也会输出该报告。中英文分别统计非空的物理行数和
+非空白字符数，示例和表格也计入。`scripts/doc-pages.json` 中的 `proposed_lines`
+仅供参考。新登记的页面和自动生成的对比报告不设上限。#342 完成前，
+共用的英文横评报告显示横评入口的建议上限，中文入口标为待译。历史归档仍须验证。
+
 - 每次提交前运行 `python3 scripts/check-dialect.py` 并修复所有失败项。
   `./scripts/ci.sh check` 也会运行这项检查。
 - 同步更新英文和简体中文文档。运行 `python3 scripts/check-readmes.py` 并人工核对译文。

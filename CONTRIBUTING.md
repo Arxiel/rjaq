@@ -92,6 +92,14 @@ synthetic data and local stand-ins. The third checks the ordered upgrade
 results and inventory digests on sealing and repacking. Run performance
 measurements separately on the release host.
 
+Run `python3 scripts/doc_lengths.py` for the length report alone.
+`./scripts/ci.sh check` also runs it. Each language has its own count of
+nonblank physical lines, including examples and tables, and non-whitespace
+characters. The `proposed_lines` values in `scripts/doc-pages.json` are
+advisory. Newly registered pages and generated comparisons are uncapped.
+Until #342, the shared English benchmark report shows the proposed overview
+limit and the Chinese overview is pending. Archives still require verification.
+
 - Before every commit, run `python3 scripts/check-dialect.py` and fix any
   failures. This check also runs in `./scripts/ci.sh check`.
 - Update English and Simplified Chinese documentation together. Run

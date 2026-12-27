@@ -13,6 +13,7 @@ case ${1:-} in
     check)
         python3 scripts/check-dialect.py
         python3 scripts/check-readmes.py
+        python3 scripts/doc_lengths.py
         exit 0
         ;;
     core|verify|bench) ;;

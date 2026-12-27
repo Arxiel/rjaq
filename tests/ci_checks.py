@@ -836,7 +836,8 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
-    for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks"):
+    for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
+                  "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks"):
         subprocess.run([sys.executable, ROOT / f"tests/{suite}.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/verify_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
@@ -853,7 +854,15 @@ def main():
                 raise AssertionError(f"expected {code} and {diagnostic!r}, got {run.returncode}\n{log}")
             return log
 
-        check(0, "Benchmark charts are up to date")
+        log = check(0, "Benchmark charts are up to date")
+        if "Documentation length (advisory only)" not in log:
+            raise AssertionError("ci.sh check skipped the length report")
+        register = work / "scripts/doc-pages.json"
+        inventory = json.loads(register.read_text())
+        inventory["proposed_lines"]["README.md"] = False
+        register.write_text(json.dumps(inventory))
+        check(1, "README.md needs a positive integer")
+        shutil.copy(ROOT / "scripts/doc-pages.json", register)
         main = work / "src/main.rt"
         source = main.read_text()
         main.write_text(source.replace("#![dialect(Rattle)]", "// missing dialect"))

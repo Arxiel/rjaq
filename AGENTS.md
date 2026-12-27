@@ -80,6 +80,13 @@ and the README benchmark sections. Review both languages and run
 `python3 scripts/check-readmes.py`. Leave the homepage free of performance
 claims until the published binary and its measurements are verified.
 
+Append reviewed historical files to `scripts/benchmark-history.tsv` with
+their original paths, byte counts and SHA-256 digests. Update the heading
+and link map in `scripts/benchmark-sections.json` for new sections and
+incoming links in both languages. Keep existing files and links intact.
+Active comparison files and their review digest are checked separately. Review the
+inventory diff and run `python3 scripts/check-readmes.py` offline.
+
 ## Version changes
 
 Every version bump must ship a concrete, verifiable improvement. Describe
