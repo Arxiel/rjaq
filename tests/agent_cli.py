@@ -1545,6 +1545,8 @@ class AgentCLI(unittest.TestCase):
             (["--stream"], ".[1]", "projected-events", True, False),
             (["-s"], "group_by(.k) | length", "aggregate", True, True),
             (["-s"], "length", "aggregate", True, False),
+            (["-s"], "map(.usage.total_tokens // 0) | add // 0", "aggregate", True, False),
+            (["-s"], "map(.n) | add // length", "records", False, False),
             (["-s"], "group_by(.k) | . | length", "aggregate", True, False),
             (["-s"], ".", "records", False, False),
             (["-n"], 'error("private filter")', "records", False, False),
@@ -1555,6 +1557,25 @@ class AgentCLI(unittest.TestCase):
                 self.check_explain_plan(p.stdout, dict(
                     file="<stdin>", format="json", plan=plan, streaming=streaming, group_limits=limits,
                     max_groups=None, max_group_bytes=None, spill_allowed=False))
+
+    def test_slurped_add_default(self):
+        query = "map(.usage.total_tokens // 0) | add // 0"
+        for data, expected in [
+            (b"", b"0\n"),
+            (b'{} {"usage":{"total_tokens":false}} {"usage":{"total_tokens":7}}', b"7\n"),
+            (b'{"usage":{"total_tokens":"a"}} {"usage":{"total_tokens":"b"}}', b'"ab"\n'),
+        ]:
+            p = run(self.program, ["-ces", query], data)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
+        # The original query was rejected before reading any input. A plain
+        # add has a different legacy category for this same byte limit.
+        for flags in ([], ["--explain"]):
+            p = run(self.program, [*flags, "-cs", "--json-errors", "--max-group-bytes", "1024", query], b"[")
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (2, b"",
+                b'{"kind":"diagnostic","file":"<stdin>","category":"usage",'
+                b'"message":"--max-group-bytes requires -s and a streamable JSON group or distinct count",'
+                b'"status":2,"code":"unsupported_group_plan"}\n'))
 
     def test_explain_limits_on_open_pipe(self):
         for policy in (["--spill-dir", "private-dir"], ["--no-spill"]):

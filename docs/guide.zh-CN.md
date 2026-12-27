@@ -775,6 +775,20 @@ printf '%s\n' "$data" | rjaq 'reduce .messages[] as $m (0; . + $m.tokens)'
 `sum` 和 `sum(filter)` 是 rjaq 扩展。它们忽略 `null`，没有数值时返回 `0`，
 遇到其他非数值会报错。要与 jq、jaq 共用过滤器，可使用 `add`，空数组会返回 `null`。
 
+要让空 JSONL 文件也返回零，把最后一个 `// 0` 写在 `add` 后面。
+
+```sh
+printf '%s\n' '{"usage":{"total_tokens":5}}' '{}' '{"usage":{"total_tokens":false}}' |
+  rjaq -cs 'map(.usage.total_tokens // 0) | add // 0'
+# 5
+```
+
+使用 `-s` 时，只含非可选字符串键的固定路径可以流式处理。内层 `// 0` 将缺失、
+为 `null` 或为 `false` 的计数替换为零。也可以像 `map(.n) | add // 0` 这样
+省略内层默认值，直接把各字段值交给 `add`。只有当 `add` 成功返回 `null`
+或 `false` 时才使用末尾的默认值。字符串、数组和对象仍按原规则相加，
+结果增大时也会占用更多内存。
+
 优化覆盖固定路径、简单字段映射，以及用字面量初始化的单累加器归约。
 字符串的 `length` 分块统计 Unicode 字符，对象的 `length` 会保留去重后的键。
 多结果更新、动态路径和读取额外输入的过滤器沿用通用求值器。

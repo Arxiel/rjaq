@@ -38,6 +38,23 @@ class WinnerQueries(unittest.TestCase):
 
 
 class GeneralQueries(unittest.TestCase):
+    def test_slurp_add(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cases = bench.SUITES["slurp-add"](Path(temp))
+            self.assertEqual(len(cases), 8)
+            for rows, digest in [(8192, "33a91493f89ea1abbd6fd31fd4986a0aac5e866dac0eb54ccf4a6dc47b4b505b"),
+                                 (65536, "39d4e97c38e894de44dec62b596e2fc2ed0b104104d9651a576f5f9fe5daa022")]:
+                source = cases[f"rows{rows}.default"].source
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
+                for name, query in [
+                    ("plain", "map(.usage.total_tokens // 0) | add"),
+                    ("default", "map(.usage.total_tokens // 0) | add // 0"),
+                    ("field", "map(.n) | add // 0"),
+                    ("reduce", "reduce .[] as $r (0; . + ($r.usage.total_tokens // 0))"),
+                ]:
+                    case = cases[f"rows{rows}.{name}"]
+                    self.assertEqual((case.source, case.args, case.expected), (source, ["-cs", query], f"{rows}\n".encode()))
+
     def test_indexed_defaults(self):
         with tempfile.TemporaryDirectory() as temp:
             cases = bench.SUITES["indexed-defaults"](Path(temp))

@@ -266,6 +266,7 @@ impl Spec {
 #[derive(Drop)]
 pub(crate) struct Plan {
     spec: Spec,
+    default_zero: bool,
     fields: Needs,
     selection: Option<Box<Node>>,
     progress: Option<Progress>,
@@ -282,14 +283,13 @@ impl Plan {
             Kind::Groups(g) => g.selection().map(Box::new),
             _ => None,
         };
-        Self { spec, fields, selection, progress: None }
+        Self { spec, default_zero: false, fields, selection, progress: None }
     }
 
     pub(crate) fn finish(&mut self) -> Result<Option<Value>, Failure> {
-        match self.progress.take() {
-            Some(progress) => progress.finish_checked().map(Some),
-            None => Ok(None),
-        }
+        let Some(progress) = self.progress.take() else { return Ok(None); };
+        let value = progress.finish_checked()?;
+        Ok(Some(if self.default_zero && !eval::truthy(&value) { Value::Int(0) } else { value }))
     }
 
     // Only the first table of a recognized slurp pipeline takes the CLI limit.
@@ -516,6 +516,23 @@ fn map_add_variants_use_the_eager_array_fold() {
         assert!(matches!(plan.item_path(), Some([Value::Str(k)]) if k == "n"));
         assert!(matches!(plan.spec.kind, Kind::Add) && plan.spec.eager_map && plan.spec.test.is_none());
     }
+}
+
+// Slurped map(.a.b [// 0]) | add // 0. A zero seed would change string,
+// array and object addition. Only default the successful final value.
+pub(crate) fn slurp_add_zero(expr: &Expr) -> Option<Plan> {
+    let (Expr::Call(name, args), Some(Expr::Alt(add, fallback))) = view::split(expr) else { return None; };
+    if name != "map" || !matches!(terminal(add), Some(Kind::Add))
+        || !matches!(fallback.as_ref(), Expr::Literal(Value::Int(0))) { return None; }
+    let [mapper] = args.as_slice() else { return None; };
+    let field = field(mapper, None)?;
+    if field.length || !matches!(field.default, None | Some(Value::Int(0)))
+        || field.path.is_empty() || !field.path.iter().all(|k| matches!(k, Value::Str(_))) {
+        return None;
+    }
+    let mut plan = Plan::new(Spec { kind: Kind::Add, field, test: None, eager_map: true });
+    plan.default_zero = true;
+    Some(plan)
 }
 
 // Match one identity in an entire slurped count. Keep the original splits
