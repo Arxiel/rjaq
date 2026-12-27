@@ -834,12 +834,19 @@ printf '%s\n' '{"tokens":2}' '{}' '{"tokens":false}' '{"tokens":3}' |
 # 5
 ```
 
-0.15.0 可以[一次扫描完成求和](ai-benchmarks.md#summing-optional-counters)，
-只需保留当前记录和累加器。该优化适用于只绑定一个行变量、以数字字面量为初值的
-`reduce`，更新表达式形如 `. + ($row.key // 0)`。路径必须只含一个非可选字符串键。
-默认值可以是任意数字字面量，字段缺失或值为 `null`、`false` 时使用。
-零会原样参与求和。输入为空时返回初值。多个初值或能产生多个结果的默认表达式
-可能需要保留之前的记录，供其他分支再次使用。
+[单层字段求和](ai-benchmarks.md#summing-optional-counters)只需保留当前记录和累加器。
+开发版也可以用同样的方式处理[嵌套计数器](ai-benchmarks.md#summing-nested-counters)。
+
+```sh
+printf '%s\n' '{"usage":{"total_tokens":2}}' '{}' '{"usage":{"total_tokens":0}}' |
+  rjaq -nc 'reduce inputs as $row (0; . + ($row.usage.total_tokens // 7))'
+# 9
+```
+
+使用一个行变量，以数字字面量为初值，更新表达式形如 `. + ($row.path.to.key // 7)`。
+路径的每一层都必须是固定的字符串键，不能带 `?`。默认值可以是任意数字字面量，
+字段缺失或值为 `null`、`false` 时使用。零会原样参与求和。输入为空时返回初值。
+多个初值或能产生多个结果的默认表达式可能需要保留之前的记录，供其他分支再次使用。
 
 ### 按键建立行索引
 

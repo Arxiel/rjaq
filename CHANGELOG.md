@@ -70,6 +70,12 @@ where you can download the binaries and checksums. Dates are in UTC.
   while validating the full record. The built-in `empty` also works as a fallback.
   With 64 MiB of message content, median peak RSS fell from 66.641 to
   2.469 MiB. The plain path control took 6.07% longer on the same host.
+- With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
+  now sums a [nested counter](docs/ai-benchmarks.md#summing-nested-counters)
+  in one pass. On 65,536 JSONL rows, median peak RSS fell from 111.973 to
+  4.836 MiB. The two runs took 19.17% and 14.10% less time. The single-key
+  and explicit `if` controls took 6.85% and 13.49% longer in the first run.
+  Both were slightly faster in the repeat.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
 - Grouped `add` now reports an incompatible operand as an evaluation

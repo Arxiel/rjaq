@@ -1,0 +1,198 @@
+{
+  "date_utc": "2026-12-27",
+  "issue": 438,
+  "parent": "c7b2526084bea87decdcc7ec4f4bc6bb8acf5d9d",
+  "source": "Each revision has the exact src/ tree used for its local build, including native tests. Compare git rev-parse HEAD:src on each checkout. The two file digests below cover the changes in the candidate's src/ tree.",
+  "files": {
+    "src/eval/fold.rt": "0e8ee3ad86373f80cda6ccb7ba95334abe31574800589cf8a8a274b6f137c1dc",
+    "src/eval/fold/tests.rt": "c09d60e1abc9983b3013ff5a4fea4ff1d1bfb82d886c5ead9cd98dfbf36ba32b"
+  },
+  "development": {
+    "before": {
+      "executable": "before",
+      "revision": "c7b2526084bea87decdcc7ec4f4bc6bb8acf5d9d",
+      "version": "rjaq 0.17.0",
+      "source_tree": "6bb6bc5de104844b4b5f4415951bc4330aa6b732",
+      "binary_sha256": "996f5923a62c0023a94d6dcb8b7a8f2a5dd94aba4868c95886ca0c6eaa28f688",
+      "build_id": "d246774df98f3712"
+    },
+    "rjaq": {
+      "executable": "candidate",
+      "revision": "130ed397c3b13df0e8a7d355d1ac09e25e1f7d68",
+      "version": "rjaq 0.17.0",
+      "source_tree": "d55f4cff52e6abf642fa94344f04b28ae4e08685",
+      "binary_sha256": "f65de64164441b39e02ca9dcd1f7defd652a98ff799eedaddb904984f3ad1c02",
+      "build_id": "85c7be58d027f445"
+    }
+  },
+  "build": {
+    "rattle_commit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "rattle_sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
+    "bazel": "bazel 9.3.1",
+    "commands": [
+      "RJAQ_PREBUILT=1 ./scripts/setup.sh",
+      "cmp bazel-bin/rjaq bazel-bin/rjaq.verdict",
+      "bazel test //:rjaq_test --test_output=errors --nocache_test_results",
+      "cmp bazel-bin/rjaq_test_harness bazel-bin/rjaq_test_harness.verdict"
+    ]
+  },
+  "host": {
+    "platform": "TencentOS Server 3.2, Linux x86-64",
+    "kernel": "5.4.119-19.0009.40",
+    "cpu": "AMD EPYC 7K83",
+    "affinity": [
+      43
+    ],
+    "available_cpus": 48,
+    "quota_cores": 32,
+    "concurrency": 1,
+    "python": "3.13.5",
+    "timer": "GNU time from Debian bullseye, resolved in the test environment because /usr/bin/time was absent",
+    "timer_sha256": "8f691f006f1e922e59889531a641409df3652f95095bf492191dfac1c61c57ab",
+    "timezone": "UTC",
+    "locale": "C.UTF-8",
+    "affinity_note": "The shuffled and first alternating runs used CPU 43. A second alternating run used CPU 39 on the same shared host. Other workloads ran concurrently, including the scale suite during the first measurements."
+  },
+  "measurement": "One process per invocation with file stdin and file stdout, checked output bytes and LF, status 0, empty stderr. Each sample is [wall ms including launch, peak RSS in MiB from GNU time %M / 1024]. No group spill or temporary sort requested. The driver writes the input, output and timing files.",
+  "paired": {
+    "driver": "scripts/bench-queries.py",
+    "order": "One shuffle per round with random.Random(seed). The first position is the warm-up.",
+    "warmups": 1,
+    "repeat": 11,
+    "seeds": [
+      438,
+      617
+    ],
+    "reports": {
+      "nested-input-438": "nested-input-438-c7b2526-d55f4cf.jsonl",
+      "input-fold-438": "nested-input-single-438-c7b2526-d55f4cf.jsonl",
+      "slurp-add-438": "nested-input-slurp-438-c7b2526-d55f4cf.jsonl",
+      "general-438": "nested-input-general-438-c7b2526-d55f4cf.jsonl",
+      "nested-input-617": "nested-input-617-c7b2526-d55f4cf.jsonl",
+      "input-fold-617": "nested-input-single-617-c7b2526-d55f4cf.jsonl",
+      "slurp-add-617": "nested-input-slurp-617-c7b2526-d55f4cf.jsonl",
+      "general-617": "nested-input-general-617-c7b2526-d55f4cf.jsonl"
+    },
+    "load_average_at_boundaries": [
+      "nested-input 438 start 28.47 52.23 51.21",
+      "nested-input 438 end 24.69 49.40 50.30",
+      "input-fold 438 start 24.69 49.40 50.30",
+      "input-fold 438 end 23.40 48.30 49.93",
+      "slurp-add 438 start 23.40 48.30 49.93",
+      "slurp-add 438 end 20.75 46.49 49.31",
+      "general 438 start 20.75 46.49 49.31",
+      "general 438 end 19.41 43.37 48.16",
+      "nested-input 617 start 19.41 43.37 48.16",
+      "nested-input 617 end 19.27 42.55 47.85",
+      "input-fold 617 start 19.27 42.55 47.85",
+      "input-fold 617 end 18.50 41.62 47.49",
+      "slurp-add 617 start 18.50 41.62 47.49",
+      "slurp-add 617 end 17.94 40.75 47.14",
+      "general 617 start 17.94 40.75 47.14",
+      "general 617 end 18.11 37.61 45.77"
+    ]
+  },
+  "inventory": {
+    "parent": "c7b2526084bea87decdcc7ec4f4bc6bb8acf5d9d",
+    "slurp_head": "aaa6a3eb34d98a4ffc9d7e2538bee084b48bc853",
+    "before": [
+      "general",
+      "equivalent",
+      "defaults",
+      "group-stats",
+      "input-fold",
+      "selection",
+      "winners",
+      "indexed-defaults",
+      "slurp-add",
+      "summary",
+      "projections"
+    ],
+    "after": [
+      "general",
+      "equivalent",
+      "defaults",
+      "group-stats",
+      "input-fold",
+      "selection",
+      "winners",
+      "indexed-defaults",
+      "slurp-add",
+      "summary",
+      "projections",
+      "nested-input"
+    ],
+    "check": "Compared every input-fold and slurp-add case with the merged parent. The 14 command lines, input sizes and input/output digests were unchanged. The new suite includes a separate single-key default on the same input at each size."
+  },
+  "alternating": {
+    "report": "nested-input-alternating-c7b2526-d55f4cf.jsonl",
+    "order": "For each case run one before/candidate warm-up pair, then twelve measured pairs starting with candidate/before and reversing the pair each round. Positions within each pair start at 0.",
+    "driver": "Use measure from scripts/bench-queries.py with each stored argv and the case generated by SUITES[suite].",
+    "mixed": "For each size repeat eight compact JSONL rows in order, each ending with a body field of 1,024 ASCII x bytes. First {}, {\"usage\":null}, {\"usage\":{}}. Then {\"usage\":{\"total_tokens\":v}} for v = null, false, 0, 1, 2. Expect 3 + 38 * (rows / 8) followed by LF."
+  },
+  "semantic_check": {
+    "comparison": "Additional comparisons of exit status, stdout and stderr with the source parent. Each filter/input ran in plain and JSON diagnostic mode.",
+    "total": 512,
+    "status_counts": {
+      "0": 218,
+      "5": 294
+    },
+    "by_case": {
+      "empty": 32,
+      "defaults": 32,
+      "mixed": 32,
+      "bad-first": 32,
+      "truncated-first": 32,
+      "truncated-later": 32,
+      "bad-later": 32,
+      "bad-root": 32,
+      "bad-intermediate": 32,
+      "array": 32,
+      "object": 32,
+      "true": 32,
+      "consumption": 32,
+      "consumed": 32,
+      "unseeded-driver": 32,
+      "guard": 32
+    },
+    "paths": [
+      ".usage.total_tokens",
+      ".x[\"a.b\"].v",
+      "[\"α\"].a[\"\"].tokens",
+      ".a repeated 12 times"
+    ],
+    "seed_defaults": [
+      [
+        0,
+        0
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        -1,
+        -2
+      ],
+      [
+        0,
+        1.5
+      ]
+    ],
+    "mixed_random_seed": 438
+  },
+  "cpu_check": {
+    "report": "nested-input-cpu-c7b2526-d55f4cf.jsonl",
+    "affinity": [
+      39
+    ],
+    "warmup_pairs": 1,
+    "measured_pairs": 16,
+    "order": "Same case order, inputs and alternating pair order as the first alternating check. Use taskset -c 39.",
+    "driver": "Call resource.getrusage(resource.RUSAGE_CHILDREN) immediately before and after each call to measure. Store 1000 times the change in the sum of ru_utime and ru_stime in cpu_samples_ms. This includes GNU time and the command. cpu_ms is the median. The wall and peak RSS columns use the same units as the first check.",
+    "load_average_at_boundaries": [
+      "16.91 31.60 42.74",
+      "16.30 26.81 39.81"
+    ]
+  }
+}
