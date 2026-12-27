@@ -104,9 +104,12 @@ def check_inventory(work, check):
                 del inventory["pending"][other]
                 register.write_text(json.dumps(inventory))
                 (work / other).unlink()
-            if name == "tests/upstream/README.md":
-                check(1, f"must link to {zh.relative_to(work)}")
-                guide.write_text(guide.read_text().replace(name, str(zh.relative_to(work))))
+        if name == "tests/upstream/README.md":
+            target = str(zh.relative_to(work))
+            original = guide.read_text()
+            guide.write_text(original.replace(target, name))
+            check(1, f"must link to {target}")
+            guide.write_text(original.replace(name, target))
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()

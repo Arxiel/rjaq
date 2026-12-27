@@ -8,7 +8,8 @@
     "docs/release-ci.md",
     "docs/roadmap.md",
     "docs/scripting.md",
-    "tests/jsonl_order.md"
+    "tests/jsonl_order.md",
+    "tests/upstream/README.md"
   ],
   "pending": {
     ".github/PULL_REQUEST_TEMPLATE.md": 382,
@@ -16,7 +17,6 @@
     "SECURITY.md": 382,
     "THIRD_PARTY_NOTICES.md": 383,
     "docs/ai-benchmarks.md": 342,
-    "docs/compatibility.md": 379,
-    "tests/upstream/README.md": 380
+    "docs/compatibility.md": 379
   }
 }
