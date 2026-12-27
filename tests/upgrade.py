@@ -321,6 +321,9 @@ def main():
             if result.status is None or "stdin" in errors or "files" in errors:
                 raise ValueError(f"{side}: --check -n true failed isolation ({', '.join(labels)})")
             observed = not errors
+            legacy = Result(2, stderr=b"Error: unknown option: check\n")
+            if not observed and differences(result, legacy):
+                raise ValueError(f"{side}: unexpected result from --check -n true")
             if args.agent_cli is not None:
                 expected = args.agent_cli in (side, "both")
                 if observed != expected:

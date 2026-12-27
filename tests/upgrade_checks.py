@@ -34,6 +34,12 @@ assert 'PRIVATE_MARKER' not in os.environ
         path.chmod(0o755)
         return path
 
+    def legacy_program(self, name, body, version="0.16.0"):
+        return self.program(name, """if sys.argv[1:] == ['--check', '-n', 'true']:
+    print('Error: unknown option: check', file=sys.stderr)
+    sys.exit(2)
+""" + body, version)
+
     def check(self, before, after, case, status, *, allow=False, profile=None, delta=False):
         out = self.root / f"report {len(list(self.root.iterdir()))}"
         cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", before,
@@ -152,8 +158,8 @@ assert not list(Path('.').iterdir())
         self.assertEqual(row["timed_out"], [True, True])
 
     def test_equal_wrong_outputs_and_different_builds(self):
-        wrong = self.program("wrong build", "print('secret', os.getcwd())")
-        right = self.program("correct build", "sys.exit(4)")
+        wrong = self.legacy_program("wrong build", "print('secret', os.getcwd())")
+        right = self.legacy_program("correct build", "sys.exit(4)")
         row, replay = self.check(right, wrong, "exit-empty", 1)
         self.assertEqual(row["changed"], ["status", "stdout"])
         self.assertEqual(row["before_errors"], [])
@@ -161,7 +167,7 @@ assert not list(Path('.').iterdir())
         self.assertEqual(bytes.fromhex(replay["stdin_hex"]), b"1\n")
         self.assertEqual(replay["before"]["status"], 4)
         self.assertIn(b"secret", bytes.fromhex(replay["after"]["stdout_hex"]))
-        bad = self.program("both wrong", "print('wrong')")
+        bad = self.legacy_program("both wrong", "print('wrong')")
         row, _ = self.check(bad, bad, "exit-empty", 1)
         self.assertEqual(row["changed"], [])
         self.assertEqual(row["before_errors"], ["status", "stdout"])
@@ -190,8 +196,8 @@ sys.exit({status})""", "0.17.0")
 
     def test_transitions_only_match_exact_files_case_and_versions(self):
         def build(version, data):
-            return self.program("tool " + version,
-                                f"if '--check' in sys.argv:\n    sys.exit(2)\nassert not Path('.csv').exists()\nPath('.csv').write_bytes({data!r})", version)
+            return self.legacy_program("tool " + version,
+                                       f"assert not Path('.csv').exists()\nPath('.csv').write_bytes({data!r})", version)
         old = build("0.14.0", b"1,2\n")
         new = build("0.15.0", b"[1,2]\n")
         row, replay = self.check(old, new, "dotfile", 1)
@@ -205,7 +211,7 @@ sys.exit({status})""", "0.17.0")
         self.check(old, build("0.15.0", b"[1,2]"), "dotfile", 1, allow=True)
 
     def test_stage_replay_and_timeout(self):
-        bad = self.program("leaks temporary file", "if '--check' in sys.argv:\n    sys.exit(2)\nPath('leftover').touch()")
+        bad = self.legacy_program("leaks temporary file", "Path('leftover').touch()")
         row, replay = self.check(bad, bad, "stage-failure", 1)
         self.assertEqual(row["after_errors"], ["status", "stderr", "files"])
         self.assertEqual(replay["initial_hex"], {"keep.json": "390a"})
@@ -214,7 +220,7 @@ sys.exit({status})""", "0.17.0")
         self.assertIsNone(execute(slow, next(cases()), 0.1).status)
 
     def test_pinned_preflight_must_succeed_silently(self):
-        old = self.program("old", "sys.exit(2 if '--check' in sys.argv else 4)")
+        old = self.legacy_program("old", "sys.exit(4)")
         for behavior in ("sys.exit(2)", "print('noise')", "print('noise', file=sys.stderr)", "pass"):
             with self.subTest(behavior=behavior):
                 new = self.program("new", f"if '--check' in sys.argv:\n    {behavior}\nelse:\n    sys.exit(4)")
@@ -231,7 +237,7 @@ sys.exit({status})""", "0.17.0")
                     self.assertFalse((out / "report.json").exists())
 
     def test_same_version_preflight_profiles(self):
-        old = self.program("old", """print('{"kind":"diagnostic","category":"usage","message":"unknown","status":2}', file=sys.stderr)
+        old = self.legacy_program("old", """print('{"kind":"diagnostic","category":"usage","message":"unknown","status":2}', file=sys.stderr)
 sys.exit(2)""")
         new = self.program("new", """if '--check' in sys.argv:
     sys.exit()
@@ -241,6 +247,33 @@ print('{"file":"<stdin>","format":"json","plan":"aggregate","streaming":true,"gr
         self.check(new, old, "explain", 1)
         bad = self.program("missing event", "sys.exit()")
         self.assertIn("stdout[1].count", self.check(new, bad, "explain", 1)[0]["after_errors"])
+
+    def test_unknown_preflight_rejected_on_either_side(self):
+        legacy = self.legacy_program("legacy", "sys.exit(4)")
+        modern = self.program("modern", "sys.exit(0 if '--check' in sys.argv else 4)")
+        for label, behavior in [
+            ("wrong-status", "sys.exit(12)"),
+            ("wrong-option", "print('Error: unknown option: private', file=sys.stderr); sys.exit(2)"),
+            ("no-diagnostic", "sys.exit(2)"),
+            ("extra-stdout", "print('private'); print('Error: unknown option: check', file=sys.stderr); sys.exit(2)"),
+            ("extra-stderr", "print('Error: unknown option: check\\nprivate', file=sys.stderr); sys.exit(2)"),
+            ("signal", "os.kill(os.getpid(), 15)"),
+        ]:
+            bad = self.program(label, f"if '--check' in sys.argv:\n    {behavior}\nsys.exit(4)")
+            for side, other, flag in [("before", legacy, []), ("after", modern, []),
+                                      ("before", modern, ["--agent-cli", "after"]),
+                                      ("after", modern, ["--agent-cli", "before"])]:
+                with self.subTest(label=label, side=side, flag=flag):
+                    before, after = (bad, other) if side == "before" else (other, bad)
+                    out = self.root / f"report-{len(list(self.root.iterdir()))}"
+                    cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", before,
+                           "--after", after, *flag, "--case", "exit-empty", "--output", out]
+                    p = subprocess.run(cmd, capture_output=True, timeout=15)
+                    self.assertEqual(p.returncode, 2, p.stderr)
+                    self.assertIn(side.encode(), p.stderr)
+                    self.assertIn(b"--check", p.stderr)
+                    self.assertNotIn(b"private", p.stderr)
+                    self.assertFalse(out.exists())
 
     def test_preflight_isolation_and_replay(self):
         plan = json.dumps(dict(file="<stdin>", format="json", plan="aggregate", streaming=True,
@@ -301,7 +334,7 @@ print({plan!r})""")
         self.assertIn("status", errors)
 
     def test_preflight_isolation_rejected_on_auto_and_unselected_sides(self):
-        legacy = self.program("legacy-clean", "sys.exit(2 if '--check' in sys.argv else 4)")
+        legacy = self.legacy_program("legacy-clean", "sys.exit(4)")
         modern = self.program("modern-clean", "sys.exit(0 if '--check' in sys.argv else 4)")
 
         # Exercise automatic detection (no --agent-cli) and the unselected side
