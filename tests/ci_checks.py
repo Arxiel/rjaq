@@ -516,6 +516,41 @@ def check_limit_replays(work):
         raise AssertionError(report)
 
 
+def check_compatibility(work, check):
+    for name in ("docs/compatibility.md", "docs/compatibility.zh-CN.md"):
+        (work / name).unlink()
+        check(1, "Missing required documentation pair: docs/compatibility.md and docs/compatibility.zh-CN.md")
+        shutil.copy(ROOT / name, work / name)
+
+    form = ".github/ISSUE_TEMPLATE/compatibility.yml"
+    translated = "[已知差异](https://github.com/Constantine3/rjaq/blob/main/docs/compatibility.zh-CN.md)"
+    for name, old, new, message in (
+        (form, translated, f"`{translated}`", form),
+        (form, "compatibility.zh-CN.md", "compatibility.md", form),
+        (form, translated, f"<!-- {translated} -->", form),
+        (form, "[已知差异]", "[known differences]", form),
+        (form, "[known differences]", "[]", form),
+        (form, "[known differences]", "[<!-- hidden -->]", form),
+        ("docs/compatibility.zh-CN.md", "../tests/upstream/README.zh-CN.md", "../tests/upstream/README.md",
+         "must link to tests/upstream/README.zh-CN.md"),
+        ("docs/guide.zh-CN.md", "compatibility.zh-CN.md#流式过滤器",
+         "compatibility.zh-CN.md#脚本调用选项", "Mismatch in docs/guide"),
+        ("README.zh-CN.md", "docs/compatibility.zh-CN.md", "docs/compatibility.md", "must link to docs/compatibility.zh-CN.md"),
+    ):
+        original = (work / name).read_text()
+        assert old in original
+        (work / name).write_text(original.replace(old, new, 1))
+        check(1, message)
+        (work / name).write_text(original)
+
+    page = work / form
+    original = page.read_text()
+    hidden = original.replace(translated, "已知差异")
+    page.write_text(hidden.replace("\n  - type: input", f"\n  # {translated}\n  - type: input", 1))
+    check(1, form)
+    page.write_text(original)
+
+
 def check_benchmarks(work, check):
     """Start every mutation from a small, valid release comparison."""
     report = work / "docs/ai-benchmarks.md"
@@ -671,6 +706,7 @@ def main():
         changelog.write_text(original)
         check_inventory(work, check)
         check_pages(work, check)
+        check_compatibility(work, check)
         check_benchmarks(work, check)
         check_standalone_suites(work)
         check_compiler_mismatch(work)

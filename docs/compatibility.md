@@ -2,6 +2,8 @@
 
 [<img src="rjaq-logo.png" width="92" align="right" alt="rjaq home">](../README.md)
 
+English | [简体中文](compatibility.zh-CN.md)
+
 [Guide](guide.md) · [Script upgrades](scripting.md) · [AI benchmarks](ai-benchmarks.md)
 
 For stable releases see [scripting options](#scripting-options),
@@ -50,10 +52,10 @@ the string types and the trailing space.
 
 ### Block text at the end of a file
 
-~~~sh
+```sh
 printf 'prompt: |\n  answer briefly' | jaq -c --from yaml '.prompt'
 printf 'prompt: |\n  answer briefly\n' | jaq -c --from yaml '.prompt'
-~~~
+```
 
 The pinned jaq reader returns `"answer briefly\n"` for both inputs.
 rjaq follows the [YAML 1.2.2 block chomping rules](https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator)
@@ -69,11 +71,11 @@ rejects. rjaq marks these keys explicitly with a question mark.
 
 ### Each document has its own anchors
 
-~~~sh
+```sh
 printf '%s\n' '--- &v 1' '--- *v' | jaq -c --from yaml .
-~~~
+```
 
-The pinned jaq version prints two ones. rjaq prints the first value,
+The pinned jaq version prints `1` twice. rjaq prints the first value,
 then reports an unknown alias in the second document and exits with
 status 5. Define the anchor in the same document as its alias. The CLI
 reads the full UTF-8 text up front and parses documents as requested,
@@ -124,8 +126,8 @@ with the official [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2)
 The [upstream suite](../tests/upstream/README.md) uses a later jaq development snapshot.
 
 For rjaq 0.17.0 and jq 1.8.2, compare exit codes and partial output with
-a UTF-8 BOM, a raw NUL or a JSON escape in the scripting notes
-([English](scripting.md#json-input-with-a-bom-or-nul) · [简体中文](scripting.zh-CN.md#带-bom-或-nul-的-json-输入)).
+a UTF-8 BOM, a raw NUL or a JSON escape in the
+[scripting notes](scripting.md#json-input-with-a-bom-or-nul).
 
 The [rjaq v0.14.0 release](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0)
 rejects `trimstr` and `totype` and writes CSV for `-o .csv`.

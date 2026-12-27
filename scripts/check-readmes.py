@@ -8,7 +8,7 @@ from statistics import median
 import sys
 
 from benchmark_charts import REPORT, charts, read_table
-from doc_pairs import paired_sections
+from doc_pairs import REPOSITORY_BLOB, link_targets, paired_sections, visible_text
 
 
 def check_release():
@@ -119,10 +119,26 @@ def check_charts(measured, measurements):
                 raise ValueError(f"{path} benchmark figures do not match a single {measured} sample row")
 
 
+def check_form_links(form, base):
+    text = form.read_text(encoding="utf-8")
+    intro = text.partition("  - type: markdown")[2].partition("\n  - type: ")[0]
+    # Only the indented literal value is Markdown. A YAML comment outside it cannot supply a link.
+    value = intro.partition("\n      value: |\n")[2]
+    markdown = re.split(r"(?m)^ {0,7}\S", value, maxsplit=1)[0]
+    links = [(label, url) for kind, label, url in link_targets(visible_text(markdown))
+             if not kind and url.startswith(base)]
+    if ([url for _, url in links] != [base + ".md", base + ".zh-CN.md"]
+            or any(not re.search(r"\w", label) or bool(re.search(r"[\u4e00-\u9fff]", label)) != url.endswith(".zh-CN.md")
+                   for label, url in links)):
+        raise ValueError(f"{form} must link each language to its own {base} page")
+
+
 def main():
     success = True
     try:
         paired_sections(report_pending=True)
+        check_form_links(Path(".github/ISSUE_TEMPLATE/compatibility.yml"),
+                         REPOSITORY_BLOB + "main/docs/compatibility")
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         success = False
