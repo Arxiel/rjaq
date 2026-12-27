@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
+  edit preserves both entries. A sign directly after `0x`, `0o` or `0b`
+  now keeps a plain YAML scalar as text and causes a TOML input error.
 - XML input and `fromxml` reject duplicate attribute names on one element.
   This prevents an edit from silently keeping only the last value, as jaq
   currently does. Different elements can still reuse an attribute name.
@@ -85,6 +88,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - [Installation checks](docs/guide.md) verify the option inventory after a
   direct install, a fresh Homebrew install and each step of an upgrade.
   A failed replay clears the local rehearsal receipt.
+- Release checks read upstream and performance JSONL as UTF-8 without a
+  byte order mark. Only LF ends a record. CRLF and a final record without
+  a trailing newline still work.
 - For syntax errors in imported module headers, `--json-errors` reports
   the failing module in `file` and its full-source UTF-8 offset in `byte`.
 - YAML output quotes keys and strings containing U+FEFF so a data character

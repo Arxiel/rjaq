@@ -316,6 +316,11 @@ fn number(s: &str, toml: bool) -> Option<Value> {
             if toml && body != text.as_str() {
                 return None;
             }
+            // from_str_radix accepts a leading sign, but the prefix must
+            // be followed by a digit. Any YAML sign was handled above.
+            if digits.starts_with('+') || digits.starts_with('-') {
+                return None;
+            }
             let n = i64::from_str_radix(digits, radix).ok()?;
             return Some(Value::Int(if raw.starts_with('-') {
                 n.checked_neg()?
