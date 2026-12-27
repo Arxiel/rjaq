@@ -156,6 +156,8 @@ fn yaml_plain(text: &str, pos: YamlPosition) -> bool {
 }
 
 impl Printer {
+    pub fn is_toml(&self) -> bool { self.format == "toml" }
+
     pub fn colored(&self) -> bool {
         !self.colors.is_empty()
     }
