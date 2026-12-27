@@ -54,7 +54,7 @@ Try the [sample logs](examples/ai/) from the repository root. The [guide](docs/g
 
 ### Did the retry work?
 
-The timeout arrived after the successful retry. The [filter](examples/ai/trace-latest.jq) restores the event order by sequence number.
+The timeout arrived after the retry succeeded. The [filter](examples/ai/trace-latest.jq) takes the latest status by sequence number for each attempt, then checks the last attempt of each call.
 
 ```sh
 rjaq -cs --max-group-bytes 1048576 \

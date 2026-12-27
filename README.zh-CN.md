@@ -54,7 +54,7 @@ rjaq --version
 
 ### 超时后重试成功了吗？
 
-超时记录比重试成功的记录更晚到达。[重试统计脚本](examples/ai/trace-latest.jq)按序号还原事件顺序。
+超时记录比重试成功的记录更晚到达。[过滤器](examples/ai/trace-latest.jq)按序号选出每次尝试的最新状态，再检查每个调用的最后一次尝试。
 
 ```sh
 rjaq -cs --max-group-bytes 1048576 \
@@ -73,7 +73,7 @@ rjaq --check -cs --max-group-bytes 1048576 \
 
 ### 哪次 MCP 调用需要先查状态？
 
-[MCP 统计脚本](examples/ai/mcp.jq)发现 `write` 没有耗时记录。重试前，先确认这次写入是否已生效。
+[MCP 过滤器](examples/ai/mcp.jq)发现 `write` 没有耗时记录。重试前，先确认这次写入是否已生效。
 
 ```sh
 rjaq -cs -f examples/ai/mcp.jq examples/ai/mcp.jsonl |
@@ -83,7 +83,7 @@ rjaq -cs -f examples/ai/mcp.jq examples/ai/mcp.jsonl |
 
 ### 哪个智能体用了更多 token？
 
-比较会话 `s1` 中审查和规划两个智能体的用量。[用量统计脚本](examples/ai/usage.jq)每轮只计一次。
+比较会话 `s1` 中审查和规划两个智能体的用量。[用量过滤器](examples/ai/usage.jq)每轮只计一次。
 
 ```sh
 rjaq -cs -f examples/ai/usage.jq examples/ai/usage.jsonl |
