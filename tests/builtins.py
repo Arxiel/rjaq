@@ -160,6 +160,25 @@ def fixtures(jaq_release=False):
     yield 'strptime("%s")', "-1", [1969, 11, 31, 23, 59, 59, 3, 364]
     yield 'strptime("%F %T.%f")', "1970-01-01 01:02:03.123456789", [1970, 0, 1, 1, 2, 3.123456789, 4, 0]
     yield 'try strptime("%Y") catch null', "2024", None
+    expected_date = [2024, 1, 29, 1, 2, 3, 4, 59]
+    for alias in ("F", "T", "R", "D", "r", "X", "x", "c"):
+        pattern = f"%F %T %%{alias}"
+        text = f"2024-02-29 01:02:03 %{alias}"
+        yield f'strptime("{pattern}")', text, expected_date
+    for count, suffix in [
+        (1, "2024-02-29"), (2, "%F"), (3, "%2024-02-29"),
+        (4, "%%F"), (5, "%%2024-02-29"),
+    ]:
+        pattern = "%F %T " + "%" * count + "F"
+        text = "2024-02-29 01:02:03 " + suffix
+        code = f'strftime("{pattern}") as $s | [$s, ($s | strptime("{pattern}"))]'
+        yield code, expected_date, [text, expected_date]
+    yield 'strptime("%F%%F%T")', "2024-02-29%F01:02:03", expected_date
+    yield 'strptime("%F %T %%Y")', "2024-02-29 01:02:03 %Y", expected_date
+    for modifier in ("0", "_", "1"):
+        marker = f"%{modifier}%"
+        yield f'strptime("{marker}%F %T")', "%2024-02-29 01:02:03", expected_date
+        yield f'strptime("%F %T {marker}F")', "2024-02-29 01:02:03 %F", expected_date
     for text, pattern in [
         ("2024-2-29", "%F"), ("2024-060", "%Y-%j"), ("2024-W09-4", "%G-W%V-%u"),
         ("29 Feb 2024", "%d %b %Y"), ("29 February 2024", "%d %B %Y"),
