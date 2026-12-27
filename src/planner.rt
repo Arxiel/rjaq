@@ -107,7 +107,7 @@ pub(crate) fn choose<'e>(
         None
     };
     // Only an original slurped grouping can enforce either limit. In particular,
-    // the identity-count rewrite below must never expand the set of legal queries.
+    // apply slurp rewrites only after checking limits and their diagnostic category.
     let stage = match &mut pipeline {
         Some((_, plan, _)) => {
             if plan.configure_groups(opts.max_groups) { FirstStage::Groups } else { FirstStage::Fold }
@@ -127,7 +127,9 @@ pub(crate) fn choose<'e>(
     if project && let Some((keys, plan)) = aggregate::map_add(expr) {
         return Ok(Plan::Aggregate { keys, plan, tail: None, group_limits: false });
     }
-    if opts.slurp && mode.aggregate() && let Some(plan) = aggregate::identity_count(expr) {
+    if opts.slurp && mode.aggregate()
+        && let Some(plan) = aggregate::identity_count(expr).or_else(|| aggregate::slurp_add_zero(expr))
+    {
         return Ok(Plan::Aggregate { keys: Vec::new(), plan, tail: None, group_limits: false });
     }
     if mode.summary() && let Some(root) = aggregate::Node::compile(expr, vars, opts.slurp) {

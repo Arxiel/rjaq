@@ -888,6 +888,21 @@ printf '%s\n' "$data" | rjaq 'reduce .messages[] as $m (0; . + $m.tokens)'
 `0` for no numbers and reject other nonnumeric values. For a filter
 shared with jq and jaq, use `add`, which returns `null` on an empty array.
 
+To return zero even for an empty JSONL file, put the last `// 0` after `add`.
+
+```sh
+printf '%s\n' '{"usage":{"total_tokens":5}}' '{}' '{"usage":{"total_tokens":false}}' |
+  rjaq -cs 'map(.usage.total_tokens // 0) | add // 0'
+# 5
+```
+
+With `-s`, this streams fixed paths of required string keys. The inner
+`// 0` handles missing, `null` or `false` counters. Omit it to pass each
+value directly to `add`, as in `map(.n) | add // 0`. The final default
+applies only when `add` succeeds and returns `null` or `false`. Strings,
+arrays and objects keep their usual addition rules and the result can
+grow in memory.
+
 The optimization covers fixed paths, simple field mappings and single
 accumulator reductions with a literal seed. String `length` counts Unicode
 characters in chunks. Object `length` retains distinct keys. Multi-result

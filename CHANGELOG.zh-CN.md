@@ -46,6 +46,11 @@
   普通文本错误消息保持不变。
 - 使用 `//` 选择路径时，`input` 或 `inputs` 未被捕获的读取错误现会中止编辑，
   避免 `path`、`=` 或 `|=` 将文件替换为空文件。参见[升级说明](docs/scripting.zh-CN.md)。
+- 使用 `-s` 时，`map(.usage.total_tokens // 0) | add // 0` 和 `map(.n) | add // 0`
+  这类固定字符串键路径现在可以流式处理，空输入仍返回零。在 65,536 行数据上，
+  第一条查询的峰值内存从约 114 MiB 降至 2.67 MiB。排序在两轮通用测试中
+  耗时增加了 4–6%，单独复测时耗时减少。复制的峰值内存最多增加了 0.125 MiB。
+  详见[测量结果与对照](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default)。
 - `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。

@@ -1,0 +1,272 @@
+{
+  "date_utc": "2026-12-27",
+  "issue": "https://github.com/Constantine3/rjaq/issues/414",
+  "build": {
+    "command": "RJAQ_PREBUILT=1 ./scripts/setup.sh",
+    "verification": "cmp bazel-bin/rjaq bazel-bin/rjaq.verdict",
+    "rattle_revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "rattle_sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
+    "bazel": "9.3.1",
+    "bazel_sha256": "7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c"
+  },
+  "development": {
+    "before": {
+      "executable": "before",
+      "revision": "2e3571abad152a2c09737ba30b287c3f03d185f0",
+      "src_tree": "19084ccbb73838549874c2548f5215ecf553b7d9",
+      "version": "rjaq 0.17.0",
+      "binary_sha256": "c623b3c3affb1ddb706e79ffbcc6b42fd5e6958c82d035f16751cc71f58a9b32",
+      "build_id": "e2354608bf2ebbb4"
+    },
+    "rjaq": {
+      "executable": "candidate",
+      "revision": "1cf0ebcc2f33a6f627ddc0de84e7e1c722e50674",
+      "src_tree": "c6122e76dd2c89f7464e237d67e8758cfb0a74de",
+      "version": "rjaq 0.17.0",
+      "binary_sha256": "38b504b5e4712826cdb87c799e1b11cd376c7aba908501da8ac81eeeb4d54cc4",
+      "build_id": "2297eecbcf0e4bcc",
+      "measured_revision": "284a461b9be97d0399e6bbe83a990e90cb04674e",
+      "tree": "4c2a9c75dc7ffc12dfd8ad33e41a37fc9eca5a36"
+    }
+  },
+  "preliminary": "The intermediate build with the flag stored on every plan is archived in slurp-add-preliminary-2e3571a-51a9fc9.jsonl. The published peer measurements were a separate run.",
+  "host": {
+    "os": "TencentOS Server 3.2",
+    "kernel": "Linux 5.4.119-19.0009.40 x86_64",
+    "cpu": "AMD EPYC 7K83 64-Core Processor",
+    "logical_cpu": 31,
+    "cgroup_cpu_quota_us": 3200000,
+    "cgroup_period_us": 100000,
+    "memory_limit_bytes": 64000000000,
+    "shared": true,
+    "concurrency": 1,
+    "python": "Python 3.12.9",
+    "LC_ALL": "C.UTF-8",
+    "TZ": "UTC",
+    "timer": "time.perf_counter_ns around subprocess.run including launch",
+    "peak_RSS": "GNU time -f %M in KiB divided by 1024",
+    "time_package": "Debian time 1.9-0.1 amd64",
+    "time_package_sha256": "d449fb1c5c0bf780de04bd9cb5c25e09992cc1ed714567a6e195aed8aa94a123",
+    "time_binary_sha256": "8f691f006f1e922e59889531a641409df3652f95095bf492191dfac1c61c57ab",
+    "time_path": "The host lacks /usr/bin/time. Python redirected only that executable path to the extracted GNU time binary."
+  },
+  "paired": {
+    "runner": "scripts/bench-queries.py",
+    "generator": "slurp_add and general",
+    "stdin": "regular file",
+    "stdout": "regular file",
+    "stderr": "pipe",
+    "other_io": "GNU time output file. No group spill.",
+    "checks": "Exact stdout bytes from generator, exit 0, empty stderr on every run including warm-ups.",
+    "sample": [
+      "elapsed_ms",
+      "peak_RSS_MiB"
+    ],
+    "summary": "Independent medians, rounded to three decimals.",
+    "warmups": 1,
+    "repetitions": 11,
+    "seeds": [
+      414,
+      617
+    ],
+    "order": "Python random.Random(seed).shuffle in each round. Positions are zero-based including the warm-up.",
+    "files": [
+      "slurp-add-414-2e3571a-1cf0ebc.jsonl",
+      "slurp-add-617-2e3571a-1cf0ebc.jsonl",
+      "slurp-add-general-414-2e3571a-1cf0ebc.jsonl",
+      "slurp-add-general-617-2e3571a-1cf0ebc.jsonl"
+    ]
+  },
+  "cases": {
+    "plain": {
+      "args": [
+        "-cs",
+        "map(.usage.total_tokens // 0) | add"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    },
+    "default": {
+      "args": [
+        "-cs",
+        "map(.usage.total_tokens // 0) | add // 0"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    },
+    "field": {
+      "args": [
+        "-cs",
+        "map(.n) | add // 0"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    },
+    "reduce": {
+      "args": [
+        "-cs",
+        "reduce .[] as $r (0; . + ($r.usage.total_tokens // 0))"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "aggregate",
+          "streaming": true,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    },
+    "sort": {
+      "args": [
+        "-cs",
+        "sort_by(.call_id, .seq) | (.[0], .[-1])"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    },
+    "input": {
+      "args": [
+        "-nc",
+        "reduce inputs as $r (0; . + $r.tokens)"
+      ],
+      "plans": {
+        "rjaq": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        },
+        "before": {
+          "file": "<stdin>",
+          "format": "json",
+          "plan": "records",
+          "streaming": false,
+          "group_limits": false,
+          "max_groups": null,
+          "max_group_bytes": null,
+          "spill_allowed": false
+        }
+      }
+    }
+  },
+  "controls": {
+    "file": "slurp-add-controls-2e3571a-1cf0ebc.jsonl",
+    "runner": "scripts/bench-queries.py general and measure, same file capture and checks",
+    "order": "sort then input. A=before B=candidate. One ABBA warm-up, then six repetitions of BAAB ABBA per case.",
+    "warmups": 2,
+    "repetitions": 24,
+    "sample": [
+      "elapsed_ms",
+      "peak_RSS_MiB"
+    ]
+  },
+  "intermediate": {
+    "executable": "candidate",
+    "revision": "51a9fc926f74edf7503222fa420f5b09076b7215",
+    "src_tree": "79429b1481b062129976e48eb7a82909cb0525f3",
+    "version": "rjaq 0.17.0",
+    "binary_sha256": "e2d544970a73051d17314dc496aff13bd72d5816ff1639dccfe8609e6d3d8d11",
+    "build_id": "88fd3bbe1401a6ae",
+    "measured_revision": "135a7f9cdb6bf7177bef74113f6ae658bf692359",
+    "tree": "2d8b8e91317f2a916c99e9fd2783c55d57945f26"
+  },
+  "revision_note": "For each candidate, revision is the public commit and measured_revision is the local commit used for the build. Both commits have the same Git tree. The baseline commit is unchanged."
+}
