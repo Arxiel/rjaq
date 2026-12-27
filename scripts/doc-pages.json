@@ -1,9 +1,13 @@
 {
   "required": [
+    ".github/PULL_REQUEST_TEMPLATE.md",
     "AGENTS.md",
     "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
+    "SECURITY.md",
     "README.md",
+    "docs/compatibility.md",
     "docs/guide.md",
     "docs/release-ci.md",
     "docs/roadmap.md",
@@ -12,11 +16,7 @@
     "tests/upstream/README.md"
   ],
   "pending": {
-    ".github/PULL_REQUEST_TEMPLATE.md": 382,
-    "CODE_OF_CONDUCT.md": 382,
-    "SECURITY.md": 382,
     "THIRD_PARTY_NOTICES.md": 383,
-    "docs/ai-benchmarks.md": 342,
-    "docs/compatibility.md": 379
+    "docs/ai-benchmarks.md": 342
   }
 }
