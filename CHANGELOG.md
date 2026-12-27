@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML collections now quote strings containing a question mark or starting
+  with a colon. Flow collections also quote internal colons, including those
+  in URLs, so readers preserve the original keys and values. Root strings
+  keep their spelling.
 - YAML output now quotes and escapes tabs inside string keys and values, so
   readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place

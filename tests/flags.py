@@ -596,6 +596,69 @@ class Flags(unittest.TestCase):
             self.assertEqual(source.read_bytes(), block)
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
+    def test_yaml_root_punctuation(self):
+        # A root string stays outside flow collections even with -c or toyaml.
+        for text in (b"Sure?", b"?x", b":x", b"a?b"):
+            data = b'"' + text + b'"'
+            doc = b"---\n" + text + b"\n...\n"
+            with self.subTest(text=text):
+                self.check(["-j", "--to", "yaml", "."], data, text + b"\n")
+                self.check(["-c", "--to", "yaml", "."], data, doc)
+                self.check(["-j", "toyaml"], data, text)
+                self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+    def test_yaml_flow_colons(self):
+        data = b'{"a:b":"https://example.test/a","v":["x:y"]}'
+        block = b"---\na:b: https://example.test/a\nv:\n  - x:y\n...\n"
+        compact = b'{"a:b": "https://example.test/a", v: ["x:y"]}'
+        flow = b"---\n" + compact + b"\n...\n"
+        self.check(["--to", "yaml", "."], data, block)
+        for opts in (["-c"], ["--indent", "0"]):
+            self.check(["--to", "yaml", *opts, "."], data, flow)
+        self.check(["-j", "toyaml"], data, compact)
+        for doc in (block, flow):
+            self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+    def test_yaml_colons_in_mixed_keys(self):
+        data = b"1: one\na:b: a:b\n? [q:r, s:t]\n: x:y\n"
+        block = b'---\n1: one\na:b: a:b\n["q:r", "s:t"]: x:y\n...\n'
+        flow = b'---\n{1: one, "a:b": "a:b", ["q:r", "s:t"]: "x:y"}\n...\n'
+        args = ["--from", "yaml", "--to", "yaml", "."]
+        self.check(args, data, block)
+        self.check(["-c", *args], data, flow)
+        self.check(args, flow, block)
+
+    def test_yaml_question_marks_in_strings(self):
+        data = (b'{"?x":1,"x":2,"reverse":{"x":2,"?x":1},"a?b":"middle",'
+                b'"leading":":x","internal":"a:b",'
+                b'"url":"https://example.test/path?q=1","nested":["a?","a ? b"]}')
+        block = (b'---\n"?x": 1\nx: 2\nreverse:\n  x: 2\n  "?x": 1\n'
+                 b'"a?b": middle\nleading: ":x"\ninternal: a:b\n'
+                 b'url: "https://example.test/path?q=1"\nnested:\n'
+                 b'  - "a?"\n  - "a ? b"\n...\n')
+        compact = (b'{"?x": 1, x: 2, reverse: {x: 2, "?x": 1}, "a?b": middle, '
+                   b'leading: ":x", internal: "a:b", '
+                   b'url: "https://example.test/path?q=1", nested: ["a?", "a ? b"]}')
+        flow = b"---\n" + compact + b"\n...\n"
+
+        self.check(["-c", "."], data, data + b"\n")
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["-c", "--to", "yaml", "."], data, flow)
+        self.check(["-j", "toyaml"], data, compact)
+        self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+        for doc in (block, flow):
+            self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "source.json")
+            output = Path(tmp, "output.yaml")
+            source.write_bytes(data + b"\n")
+            self.check(["--from", "json", "--to", "yaml", "-o", output, ".", source])
+            self.assertEqual(output.read_bytes(), block)
+            self.check(["--from", "json", "--to", "yaml", "-i", ".", source])
+            self.assertEqual(source.read_bytes(), block)
+            self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
+
     def test_yaml_document_errors_follow_completed_documents(self):
         for bad in (b"*previous", b"[", b'"unterminated'):
             stream = b"--- &previous 1\n--- " + bad
