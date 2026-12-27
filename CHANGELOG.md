@@ -10,9 +10,6 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
-- `strptime` now treats escaped percent signs as literals before expanding
-  composite time directives, preventing mismatched suffixes such as `%%F`
-  from silently replacing an already parsed date.
 - YAML output now quotes and escapes tabs inside string keys and values, so
   readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
@@ -35,6 +32,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Run `--capabilities` alone on a development build to list long options as JSON.
   Combining it with another option or a filter returns 2. See the
   [script example and fallback for older builds](docs/scripting.md).
+- `strptime` keeps literal percent signs separate from date and time
+  directives. With the format `%F %%F`, a mismatched suffix such as
+  `%Y-12-31` now raises an error and leaves the parsed date intact.
 - CBOR output encodes malformed raw strings inside map keys as byte strings,
   preserving distinct keys instead of replacing each invalid sequence with
   the same text. Valid text and raw strings outside keys are unchanged.

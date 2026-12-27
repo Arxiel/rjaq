@@ -598,7 +598,17 @@ fn expand_parse_format(fmt: &str) -> String {
             'X' => expanded.push_str("H:%M:%S"),
             'x' => expanded.push_str("Y M%m %d"),
             'c' => expanded.push_str("Y M%m %d, %a %H:%M:%S"),
-            _ => expanded.push(code),
+            _ => {
+                expanded.push(code);
+                // Keep modified directives intact for parse. In %0%%F, the
+                // first directive ends at %0% and only the last % starts %F.
+                let mut part = code;
+                while matches!(part, '.' | ':' | '-' | '_' | '0'..='9' | '^' | '#') {
+                    let Some(next) = chars.next() else { break; };
+                    expanded.push(next);
+                    part = next;
+                }
+            }
         }
     }
     expanded

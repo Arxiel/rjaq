@@ -553,6 +553,17 @@ class Flags(unittest.TestCase):
                    b'["1.e",".e2","01.e2","1.e+","1.e2#x","1.e2"]\n')
         self.check(["--from", "toml"], b"x = 1.e2", status=5)
 
+    def test_strptime_modified_percent(self):
+        for pattern in ("%0F", "%_F", "%1F", "%F %0"):
+            self.check(["-c", f'strptime("{pattern}")'], b'"2024-02-29"', status=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "date.json")
+            original = b'"2024-02-29 %Y-12-31"\n'
+            path.write_bytes(original)
+            self.check(["-ic", 'strptime("%F %0%F") | strftime("%F")', path], status=5)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_strptime_escaped_composite_rejects_mismatched_suffix(self):
         self.check(["-c", 'strptime("%F %%F")'], b'"2024-02-29 %Y-12-31"', status=5)
 

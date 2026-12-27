@@ -175,6 +175,10 @@ def fixtures(jaq_release=False):
         yield code, expected_date, [text, expected_date]
     yield 'strptime("%F%%F%T")', "2024-02-29%F01:02:03", expected_date
     yield 'strptime("%F %T %%Y")', "2024-02-29 01:02:03 %Y", expected_date
+    for modifier in ("0", "_", "1"):
+        marker = f"%{modifier}%"
+        yield f'strptime("{marker}%F %T")', "%2024-02-29 01:02:03", expected_date
+        yield f'strptime("%F %T {marker}F")', "2024-02-29 01:02:03 %F", expected_date
     for text, pattern in [
         ("2024-2-29", "%F"), ("2024-060", "%Y-%j"), ("2024-W09-4", "%G-W%V-%u"),
         ("29 Feb 2024", "%d %b %Y"), ("29 February 2024", "%d %B %Y"),
