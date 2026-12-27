@@ -81,6 +81,12 @@ where you can download the binaries and checksums. Dates are in UTC.
   114 MiB. Sorting took 4–6% longer in the two general runs and less time
   in a separate check. Copying used up to 0.125 MiB more. See the
   [measurements and controls](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default).
+- Fixed-path `--stream` and `--stream-errors` filters can validate unrelated
+  containers without constructing their inner event paths. With 100,000
+  unrelated objects, the fixed query took 51.51% less time. The suffix
+  and all-match controls took 0.49% and 2.30% longer. Median peak RSS for
+  ordinary evaluation rose from 2.648 to 2.715 MiB. See the
+  [subtree measurements](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees).
 - [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
   while validating the full record. The built-in `empty` also works as a fallback.

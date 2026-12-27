@@ -65,6 +65,11 @@
   第一条查询的峰值内存从约 114 MiB 降至 2.67 MiB。排序在两轮通用测试中
   耗时增加了 4–6%，单独复测时耗时减少。复制的峰值内存最多增加了 0.125 MiB。
   详见[测量结果与对照](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default)。
+- `--stream` 和 `--stream-errors` 的固定路径过滤器在校验无关容器时，可以省去
+  构造内部事件路径的开销。输入含 100,000 个无关对象时，固定路径查询耗时减少了
+  51.51%。仅匹配末尾键名和每条记录都命中的对照查询分别慢了 0.49% 和 2.30%。
+  普通事件执行的峰值 RSS 中位数从 2.648 MiB 增至 2.715 MiB。
+  详见[子树裁剪测量结果](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees)。
 - `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。

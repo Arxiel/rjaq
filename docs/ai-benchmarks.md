@@ -143,6 +143,10 @@ Keep the full [correctness and upgrade checks](../CONTRIBUTING.md#test-interpret
 and pinned references. Use local fixtures in required CI. Survey tools
 require no downloads there.
 
+For fixed paths in JSON event streams, see the
+[subtree survey](#other-readers-on-the-subtree-workload) for the distinction
+between column projection, ordered path events and recovery after an error.
+
 ### Completed comparison of raw line status
 
 On 2026-12-26 we checked a Linux script that accepts `ready` with LF or
@@ -2382,6 +2386,126 @@ do
 done
 python3 tests/stream_scale.py ./bazel-bin/rjaq
 ```
+
+## Pruning disjoint event subtrees
+
+On 2026-12-27 we measured [#472](https://github.com/Constantine3/rjaq/issues/472)
+on a trace with 100,000 objects in `noise` followed by one usage counter.
+This query prints `314` with both development builds.
+
+```sh
+rjaq --stream -c 'select(length == 2 and .[0] == ["usage","total_tokens"]) | .[1]'
+```
+
+Both plans already say `projected-events`. Once an object's path begins
+with `noise`, none of its descendants can satisfy the fixed path. The
+candidate validates the object in the current buffer without constructing
+its keys or testing individual events. A probe spans at most eight nested
+containers and respects the remaining JSON depth limit. On incomplete or
+invalid input the event reader resumes at the original opener. An array
+larger than the buffer can still benefit child by child.
+
+### Development builds
+
+We checked [the baseline](https://github.com/Constantine3/rjaq/commit/47886ee8a7c8b882ec4688a1f6ffe014868c3651)
+and [the candidate](https://github.com/Constantine3/rjaq/commit/67ca8b7abe5c23a1a6fa3b7f07bcf02fbb30ed83)
+against their Rattle verdicts. The [build record](benchmarks/subtree-builds-47886ee-67ca8b7.json)
+pins the executable digests and the [paired samples](benchmarks/subtree-events-47886ee-67ca8b7.jsonl)
+give every command, input and output digest, run order and measurement.
+
+- `fixed` runs the example. `union` also requests `["noise",0,"id"]`, so it
+  must visit the first object and return `1` before `314`.
+- `suffix` asks for any final key named `total_tokens`. It can match at
+  any depth. `ordinary` wraps the fixed query in a local identity call
+  to force ordinary event evaluation.
+- `dense` runs the fixed query on 100,000 records with a counter in each
+  and no unrelated objects. `split` replaces the array of objects with
+  one array containing a 4 MiB string that crosses buffer boundaries.
+
+Cells show median elapsed milliseconds / median peak RSS in MiB. Changes
+use unrounded elapsed medians. Time includes process startup.
+
+| Case | Before | Candidate | Time change |
+|---|---:|---:|---:|
+| fixed | 82.913 / 2.523 | 40.209 / 2.465 | -51.51% |
+| union | 99.962 / 2.523 | 45.536 / 2.465 | -54.45% |
+| suffix | 91.391 / 2.523 | 91.843 / 2.465 | +0.49% |
+| ordinary | 814.561 / 2.648 | 812.863 / 2.715 | -0.21% |
+| dense | 281.420 / 2.523 | 287.884 / 2.465 | +2.30% |
+| split | 5.030 / 2.523 | 4.910 / 2.465 | -2.39% |
+
+The fixed query took 51.51% less time and the union took 54.45% less.
+The suffix and dense controls took 0.49% and 2.30% longer respectively.
+Median peak RSS for ordinary evaluation rose from 2.648 to 2.715 MiB. All inputs
+still require a full scan. The expected saving is per-event work in
+rejected containers. Small differences on the controls may include noise.
+
+The [malformed branch checks](benchmarks/subtree-errors-47886ee-67ca8b7.jsonl)
+capture both plans on both builds with and without `--seq`. After emitting
+`[["t"],1]`, the reader finds a trailing comma at line 2, column 20 inside
+a rejected branch. Plain `--stream` preserves the first row and exits 5.
+With `--stream-errors` the path is `["drop","k",1]` and the next record
+still emits its counter and close. Each mode matched ordinary events
+byte for byte on stdout and stderr, with the same exit status.
+
+### Reproduce the subtree measurements
+
+Build each linked revision with `RJAQ_PREBUILT=1 ./scripts/setup.sh`,
+check `cmp bazel-bin/rjaq bazel-bin/rjaq.verdict` and save the two executables
+in the candidate checkout as `out/prune/before` and `out/prune/after`.
+With GNU time on Linux, pin the runner to an available logical CPU.
+We used CPU 6, regular files for stdin and stdout, one timed process at
+a time, one warm-up and seven shuffled rounds. Every run must match the
+expected output bytes with status zero and empty stderr.
+
+```sh
+set -- --suite event-subtrees --rjaq ./out/prune/after \
+  --before ./out/prune/before --repeat 7 --seed 617
+taskset -c 6 python3 scripts/bench-queries.py "$@" > subtrees.jsonl
+taskset -c 6 python3 scripts/bench-queries.py "$@" --check-report subtrees.jsonl
+```
+
+### Other readers on the subtree workload
+
+The [survey](#choosing-comparison-tools) was refreshed on 2026-12-27.
+[Probes and samples](benchmarks/subtree-peers-47886ee-67ca8b7.jsonl) include
+the exact commands, short inputs, expected and observed results and
+exclusions. We checked stable release assets and verified rjaq against
+the formula. The qj release binary requires a newer glibc on this host.
+The build record includes the local build from its release tag.
+
+- rjaq, jq and qj matched duplicate keys, empty containers, close events
+  and recovery. Use these as event references.
+- gojq rejected `--stream-errors`. [tq](https://github.com/commandzero/tq)
+  emitted the error but missed the following value. Include both for
+  ordinary `--stream` only.
+- [qq](https://github.com/JFryy/qq) printed a malformed-input diagnostic
+  on stdout and returned only one of two counters in the dense probe.
+  jaq, sjq, zq, yq and [jj](https://github.com/tidwall/jj) rejected
+  `--stream`. Exclude these tools from timing.
+- [DuckDB's Parquet reader](https://duckdb.org/docs/data/parquet) inspired
+  the pruning question. A relational projection does not expose jq's
+  ordered JSON path and close events, so it is outside this comparison.
+
+For each eligible tool, run the same six generated cases with its executable
+in place of rjaq. Check the ordered shape, malformed-input prefix, status
+5 and nonempty diagnostic first. Use the same measurement method as above
+with one warm-up and three measured rounds shuffled together with seed 617.
+For these peers, insert `timeout -k 2 10` between GNU time and each tool.
+Four tq warm-ups reached the ten-second limit (status 124). They have no
+timed samples or speed comparison. The earlier uncapped exploration was
+interrupted and contributes no samples to this table.
+Cells show milliseconds / MiB. These runs are separate from the paired
+development builds and the [stable comparison](#stable-releases).
+
+| Case | rjaq | jq | gojq | qj | tq |
+|---|---:|---:|---:|---:|---:|
+| fixed | 86.501 / 2.414 | 678.246 / 2.414 | 1308.812 / 11.215 | 349.296 / 11.957 | timeout |
+| union | 116.180 / 2.414 | 822.980 / 2.414 | 1158.237 / 11.281 | 418.595 / 12.543 | timeout |
+| suffix | 107.743 / 2.414 | 934.998 / 2.414 | 970.709 / 11.027 | 351.890 / 11.848 | 1589.710 / 15.305 |
+| ordinary | 837.293 / 2.539 | 779.369 / 2.414 | 1082.255 / 11.387 | 346.897 / 11.848 | timeout |
+| dense | 298.764 / 2.414 | 669.831 / 2.414 | 1327.375 / 11.367 | 332.320 / 11.605 | timeout |
+| split | 7.884 / 2.414 | 52.298 / 10.414 | 40.361 / 22.703 | 14.568 / 25.531 | 112.894 / 22.281 |
 
 ## Nested fields in select
 
