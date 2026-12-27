@@ -694,8 +694,11 @@ With [fixed fields and defaults](ai-benchmarks.md#fixed-fields-with-defaults),
 Use `.usage.total_tokens // empty` to skip those results. For a top-level
 `//`, rjaq 0.15.0 can skip unrelated data when the path uses only
 mandatory object keys and the fallback is a scalar literal or the built-in
-`empty`. A fallback such as `.tail.num` can read the original record, so the
-reader keeps it in full.
+`empty`. Development builds also support [fixed nonnegative array indexes](ai-benchmarks.md#indexed-paths-with-defaults)
+in these paths. For example, `.messages[0].usage.total_tokens // 0` skips the
+message content while still checking its syntax. Negative, optional, dynamic
+and sliced lookups stay outside this rule. A fallback such as `.tail.num`
+can read the original record, so the reader keeps it in full.
 
 Read one field without retaining the request.
 
@@ -774,7 +777,9 @@ Since 0.14.0, `--seq` reads JSON texts prefixed with the ASCII record
 separator (RS, `0x1e`). Each JSON result starts with RS and ends with a
 newline by default. The first command reports the damaged text on stderr
 and keeps both numbers on stdout. The second extracts one object ID at a
-time from a multiline array.
+time from a multiline array. The third keeps the completed row with ID 3,
+discards the unfinished row with ID 77 and emits `null` for the next row.
+The command exits with status 1.
 
 ```sh
 printf '\0361\n\036bad\n\0362\n' | rjaq --seq -c . | od -An -tx1
@@ -782,10 +787,15 @@ printf '\0361\n\036bad\n\0362\n' | rjaq --seq -c . | od -An -tx1
 
 printf '\036[\n{"id":1},\n{"id":2}\n]\n' |
   rjaq --seq -nc --stream 'fromstream(1 | truncate_stream(inputs)) | .id'
+
+printf '\036[{"id":3},{"id":77,}]\n\036[{"ok":1}]\n' |
+  rjaq --seq -nce --stream 'fromstream(1 | truncate_stream(inputs)) | .id'
 ```
 
 After a parse error, `--seq` discards everything up to the next RS.
-`--stream` keeps events already emitted. With `--stream-errors` the error
+`--stream` keeps events already emitted. During recovery, `fromstream(inputs)`
+discards its unfinished value. With `1 | truncate_stream(inputs)` it
+discards only the unfinished row. With `--stream-errors` the error
 appears as `[message,path]` on stdout. Otherwise, put `--json-errors` first
 to get a JSON diagnostic with `"recoverable":true` and `"status":0` on
 stderr. With `-e` the last result still determines the exit status.

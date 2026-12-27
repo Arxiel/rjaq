@@ -29,6 +29,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   [script example and fallback for older builds](docs/scripting.md).
 - XML output writes a literal `<` in attribute values as `&lt;` and keeps
   existing entity references intact. Reading the attribute preserves `&lt;`.
+- `toxml` and `--to xml` reject invalid element and attribute names,
+  including those in nested elements. An edit that would write an invalid
+  name leaves the original file and any existing destination intact.
 - With `--json-errors`, catching an input error now discards its location
   and `invalid_input` code. A later evaluation error with the same message
   keeps its own category.
@@ -48,8 +51,16 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
+  such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
+  while validating the full record. The built-in `empty` also works as a fallback.
+  With 64 MiB of message content, median peak RSS fell from 66.641 to
+  2.469 MiB. The plain path control took 6.07% longer on the same host.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
+- Grouped `add` now reports an incompatible operand as an evaluation
+  error even after staging an array or string prefix. In that case the
+  message uses type names and no longer reports `group_budget_exceeded`.
 - XML round trips preserve quoted `SYSTEM` and `PUBLIC` identifiers.
   The `doctype.external` string now includes the quotes. Supply them in
   [constructed values](docs/guide.md) too. Unquoted identifiers fail on output.
@@ -71,8 +82,16 @@ where you can download the binaries and checksums. Dates are in UTC.
 - YAML output now escapes U+0080–U+0084, U+0086–U+009F, U+FFFE and U+FFFF
   in keys and strings, including text that already needs quotes. Other YAML
   readers can now read these values after an export or in-place edit.
+- YAML output now writes `\u0085`, `\u2028` and `\u2029` in double-quoted
+  keys and strings. This changes the exported bytes so readers that treat
+  these characters as line breaks preserve distinct keys and values.
+  Block output also uses an explicit key when its spelling exceeds 1,024
+  UTF-16 units, so readers using those offsets can read long keys with emoji.
 - YAML output with `--indent 0` uses flow style to keep nested mappings
   and sequences intact, including when the output filename selects YAML.
+- With `--seq --stream`, `fromstream(inputs)` and the [row filter](docs/guide.md)
+  drop unfinished values on recovery so fields from damaged records cannot
+  change the next result or its exit status.
 - YAML reads a mapping or sequence following a standalone root anchor as
   a collection. An identity edit now preserves its structure.
 - The documentation now uses the rjaq logo. All [benchmark charts](docs/ai-benchmarks.md#stable-releases)

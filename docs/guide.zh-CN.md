@@ -626,7 +626,9 @@ rjaq 会自动跳过无关值，仍会校验整条记录。支持带引号的键
 如果字段缺失或值为 `null` 或 `false`，`.usage.total_tokens // 0` 返回零。
 用 `.usage.total_tokens // empty` 可以跳过这些结果。当 `//` 位于最外层、
 路径只含非可选对象键，且右侧是标量字面量或内置的 `empty` 时，
-rjaq 0.15.0 可以跳过无关数据。
+rjaq 0.15.0 可以跳过无关数据。开发版的这类路径还可以包含[固定的非负数组下标](ai-benchmarks.md#indexed-paths-with-defaults)。
+例如，`.messages[0].usage.total_tokens // 0` 会跳过消息正文，仍会检查它的语法。
+负下标、可选查找、动态下标和切片不适用这条规则。
 如果右侧是 `.tail.num` 这类能访问原记录的表达式，读取器会保留整条记录。
 
 只取响应里的一个字段，跳过请求正文。
@@ -699,6 +701,8 @@ printf '%s\n' '[{"id":1},0,[],{},{"id":2}]' | \
 从 0.14.0 起，`--seq` 读取以 ASCII 记录分隔符（RS，`0x1e`）开头的 JSON 文本。
 每个 JSON 结果前都有 RS，默认以换行符结束。第一条命令会在标准错误上报告坏记录，
 标准输出保留两个数字。第二条命令从跨行数组中逐条提取对象的 ID。
+第三条命令保留已完成行的 ID 3，丢弃 ID 为 77 的未完成行，再为下一行输出
+`null`，退出码为 1。
 
 ```sh
 printf '\0361\n\036bad\n\0362\n' | rjaq --seq -c . | od -An -tx1
@@ -706,9 +710,14 @@ printf '\0361\n\036bad\n\0362\n' | rjaq --seq -c . | od -An -tx1
 
 printf '\036[\n{"id":1},\n{"id":2}\n]\n' |
   rjaq --seq -nc --stream 'fromstream(1 | truncate_stream(inputs)) | .id'
+
+printf '\036[{"id":3},{"id":77,}]\n\036[{"ok":1}]\n' |
+  rjaq --seq -nce --stream 'fromstream(1 | truncate_stream(inputs)) | .id'
 ```
 
 解析出错时，`--seq` 跳过下一个 RS 之前的全部内容。`--stream` 会保留已经输出的事件。
+恢复时，`fromstream(inputs)` 会丢弃尚未重建完成的值。配合
+`1 | truncate_stream(inputs)` 使用时，只丢弃未完成的那一行。
 使用 `--stream-errors` 可把错误作为 `[message,path]` 发到标准输出。否则，
 把 `--json-errors` 放在最前面，就能在标准错误上收到带 `"recoverable":true`
 和 `"status":0` 的 JSON 诊断。`-e` 仍按最后一个结果决定退出码。
