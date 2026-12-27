@@ -65,6 +65,10 @@
   普通文本错误消息保持不变。
 - 使用 `//` 选择路径时，`input` 或 `inputs` 未被捕获的读取错误现会中止编辑，
   避免 `path`、`=` 或 `|=` 将文件替换为空文件。参见[升级说明](docs/scripting.zh-CN.md)。
+- [根据顶层标志过滤后求和](docs/ai-benchmarks.md#filtered-sums-over-nested-fields)时，
+  可以跳过固定对象路径中的无关字段。对 64 MiB 的同级字段，首轮命中时的峰值 RSS
+  中位数从 68,164 降至 2,720 KiB，未命中时从 68,032 降至 2,656 KiB。
+  未过滤的对照查询两轮耗时分别增加 0.03% 和 10.46%。
 - 使用 `-s` 时，`map(.usage.total_tokens // 0) | add // 0` 和 `map(.n) | add // 0`
   这类固定字符串键路径现在可以流式处理，空输入仍返回零。在 65,536 行数据上，
   第一条查询的峰值内存从约 114 MiB 降至 2.67 MiB。排序在两轮通用测试中
@@ -75,10 +79,22 @@
   51.51%。仅匹配末尾键名和每条记录都命中的对照查询分别慢了 0.49% 和 2.30%。
   普通事件执行的峰值 RSS 中位数从 2.648 MiB 增至 2.715 MiB。
   详见[子树裁剪测量结果](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees)。
+- [在 `select` 后读取固定下标](docs/ai-benchmarks.md#fixed-array-indexes-after-select)时，
+  如果判断条件使用独立的标志字段，就能跳过数组中无关的内容。对 64 MiB 的无关字段，
+  首轮命中时的峰值 RSS 中位数从 68,152 降至 2,572 KiB，未命中时从 68,020 降至
+  2,444 KiB。对短记录执行 `select(.ok)` 的两轮耗时分别增加 14.31% 和 2.75%。
 - `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。
   在同一台机器上，不带默认值的路径对照查询耗时增加了 6.07%。
+- [摘要对象中带标量默认值的下标字段](docs/ai-benchmarks.md#scalar-defaults-in-indexed-summaries)
+  可以跳过 `usage` 同级的大字段。该字段为 64 MiB 时，首轮峰值 RSS 中位数从
+  68,156 降至 2,652 KiB。无默认值的摘要查询两轮耗时分别增加 4.21% 和 4.58%。
+  `usage` 内部的字段仍可能增加内存峰值。
+  同时读取 `.messages` 和带默认值的下标字段时，两种字段顺序都保留摘要计划。
+  顶层无关字段为 64 MiB 时，[修复字段投影](docs/ai-benchmarks.md#keeping-the-array-and-an-indexed-default)后，
+  首轮两种顺序的峰值 RSS 中位数分别从初版补丁的 68,076、68,072 KiB 降至
+  2,600、2,604 KiB。
 - 使用 `-n` 时，`reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
   现在可以一次扫描完成[嵌套计数器求和](docs/ai-benchmarks.md#summing-nested-counters)。
   处理 65,536 行 JSONL 时，峰值内存中位数从 111.973 MiB 降至 4.836 MiB。
@@ -86,6 +102,10 @@
   两个对照查询的耗时分别增加了 6.85% 和 13.49%，复测时两者都有小幅提速。
 - `reduce` 和 `foreach` 首次读取 `input` 失败时，即使初始表达式没有产生值，
   也会报告错误，避免 `-i` 或 `-o` 将文件清空。
+- [按单键分组并对固定对象路径求和](docs/ai-benchmarks.md#grouped-sums-with-a-fixed-object-path)时，
+  在计算分组内存用量前跳过无关字段。三种布局的峰值均为 942 字节，低于 4,096 字节的预算。
+  使用 `--no-spill` 时，如果每条记录都能放下但缓冲区已满，现在可能报 `spill_disabled`。
+  短记录的两轮耗时分别增加 1.10% 和减少 6.60%。
 - 分组 `add` 暂存数组或字符串前缀后，遇到不兼容的操作数也会报告求值错误。
   此时消息使用类型名，不再报告 `group_budget_exceeded`。
 - XML 读写会保留 `SYSTEM` 和 `PUBLIC` 标识符的引号。

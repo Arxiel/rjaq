@@ -225,8 +225,25 @@ impl Grouping {
 
     pub(super) fn selection(&self) -> Option<super::Node> {
         let [stat] = self.stats.as_slice() else { return None; };
-        let Kind::Best(c) = &stat.kind else { return None; };
-        c.selection(&self.keys)
+        if let Kind::Best(c) = &stat.kind {
+            return c.selection(&self.keys);
+        }
+        // Project before the sorter charges the row. Keep the key and
+        // the complete addend so their size and any lookup errors survive.
+        let [key] = self.keys.as_slice() else { return None; };
+        let field = &stat.field;
+        if !matches!(self.output, Output::Scalar) || self.test.is_some()
+            || !matches!(stat.kind, Kind::Add) || !stat.eager_map || stat.test.is_some()
+            || !matches!(key.as_slice(), [Value::Str(_)])
+            || field.length || field.default.is_some() || field.path.len() < 2
+            || !field.path.iter().all(|k| matches!(k, Value::Str(_)))
+        {
+            return None;
+        }
+        let mut root = super::Node::Branch(Vec::new());
+        root.retain(key)?;
+        root.retain(&field.path)?;
+        Some(root)
     }
 
     pub(super) fn include(&self, needs: &mut Needs) {

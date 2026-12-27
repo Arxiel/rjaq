@@ -81,6 +81,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- [Filtered sums with a top-level flag](docs/ai-benchmarks.md#filtered-sums-over-nested-fields)
+  skip unrelated fields along a fixed object path. With a 64 MiB sibling,
+  median peak RSS fell from 68,164 to 2,720 KiB for a match and from
+  68,032 to 2,656 KiB for a rejection in the first run. The unfiltered
+  control took 0.03% and 10.46% longer in two runs.
 - With `-s`, `map(.usage.total_tokens // 0) | add // 0` and `map(.n) | add // 0`
   now stream fixed string-key paths. Empty input still returns zero. On
   65,536 rows the first query used about 2.67 MiB of peak memory, down from
@@ -93,11 +98,25 @@ where you can download the binaries and checksums. Dates are in UTC.
   and all-match controls took 0.49% and 2.30% longer. Median peak RSS for
   ordinary evaluation rose from 2.648 to 2.715 MiB. See the
   [subtree measurements](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees).
+- [A fixed index after `select`](docs/ai-benchmarks.md#fixed-array-indexes-after-select)
+  can skip unused array fields when the flag is separate. With 64 MiB of
+  unused content, median peak RSS fell from 68,152 to 2,572 KiB for a
+  match and from 68,020 to 2,444 KiB for a rejection in the first run.
+  On short records `select(.ok)` took 14.31% and 2.75% longer in two runs.
 - [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
   while validating the full record. The built-in `empty` also works as a fallback.
   With 64 MiB of message content, median peak RSS fell from 66.641 to
   2.469 MiB. The plain path control took 6.07% longer on the same host.
+- [Indexed summaries with a scalar default](docs/ai-benchmarks.md#scalar-defaults-in-indexed-summaries)
+  can skip a wide sibling of `usage`. At 64 MiB, median peak RSS fell
+  from 68,156 to 2,652 KiB in the first run. The plain summary took
+  4.21% and 4.58% longer in two runs. Fields inside `usage` can still
+  contribute to the peak.
+  With both `.messages` and an indexed default, both field orders now
+  keep the summary plan. For a 64 MiB unrelated top-level field,
+  first-run median peak RSS fell from 68,076 and 68,072 KiB on the first patch
+  to 2,600 and 2,604 KiB after the [projection fix](docs/ai-benchmarks.md#keeping-the-array-and-an-indexed-default).
 - With `-n`, `reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
   now sums a [nested counter](docs/ai-benchmarks.md#summing-nested-counters)
   in one pass. On 65,536 JSONL rows, median peak RSS fell from 111.973 to
@@ -106,6 +125,11 @@ where you can download the binaries and checksums. Dates are in UTC.
   Both were slightly faster in the repeat.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
+- [Grouped sums with one key and a fixed object path](docs/ai-benchmarks.md#grouped-sums-with-a-fixed-object-path)
+  skip unrelated fields before charging the group budget. All three
+  layouts peaked at 942 of 4,096 bytes. A tight `--no-spill` budget can
+  now report `spill_disabled` when individual rows fit but the buffer fills.
+  The short case took 1.10% longer in one run and 6.60% less in the other.
 - Grouped `add` now reports an incompatible operand as an evaluation
   error even after staging an array or string prefix. In that case the
   message uses type names and no longer reports `group_budget_exceeded`.

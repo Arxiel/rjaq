@@ -45,6 +45,19 @@ def cases():
                      b'[{"k":true,"n":1},{"k":true,"n":"x"},{"k":false,"n":{}}]', b'null', b'{}']:
             yield query, data, False
 
+    for predicate in [".ok", ".ok == false", "true == .ok"]:
+        query = f"map(select({predicate}) | .response.usage.total_tokens) | add"
+        for data in [
+            br'{"ok":true,"response":{"usage":true},"\u006fk":false}',
+            br'{"ok":true,"response":0,"respon\u0073e":{"usage":{"total_tokens":3}}}',
+            b'{"response":{"usage":false,"usage":{"total_tokens":1,"total_tokens":2}},"ok":true}',
+            b'{"ok":true,"response":{"usage":[3]}}', b'{"ok":true,"response":null}',
+            br'{"ok":false,"response":{"usage":{},"content":"\q"}}',
+            b'{"ok":true,"response":{"usage":false}}\n{"response":{"body":[1,]}}',
+        ]:
+            yield query, data, True
+            yield query, b"[" + data.replace(b"\n", b",") + b"]", False
+
     doc = b'{"messages":[' + b','.join(raw) + b'],"usage":{"total":55}}'
     for query in [
         '{n:(.messages|length),total:.usage.total,first:.messages[0].n,last:.messages[513].n}',
@@ -59,6 +72,27 @@ def cases():
                      b'{"messages":"text","other":[{"n":3}]}', b'{"messages":1}', b'{"messages":{}}',
                      b'{"messages":[],"usage":3}', b'{"messages":[]} []', b'{"messages":[],"bad":1e+}']:
             yield query, data, False
+
+    # Put the flag after the lookup too. Only the last flag can decide
+    # whether a wrong type at the selected position is an error.
+    for predicate in [".ok", ".ok == false"]:
+        for index in [0, 1, 3, 9223372036854775807]:
+            query = f"select({predicate}) | .messages[{index}].usage.total_tokens"
+            for data in [
+                b'{"ok":true,"messages":[{},{"usage":{"total_tokens":314}}]}',
+                b'{"messages":[],"ok":true}', b'{"ok":true}', b'{"ok":true,"messages":false}',
+                b'{"ok":true,"messages":[{"usage":true},42],"ok":false}',
+                br'{"ok":false,"messages":[{"usage":true},42],"\u006fk":true}',
+                br'{"messages":[42],"messag\u0065s":[{"usage":{"total_tokens":0}}],"ok":true}',
+                b'{"messages":[{},{"usage":3,"usage":{"total_tokens":7}}],"ok":false}',
+                b'{"ok":true,"messages":[{"usage":[1,2]}]}',
+                b'{"ok":true,"messages":{1:{"usage":{"total_tokens":5}}}}',
+                b'{"ok":false,"messages":[{"usage":false}],"messages":null}',
+                br'{"ok":true,"messages":[{"content":"\q"}]}',
+                b'{"ok":true,"messages":[{},[1,]]}',
+                b'{"ok":false,"messages":[0],"tail":1e+}',
+            ]:
+                yield query, data, False
 
 
 def snapshot_cases():
@@ -145,6 +179,35 @@ def trace_cases():
 
 
 def summary_cases():
+    query = "{tokens:(.messages[0].usage.total_tokens // 7)}"
+    for data in [
+        b'{"messages":true}', b'{"messages":[0]}', b'{"messages":[{"usage":[3]}]}',
+        br'{"messages":[false],"messag\u0065s":[]}',
+        b'{"messages":[],"messages":[false]}',
+        b'{"messages":[{"usage":true,"usage":{"total_tokens":0}}]}',
+        b'{"messages":[{}]}\n{"messages":null}\n{}\n{"messages":[]}',
+        br'{"messages":[{"usage":{},"content":"\q"}]}',
+        b'{"messages":[{"usage":true},[0,]]}',
+    ]:
+        for mode in [False, "--json-errors"]:
+            yield query, data, mode
+    row = b'{"messages":[{"usage":{"total_tokens":false},"content":"keep"}]}'
+    yield "{all:.messages,n:(.messages[1] // 7)}", row, False
+    # When two readers share the array, retain it and respect column
+    # order if the indexed field and an independent lookup both fail.
+    indexed = "n:(.messages[0].usage.total_tokens // 7)"
+    for columns in [("all:.messages", indexed), (indexed, "all:.messages")]:
+        for parts in [(*columns, "bad:.other.x"), ("bad:.other.x", *columns)]:
+            query = "{" + ",".join(parts) + "}"
+            for data in [
+                row, b'{"messages":[]}', b'{"messages":true,"messages":[]}',
+                b'{"messages":[0],"other":false}', b'{"messages":[0],"unused":[1,]}',
+            ]:
+                for mode in [False, "--json-errors"]:
+                    yield query, data, mode
+    yield "{n:(.messages[0].usage.total_tokens // 7),n:(.messages[1] // 8)}", row, False
+    yield '{n:(.messages[0].usage.total_tokens // "none")}', row, False
+
     # Interleave plans for a and b with fallback fields. The first branch
     # discovered is not necessarily the one whose fold fails first.
     query = ("{n:(.a.rows|length),meta:.meta.name,dup:(.b|map(.y)|add),"

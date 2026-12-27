@@ -155,6 +155,20 @@ class Flags(unittest.TestCase):
                                        capture_output=True, timeout=10)
                     self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
 
+    def test_filtered_nested_sum_error_order(self):
+        query = "map(select(.ok) | .response.usage.total_tokens) | add"
+        self.check(["-cs", query], b"", b"null\n")
+        last = b'{"response":{"usage":true},"ok":false}\n'
+        self.check(["-cs", query], last, b"null\n")
+        # A later mapper error precedes addition only when its flag passes.
+        prefix = (b'{"ok":true,"response":{"usage":{"total_tokens":1}}}\n'
+                  b'{"ok":true,"response":{"usage":{"total_tokens":"abc"}}}\n')
+        for row, message in [(last, b'cannot calculate 1 + "abc"'),
+                             (last.replace(b"false", b"true"), b'cannot index true with "total_tokens"')]:
+            for code in (query, "def original: .; original | (" + query + ")"):
+                p = subprocess.run([self.program, "-cs", code], input=prefix + row, capture_output=True, timeout=10)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", b"Error: " + message + b"\n"))
+
     def test_nested_input_sum_defaults_and_error_order(self):
         data = (b'{}\n{"usage":null}\n{"usage":{}}\n{"usage":{"total_tokens":null}}\n'
                 b'{"usage":{"total_tokens":false}}\n{"usage":{"total_tokens":0}}\n{"usage":{"total_tokens":2}}\n')
@@ -170,6 +184,30 @@ class Flags(unittest.TestCase):
             ])
         self.check(["-nc", 'reduce inputs as $row (-1; . + ($row.a["b.c"].d // 1.5))'],
                    b'{} {"a":{"b.c":{"d":2}}}', b"2.5\n")
+
+    def test_indexed_summary_defaults(self):
+        query = "{tokens:(.messages[1].usage.total_tokens // 7)}"
+        for row, want in [
+            (b'{}', 7), (b'{"messages":[]}', 7), (b'{"messages":[{}]}', 7),
+            (b'{"messages":[0,{}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":null}}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":false}}]}', 7),
+            (b'{"messages":[0,{"usage":{"total_tokens":0}}]}', 0),
+            (b'{"messages":[0,{"usage":{"total_tokens":4}}]}', 4),
+        ]:
+            self.check(["-c", query], row, b'{"tokens":%d}\n' % want)
+
+    def test_indexed_default_keeps_projection_with_whole_array(self):
+        messages = b'[{"usage":{"total_tokens":314}}]'
+        data = b'{"messages":' + messages + b',"unused":"' + b'x' * (1 << 20) + b'"}'
+        tokens = 'tokens:(.messages[0].usage.total_tokens // 7)'
+        for query, want in [
+            ('{all:.messages,' + tokens + '}', b'{"all":' + messages + b',"tokens":314}\n'),
+            ('{' + tokens + ',all:.messages}', b'{"tokens":314,"all":' + messages + b'}\n'),
+        ]:
+            plan = subprocess.check_output([self.program, "--explain", "-c", query], timeout=10)
+            self.assertEqual(json.loads(plan)["plan"], "summary", query)
+            self.check(["-c", query], data, want)
 
     def test_input_sum_replay_and_cancellation(self):
         for query, records, expected in [

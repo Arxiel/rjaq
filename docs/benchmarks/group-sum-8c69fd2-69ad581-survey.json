@@ -1,0 +1,3720 @@
+{
+  "tools": {
+    "jq": {
+      "tag": "jq-1.8.2",
+      "name": "jq",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "release_asset": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "artifact_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "binary_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "build_id": "0ebe5e235d5742c8130152e28cb1d081554d06bb",
+      "version": "jq-1.8.2",
+      "documentation": "https://github.com/jqlang/jq/tree/34f7186b86743a083a589741b6cea95293524108",
+      "readme_url": "https://github.com/jqlang/jq/blob/34f7186b86743a083a589741b6cea95293524108/README.md",
+      "readme_blob": "9ef09cc4f2071afadbe0bdb12a93d77ef710a553",
+      "reference": "https://jqlang.org/manual/",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Keep the identical jq filter as a portable control and verify missing input separately."
+    },
+    "jaq": {
+      "tag": "v3.2.0",
+      "name": "jaq",
+      "revision": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "release_asset": "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-unknown-linux-gnu",
+      "artifact_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "binary_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "build_id": "da96222803acbecdde01dfef1ad952d2ef1c5e8e",
+      "version": "jaq 3.2.0",
+      "documentation": "https://github.com/01mf02/jaq/tree/0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "readme_url": "https://github.com/01mf02/jaq/blob/0ee33bbcf44aed00c91748071e5031e8a5410339/README.md",
+      "readme_blob": "33165bfc0617e55bd283c3bd88dcb88559dff823",
+      "reference": "https://gedenkt.at/jaq/manual/",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Retain this independent implementation as a query semantics control."
+    },
+    "gojq": {
+      "tag": "v0.12.21",
+      "name": "gojq",
+      "revision": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "release_asset": "https://github.com/itchyny/gojq/releases/download/v0.12.21/gojq_v0.12.21_linux_amd64.tar.gz",
+      "artifact_sha256": "065ba52401a5fdc1f3e475ba392c55783c5752a4779c0a1e8359fc94a7b53e5f",
+      "binary_sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "build_id": "51c8137f7c123616424c61c83d847ed5f30cc059",
+      "version": "gojq 0.12.21 (rev: d12562d/go1.27.4)",
+      "documentation": "https://github.com/itchyny/gojq/tree/d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "readme_url": "https://github.com/itchyny/gojq/blob/d12562d5df5ce08fad7b6389861dd3fd9d50d5db/README.md",
+      "readme_blob": "e577ea71dd9a1f7b0527728422d1fc897de577ee",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Check diagnostics and values across implementations before measuring the same filter."
+    },
+    "qj": {
+      "tag": "v0.3.0",
+      "name": "qj",
+      "revision": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "release_asset": "https://github.com/6/qj/releases/download/v0.3.0/qj-x86_64-unknown-linux-gnu.tar.gz",
+      "artifact_sha256": "7ffec1b2f77db24e9be83c0ee4f0fd2b63de1d848576b819694a3220fa03c549",
+      "binary_sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "build_id": "7cd17250e025c0e5cf7302f8c01975eef48b2bcf",
+      "version": "qj 0.3.0",
+      "documentation": "https://github.com/6/qj/tree/67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "readme_url": "https://github.com/6/qj/blob/67569d66af8cb337b6c33e65060cd0a55385eac2/README.md",
+      "readme_blob": "059540256ff6b97fd6dc82ba81512223b407d885",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Retain the same JSONL spelling and test full validation before comparing memory."
+    },
+    "sjq": {
+      "tag": "v0.4.1",
+      "name": "sjq",
+      "revision": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "release_asset": "https://github.com/simdjson/sjq/releases/download/v0.4.1/sjq-linux-x86_64.tar.gz",
+      "artifact_sha256": "60200bcf5fafda15e2a09cff6f9ef920043f4dd2072d87ef802dbbb6ba277f9b",
+      "binary_sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "build_id": "20dd11db8f2a5f5ff27638e779ba0861ced6eb25",
+      "version": "sjq 0.4.1 (simdjson 5.3.0)",
+      "documentation": "https://github.com/simdjson/sjq/tree/107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "readme_url": "https://github.com/simdjson/sjq/blob/107f89c40a0b0439dc61b02fdbe211bd62bdc204/README.md",
+      "readme_blob": "aded691fb595302a9397996a17bb1850dca3c436",
+      "observation": "Failed small checks for group (malformed).",
+      "decision": "Keep the malformed tail and duplicate key probes in the contract."
+    },
+    "zq": {
+      "tag": "v0.2.3",
+      "name": "zq",
+      "revision": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "release_asset": "https://github.com/Enriquefft/zq/releases/download/v0.2.3/zq-0.2.3-linux-amd64.tar.gz",
+      "artifact_sha256": "bbea720970c0efd00ab02fce11ae5f091337485c00623c2d278aa2c5e469133b",
+      "binary_sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "build_id": null,
+      "version": "zq 0.2.3",
+      "documentation": "https://github.com/Enriquefft/zq/tree/979276c6618148ecebce071527d2daf63f1af2f3",
+      "readme_url": "https://github.com/Enriquefft/zq/blob/979276c6618148ecebce071527d2daf63f1af2f3/README.md",
+      "readme_blob": "7daf7e4c470a025f332a1bbed75f0fcfd8b59787",
+      "observation": "Failed small checks for group (duplicate, malformed).",
+      "decision": "Verify the exact selected value after repeated keys, including the shape of the output."
+    },
+    "yq": {
+      "tag": "v4.55.1",
+      "name": "yq",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "release_asset": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64",
+      "artifact_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "binary_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "version": "yq (https://github.com/mikefarah/yq/) version v4.55.1",
+      "documentation": "https://mikefarah.gitbook.io/yq/operators/reduce",
+      "readme_url": "https://github.com/mikefarah/yq/blob/c445872bc57a912fb752f753abb620fd249f8f09/README.md",
+      "readme_blob": "711fa6ac8222475fbfce1b04eb61dc6d05828a20",
+      "reference": "https://mikefarah.gitbook.io/yq/operators/select",
+      "observation": "Failed small checks for group (empty, type).",
+      "decision": "Check null, invalid field types and empty input with the native selector."
+    },
+    "jj": {
+      "tag": "v1.9.2",
+      "name": "jj",
+      "revision": "edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "release": "https://github.com/tidwall/jj/releases/tag/v1.9.2",
+      "release_asset": "https://github.com/tidwall/jj/releases/download/v1.9.2/jj-1.9.2-linux-amd64.tar.gz",
+      "artifact_sha256": "839928cd38453e6c5f06220e51e7fe3c5a9c13a72f48787d57ebb0fe1656fb09",
+      "binary_sha256": "6f5c2dbdb7258b7899c210048db9ad382945be574dc308c2da7b9b6d095047bc",
+      "build_id": null,
+      "version": "jj - JSON Stream Editor 1.9.2",
+      "documentation": "https://github.com/tidwall/jj/tree/edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "readme_url": "https://github.com/tidwall/jj/blob/edc12d8082f6012a0b3577f3421f18eb42b51a12/README.md",
+      "readme_blob": "a96a9c78821173880202b36e1c3676109073f830",
+      "observation": "Failed small checks for group (order, missing, type, malformed).",
+      "decision": "A path extraction alone cannot implement all parts of this operation. Record projection samples separately."
+    },
+    "stable": {
+      "tag": "v0.17.0",
+      "name": "stable",
+      "revision": "a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "release": "https://github.com/Constantine3/rjaq/releases/tag/v0.17.0",
+      "release_asset": "https://github.com/Constantine3/rjaq/releases/download/v0.17.0/rjaq-linux-x86_64",
+      "artifact_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "binary_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "build_id": "6936622c419e6e4a",
+      "version": "rjaq 0.17.0",
+      "documentation": "https://github.com/Constantine3/rjaq/tree/a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "formula": "https://github.com/Constantine3/rjaq/blob/3c79f2424ad9cb1569649f59ed1d082b8848465b/Formula/rjaq.rb",
+      "readme_url": "https://github.com/Constantine3/rjaq/blob/a2d1f2b1fee96d25e6790f7a02ff79614296f9a0/README.md",
+      "readme_blob": "aaae04d09c996b37327156cbeaff82a2adb8b334",
+      "observation": "Matched the small checks for each query.",
+      "decision": "Preserve the published rjaq control separately from the two source trees."
+    },
+    "qq": {
+      "tag": "v0.6.0",
+      "name": "qq",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "release_asset": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "artifact_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "binary_sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "version": "qq version v0.6.0",
+      "documentation": "https://github.com/JFryy/qq/tree/76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "readme_url": "https://github.com/JFryy/qq/blob/76cb81f8ab5f38f5dd956082369a5abe416d53d5/README.md",
+      "readme_blob": "2a6673a9a34f1baf86653499fb16cc1eb9297b05",
+      "observation": "Failed small checks for group (type, malformed).",
+      "decision": "Require nonzero status on invalid lookups and input syntax before comparing."
+    },
+    "fx": {
+      "tag": "40.0.2",
+      "name": "fx",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "release_asset": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "artifact_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "binary_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "version": "40.0.2",
+      "documentation": "https://fx.wtf/input-formats",
+      "readme_url": "https://github.com/antonmedv/fx/blob/0cd57fae925d65f2f488b227d9c141316859e893/README.md",
+      "readme_blob": "78ed87104344e23cfde89339970df8fee8cebd6f",
+      "reference": "https://fx.wtf/",
+      "observation": "Failed small checks for group (type).",
+      "decision": "The JavaScript expression is an alternative spelling. Preserve strict lookup diagnostics."
+    },
+    "mlr": {
+      "tag": "v6.25.0",
+      "name": "mlr",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "release_asset": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "artifact_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "binary_sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "version": "mlr 6.25.0",
+      "documentation": "https://miller.readthedocs.io/en/latest/reference-dsl-introduction/",
+      "readme_url": "https://github.com/johnkerl/miller/blob/be73dcd88b96976f06c21e2a2cd9c0f74b653bd5/README.md",
+      "readme_blob": "455d14a27dde539e2e6a65a14e0c13142eb02823",
+      "observation": "Failed small checks for group (empty, order, missing, type, malformed).",
+      "decision": "Require the same empty input result and lookup behavior from the record expression."
+    },
+    "duckdb": {
+      "tag": "v2.0.1",
+      "name": "duckdb",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "release_asset": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "artifact_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "binary_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "version": "v2.0.1 (Cyanoptera) 8d78114e90",
+      "documentation": "https://duckdb.org/docs/stable/data/json/loading_json",
+      "readme_url": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "readme_blob": "62a575f9e8e82d1bbbba89ce140b3803af28fdbe",
+      "observation": "Failed small checks for group (empty, duplicate, type, malformed).",
+      "decision": "Check repeated JSON keys and wrong types before considering the SQL alternative."
+    },
+    "qsv": {
+      "tag": "30.0.0",
+      "name": "qsv",
+      "revision": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "release_asset": "https://github.com/dathere/qsv/releases/download/30.0.0/qsv-30.0.0-x86_64-unknown-linux-gnu.zip",
+      "artifact_sha256": "a726a562d4e39452d01c5db43ec994fdeb4e71d3fe32a9404e18cdb96fa02866",
+      "binary_sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "build_id": "dc78244509e64cf48b013862c5c3c1a1b0d8017f",
+      "version": "qsv 30.0.0",
+      "documentation": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/src/cmd/sqlp.rs",
+      "extra_libraries": {
+        "bookworm-libffi8.deb": "6d9f6c25c30efccce6d4bceaa48ea86c329a3432abb360a141f76ac223a4c34a",
+        "bookworm-libssl3.deb": "89be24b41bff568ee6e7caf5680a3d808e80315ed92e407056ce0fa7a5bda025",
+        "bookworm-libgcc-s1.deb": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
+        "bookworm-libstdc++6.deb": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
+        "bookworm-libwayland-client0.deb": "1f002d028b8b79eec9847c636d8886d10dfe8c884cc2bebe18086b1391c5a28d"
+      },
+      "readme_url": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/README.md",
+      "readme_blob": "a9b471ad6088fe0e583d56276ab039afe45cdf73",
+      "observation": "Failed small checks for group (empty, order, duplicate, missing).",
+      "decision": "Require the exact scalar or object output and empty input behavior from the SQL reader."
+    },
+    "dasel": {
+      "name": "dasel",
+      "tag": "v3.12.1",
+      "release": "https://github.com/TomWright/dasel/releases/tag/v3.12.1",
+      "revision": "10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "release_asset": "https://github.com/TomWright/dasel/releases/download/v3.12.1/dasel_linux_amd64.gz",
+      "artifact_sha256": "9b33eeb53ec486ce1b62f619ccacb610b97d5faf3328017b7f98b295f5015b98",
+      "binary_sha256": "faa0c23edcd91c400a9ce401a0b2ab0840a969b0c287fef6a79db498e0724001",
+      "build_id": "93d7b8d6d89d30db0ae7580e87ee2ebc47b45638",
+      "documentation": "https://github.com/TomWright/dasel/tree/10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "version": "3.12.1",
+      "readme_url": "https://github.com/TomWright/dasel/blob/10a84d04b959afe5121bdbc172b3e50369370ac7/README.md",
+      "readme_blob": "ed91dc6df6e8cd5b86a79f194ecc8e4c92bdb57a",
+      "reference": "https://daseldocs.tomwright.me/",
+      "observation": "Failed small checks for group (empty, order, duplicate, missing).",
+      "decision": "Compare the native expression on every input record and check missing fields separately."
+    },
+    "jg": {
+      "name": "jg",
+      "tag": "v0.11.0",
+      "release": "https://github.com/micahkepe/jsongrep/releases/tag/v0.11.0",
+      "revision": "28d55ce89546178b281951aac2cb249762cafc92",
+      "release_asset": "https://github.com/micahkepe/jsongrep/releases/download/v0.11.0/jsongrep-0.11.0-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "ba3e101db2cad519802c82238aaa6293bf3c8122ac759cf64c9841effbf4edde",
+      "binary_sha256": "4128e481e3a2c22789e3cd65cb75dd243b4c9566b7e64a6d805ef67c6184fcff",
+      "build_id": "eefb5c9925511ab6fd5f265379be2550efd553d7",
+      "documentation": "https://github.com/micahkepe/jsongrep/tree/28d55ce89546178b281951aac2cb249762cafc92",
+      "version": "jg 0.11.0",
+      "readme_url": "https://github.com/micahkepe/jsongrep/blob/28d55ce89546178b281951aac2cb249762cafc92/README.md",
+      "readme_blob": "484bf3ec61746fcc10b443bacf8f622742381f4a",
+      "observation": "Failed small checks for group (empty, order, duplicate, missing, type).",
+      "decision": "Keep this lookup as a partial example. It cannot stand in for the complete filter."
+    },
+    "jp": {
+      "name": "jp",
+      "tag": "0.2.1",
+      "release": "https://github.com/jmespath/jp/releases/tag/0.2.1",
+      "revision": "1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "release_asset": "https://github.com/jmespath/jp/releases/download/0.2.1/jp-linux-amd64",
+      "artifact_sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "binary_sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "build_id": null,
+      "documentation": "https://github.com/jmespath/jp/tree/1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "version": "jp version 0.2.1",
+      "readme_url": "https://github.com/jmespath/jp/blob/1331b6f3cbdbea8820b89eea5b8d1a92148f6b32/README.md",
+      "readme_blob": "b1a352d4a3c9473be2fb4f5fd3fdde96939d9f30",
+      "reference": "https://jmespath.org/specification.html",
+      "observation": "Failed small checks for group (empty, order, duplicate, missing).",
+      "decision": "Check the result shape and JSONL handling of the JMESPath expression."
+    },
+    "jql": {
+      "name": "jql",
+      "tag": "jql-v9.0.6",
+      "release": "https://github.com/yamafaktory/jql/releases/tag/jql-v9.0.6",
+      "revision": "3caa45eda5284864d4639317ccea3273874f03c2",
+      "release_asset": "https://github.com/yamafaktory/jql/releases/download/jql-v9.0.6/jql-v9.0.6-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "1db7b9411afaade0a3233f13779ad547e2336639913af9092a84a2c67691beb1",
+      "binary_sha256": "22d94f90d4e57763ec71fee594c96140bda13eb6d2b50885ed23878aaf7b3a4b",
+      "build_id": null,
+      "documentation": "https://github.com/yamafaktory/jql/tree/3caa45eda5284864d4639317ccea3273874f03c2",
+      "version": "jql 9.0.6",
+      "readme_url": "https://github.com/yamafaktory/jql/blob/3caa45eda5284864d4639317ccea3273874f03c2/README.md",
+      "readme_blob": "e3899f42ee7263275dd4ac8320c9eb26e070f1fb",
+      "observation": "Failed small checks for group (empty, order, duplicate, missing).",
+      "decision": "The selected values alone do not verify output structure or evaluation order."
+    },
+    "polars": {
+      "name": "polars",
+      "version": "2.2.0",
+      "release": "https://pypi.org/project/polars/2.2.0/",
+      "revision": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+      "wheels": [
+        {
+          "wheel": "polars-2.2.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/03/bd/f7e92f928be51649fb5ab5b230a5a1ff86c43402836b8989d16c6491fe75/polars-2.2.0-py3-none-any.whl",
+          "sha256": "892770de126ceb0233e7dee9084c69bd49dd3c8939f90c4a53eb7b5dc735d60f"
+        },
+        {
+          "wheel": "polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/ef/f8/45a4df9586584f0ed5e5f06b684e7b1e83fa1e38eb1b67efd73647c07f66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "sha256": "4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9"
+        }
+      ],
+      "documentation": "https://docs.pola.rs/api/python/stable/reference/api/polars.scan_ndjson.html",
+      "binary_sha256": "8291c1b91b0e6d641ce38ed6baacd42c5cfcf051b5a6af05bcdb016c5b331814",
+      "build_id": "46cee52ae609595b7a12b8c16a5ae99aeea365ee",
+      "tag": "py-2.2.0",
+      "readme_url": "https://github.com/pola-rs/polars/blob/08b2814ce6386c0efe0fea512912353f42a8b7b6/README.md",
+      "readme_blob": "b868bcab455d882692515ea01d67726a73e84568",
+      "observation": "Failed small checks for group (empty, duplicate, missing).",
+      "decision": "Keep empty and schema-changing rows in the checks for the inferred NDJSON reader.",
+      "runtime": "Python 3.12.9 with the recorded runtime extension."
+    }
+  },
+  "glibc": {
+    "for_tools": [
+      "jaq",
+      "qj",
+      "qsv"
+    ],
+    "invocation": "ld-linux-x86-64.so.2 --library-path LIBDIR PROGRAM ARGS... using the extracted lib64 directory",
+    "url": "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/g/glibc-2.39-147.el10_3.3.x86_64.rpm",
+    "rpm_sha256": "ddd4d725302b0221b1e2604425301402ea6dcd0575a4ec2cbd17eed9faf818db",
+    "loader_sha256": "2cf84eee2bc13bf42d8f2618698b7c5456fc3594f437231f0b9300450a7f2188",
+    "libc_sha256": "c5d386eb9c9ad0cbb98b4aa80150ed492f772820c96d6d19738a3204a2c04420"
+  },
+  "date_utc": "2026-12-27",
+  "operation": "group-sum",
+  "source": "Latest stable releases checked via GitHub releases/latest and Git tags, plus the current Polars package and runtime wheels. Compared SHA-256, revision and available ELF build IDs locally. Each readme_blob is the blob in the referenced release source.",
+  "published_control": "stable denotes the published rjaq asset checked against the release and Formula/rjaq.rb.",
+  "policy": "Run all commands with a regular file on stdin. Compare expected UTF-8 stdout bytes including newlines, status 0 and empty stderr. A null expected value denotes an error probe requiring nonzero status, no stdout and a diagnostic. Do not compare diagnostic wording across languages. Exclude failed probes and partial projections from timings. Each full file is checked separately. No cross-tool ranking.",
+  "environment": {
+    "QSV_NO_UPDATE": "1",
+    "QSV_NO_NEWS": "1",
+    "POLARS_MAX_THREADS": "1",
+    "GOMAXPROCS": "1",
+    "RAYON_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NO_COLOR": "1"
+  },
+  "checks_cpu": 27,
+  "small_timeout_s": 15,
+  "load_timeout_s": 45,
+  "load_failure_note": "Mismatches retain the status, stdout SHA-256 and bounded stdout and stderr prefixes. A timeout has no result.",
+  "inputs": {
+    "group": {
+      "empty": {
+        "stdin": "",
+        "expected": "[]\n"
+      },
+      "order": {
+        "stdin": "{\"run\":2,\"response\":{\"usage\":{\"total_tokens\":4}}}\n{\"run\":1,\"response\":{\"usage\":{\"total_tokens\":3}}}\n{\"run\":2,\"response\":{\"usage\":{\"total_tokens\":5}}}\n",
+        "expected": "[3,9]\n"
+      },
+      "duplicate": {
+        "stdin": "{\"run\":2,\"run\":1,\"response\":false,\"response\":{\"usage\":{\"total_tokens\":5}}}\n",
+        "expected": "[5]\n"
+      },
+      "missing": {
+        "stdin": "{\"run\":1}\n",
+        "expected": "[null]\n"
+      },
+      "type": {
+        "stdin": "{\"run\":1,\"response\":{\"usage\":true}}\n",
+        "expected": null
+      },
+      "malformed": {
+        "stdin": "{\"run\":1,\"response\":{\"usage\":{\"body\":[1,]}}}\n",
+        "expected": null
+      }
+    }
+  },
+  "result_format": [
+    "exit status",
+    "stdout",
+    "stderr"
+  ],
+  "result_table": [
+    [
+      0,
+      "[]\n",
+      ""
+    ],
+    [
+      0,
+      "[3,9]\n",
+      ""
+    ],
+    [
+      0,
+      "[5]\n",
+      ""
+    ],
+    [
+      0,
+      "[null]\n",
+      ""
+    ],
+    [
+      5,
+      "",
+      "jq: error (at <stdin>:1): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "jq: parse error: Expected another array element at line 1, column 41\n"
+    ],
+    [
+      5,
+      "",
+      "Error: cannot index true with \"total_tokens\"\n"
+    ],
+    [
+      5,
+      "",
+      "Error: failed to parse: value expected\n"
+    ],
+    [
+      5,
+      "",
+      "gojq: expected an object but got: boolean (true)\n"
+    ],
+    [
+      5,
+      "",
+      "gojq: invalid json: <stdin>\n    {\"run\":1,\"response\":{\"usage\":{\"body\":[1,]}}}\n                                            ^  invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      5,
+      "",
+      "qj: error (at <stdin>:1): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      5,
+      "",
+      "qj: parse error: Expected another array element at line 1, column 41\n"
+    ],
+    [
+      5,
+      "",
+      "sjq: error (at <stdin>): Cannot index boolean with string (\"total_tokens\")\n"
+    ],
+    [
+      2,
+      "[]\n",
+      "sjq: error (at <stdin>): invalid JSON at line 1, column 41: expected a value but found ']' after ','\n"
+    ],
+    [
+      4,
+      "",
+      "zq: type error at line 1, col 27\n  group_by(.run) | map(map(.response.usage.total_tokens) | add)\n                            ^\n  type error\n"
+    ],
+    [
+      5,
+      "[]\n",
+      "zq: parse error (skipping malformed input)\n"
+    ],
+    [
+      1,
+      "",
+      "Error: bad file '-': invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      0,
+      "[4,3,5]\n",
+      ""
+    ],
+    [
+      5,
+      "",
+      "Error: input starting at line 1: expected JSON value at byte 40\n"
+    ],
+    [
+      1,
+      "Error executing jq expression: expected an object but got: boolean (true)\n",
+      ""
+    ],
+    [
+      1,
+      "error parsing JSON: invalid character ']' looking for beginning of value\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Trailing comma is not allowed in strict mode on line 1.\n\n  esponse\":{\"usage\":{\"body\":[1,]}}}\n  ............................^\n\n"
+    ],
+    [
+      0,
+      "(error)\n",
+      ""
+    ],
+    [
+      0,
+      "{\"2\": 9, \"1\": 3}\n",
+      ""
+    ],
+    [
+      0,
+      "[(error)]\n",
+      ""
+    ],
+    [
+      1,
+      "(error)\n",
+      "mlr: invalid character ']' looking for beginning of value\n"
+    ],
+    [
+      0,
+      "NULL\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\" }) }\n"
+    ],
+    [
+      0,
+      "{\"run\":1,\"tokens\":3}\n{\"run\":2,\"tokens\":9}\n",
+      ""
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"usage\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"NDJson SCAN [/dev/stdin]\\nPROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\n\nERROR: Polars error: Attached { error: Attached { error: SQLInterface(ErrString(\"no table or struct column named 'response' found\")), attachment: SqlLocation(SqlLocation { kind: Exact, start: SqlPosition { line: 1, column: 17 }, end: SqlPosition { line: 1, column: 44 }, line: \"SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"NDJson SCAN [/dev/stdin]\\nPROJECT */1 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\n\nERROR: Polars error: Attached { error: Attached { error: ExprContext { error: ExprContext { error: ExprContext { error: ExprContext { error: StructFieldNotFound(ErrString(\"total_tokens\")), expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\") }, expr: ErrString(\"col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null)\") }, expr: ErrString(\"when(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().count() > dyn int: 0).then(col(\\\"response\\\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum()).otherwise(null).alias(\\\"tokens\\\")\") }, attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\" }) }, attachment: ResolvedPlan { node: \"THIS_NODE\", plan: \"NDJson SCAN [/dev/stdin]\\nPROJECT */2 COLUMNS\" } }\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to execute query:\nSELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"InternalError(TapeError) at character 40 (']')\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run\" }) }\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+    ],
+    [
+      1,
+      "",
+      "dasel: error: error reading input: could not decode object: unexpected ']' at offset 40 after ','\n"
+    ],
+    [
+      1,
+      "",
+      ""
+    ],
+    [
+      0,
+      "4\n3\n5\n",
+      ""
+    ],
+    [
+      0,
+      "5\n",
+      ""
+    ],
+    [
+      2,
+      "",
+      "Error: Failed to parse JSONL line 1\n\nCaused by:\n    trailing comma at line 1 column 41\n"
+    ],
+    [
+      2,
+      "",
+      "Error parsing input json: EOF\n\n"
+    ],
+    [
+      1,
+      "",
+      "Error evaluating JMESPath expression: unknown function: group_by\n"
+    ],
+    [
+      2,
+      "",
+      "Error parsing input json: invalid character ']' looking for beginning of value\n\n"
+    ],
+    [
+      1,
+      "",
+      "Failed to deserialize the JSON data\n"
+    ],
+    [
+      1,
+      "",
+      "Key \"response\" doesn't exist in parent {\"run\":1}\n"
+    ],
+    [
+      1,
+      "",
+      "Value true is not a JSON object (boolean)\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: usage\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nNDJson SCAN [open-file]\nPROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'group_by'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ColumnNotFoundError: unable to find column \"response\"; valid columns: [\"run\"]\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nNDJson SCAN [open-file]\nPROJECT */1 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\")\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'group_by'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.StructFieldNotFoundError: total_tokens\n\nResolved plan until failure:\n\n\t---> FAILED HERE RESOLVING 'select' <---\nNDJson SCAN [open-file]\nPROJECT */2 COLUMNS\n\nThis error occurred in the following expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)()\nwhile evaluating this larger expression:\n\tcol(\"response\").struct.field_by_name(usage)().struct.field_by_name(total_tokens)().sum().alias(\"tokens\")\n\n\nThis error occurred with the following context stack:\n\t[1] 'group_by'\n\t[2] 'select'\n\n"
+    ],
+    [
+      1,
+      "",
+      "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"<cache>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/frame.py\", line 2232, in collect\n    return engine_.collect(\n           ^^^^^^^^^^^^^^^^\n  File \"<cache>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: InternalError(TapeError) at character 40 (']')\n"
+    ]
+  ],
+  "checks": [
+    {
+      "tool": "jq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 4,
+        "malformed": 5
+      }
+    },
+    {
+      "tool": "jaq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 6,
+        "malformed": 7
+      }
+    },
+    {
+      "tool": "gojq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 8,
+        "malformed": 9
+      }
+    },
+    {
+      "tool": "qj",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 10,
+        "malformed": 11
+      }
+    },
+    {
+      "tool": "sjq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 12,
+        "malformed": 13
+      }
+    },
+    {
+      "tool": "zq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [
+        "duplicate",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 14,
+        "missing": 3,
+        "type": 14,
+        "malformed": 15
+      }
+    },
+    {
+      "tool": "yq",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "ea",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "[.] | group_by(.run) | sort_by(.[0].run) | map(.[] as $r ireduce (null; . + $r.response.usage.total_tokens))",
+        "-"
+      ],
+      "failed": [
+        "empty",
+        "type"
+      ],
+      "result_ids": {
+        "empty": 3,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 3,
+        "malformed": 16
+      }
+    },
+    {
+      "tool": "jj",
+      "query": "group",
+      "syntax": "projection",
+      "argv": [
+        "-n",
+        "..#.response.usage.total_tokens"
+      ],
+      "failed": [
+        "order",
+        "missing",
+        "type",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "order": 17,
+        "duplicate": 2,
+        "missing": 0,
+        "type": 0,
+        "malformed": 0
+      }
+    },
+    {
+      "tool": "stable",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 6,
+        "malformed": 18
+      }
+    },
+    {
+      "tool": "qq",
+      "query": "group",
+      "syntax": "identical",
+      "argv": [
+        "-cs",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "failed": [
+        "type",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 19,
+        "malformed": 20
+      }
+    },
+    {
+      "tool": "fx",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "--strict",
+        "--slurp",
+        "xs=>{let m=new Map; for (let r of xs) {let k=r.run; m.set(k,(m.get(k)??0)+r.response?.usage?.total_tokens)} return JSON.stringify([...m.keys()].sort((a,b)=>a-b).map(k=>m.get(k)))}"
+      ],
+      "failed": [
+        "type"
+      ],
+      "result_ids": {
+        "empty": 0,
+        "order": 1,
+        "duplicate": 2,
+        "missing": 3,
+        "type": 3,
+        "malformed": 21
+      }
+    },
+    {
+      "tool": "mlr",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "--ijsonl",
+        "-x",
+        "put",
+        "-q",
+        "@g[$run]+=$response[\"usage\"][\"total_tokens\"]; end {print json_stringify(arrayify(@g))}"
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "missing",
+        "type",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 22,
+        "order": 23,
+        "duplicate": 2,
+        "missing": 22,
+        "type": 24,
+        "malformed": 25
+      }
+    },
+    {
+      "tool": "duckdb",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "SET threads=1; SELECT to_json(list(v ORDER BY k)) FROM (SELECT json_extract(json,'$.run') AS k, sum(try_cast(json_extract(json,'$.response.usage.total_tokens') AS BIGINT)) AS v FROM read_ndjson_objects('/dev/stdin') GROUP BY k)"
+      ],
+      "failed": [
+        "empty",
+        "duplicate",
+        "type",
+        "malformed"
+      ],
+      "result_ids": {
+        "empty": 26,
+        "order": 1,
+        "duplicate": 3,
+        "missing": 3,
+        "type": 3,
+        "malformed": 3
+      }
+    },
+    {
+      "tool": "qsv",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "sqlp",
+        "SKIP_INPUT",
+        "SELECT run, SUM(response.usage.total_tokens) AS tokens FROM read_ndjson('/dev/stdin') GROUP BY run ORDER BY run",
+        "--format",
+        "jsonl",
+        "--streaming",
+        "--quiet"
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "duplicate",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 27,
+        "order": 28,
+        "duplicate": 29,
+        "missing": 30,
+        "type": 31,
+        "malformed": 32
+      }
+    },
+    {
+      "tool": "dasel",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "-i",
+        "json",
+        "-o",
+        "json",
+        "--compact",
+        "groupBy(run).map(sum(response.usage.total_tokens))"
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "duplicate",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 33,
+        "order": 34,
+        "duplicate": 33,
+        "missing": 33,
+        "type": 33,
+        "malformed": 35
+      }
+    },
+    {
+      "tool": "jg",
+      "query": "group",
+      "syntax": "projection",
+      "argv": [
+        "--porcelain",
+        "-f",
+        "jsonl",
+        "[*].response.usage.total_tokens"
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "duplicate",
+        "missing",
+        "type"
+      ],
+      "result_ids": {
+        "empty": 36,
+        "order": 37,
+        "duplicate": 38,
+        "missing": 36,
+        "type": 36,
+        "malformed": 39
+      }
+    },
+    {
+      "tool": "jp",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "group_by(@, &run)"
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "duplicate",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 40,
+        "order": 41,
+        "duplicate": 41,
+        "missing": 41,
+        "type": 41,
+        "malformed": 42
+      }
+    },
+    {
+      "tool": "jql",
+      "query": "group",
+      "syntax": "projection",
+      "argv": [
+        "\"response\"\"usage\"\"total_tokens\""
+      ],
+      "failed": [
+        "empty",
+        "order",
+        "duplicate",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 43,
+        "order": 37,
+        "duplicate": 38,
+        "missing": 44,
+        "type": 45,
+        "malformed": 43
+      }
+    },
+    {
+      "tool": "polars",
+      "query": "group",
+      "syntax": "native",
+      "argv": [
+        "-c",
+        "import polars as p,sys,json; d=p.scan_ndjson(sys.stdin.buffer); a=d.group_by(\"run\").agg(p.col(\"response\").struct.field(\"usage\").struct.field(\"total_tokens\").sum().alias(\"tokens\")).sort(\"run\").collect(engine=\"streaming\")[\"tokens\"].to_list(); show=lambda x:print(json.dumps(x,separators=(\",\",\":\"))); show(a)"
+      ],
+      "failed": [
+        "empty",
+        "duplicate",
+        "missing"
+      ],
+      "result_ids": {
+        "empty": 46,
+        "order": 1,
+        "duplicate": 47,
+        "missing": 48,
+        "type": 49,
+        "malformed": 50
+      }
+    }
+  ],
+  "files": [
+    {
+      "case": "root.group",
+      "stdin_sha256": "c5f7c430ffddc07d81650a2e351d16c7bacc6724f107384299cb5bb7d2e7f3c4",
+      "expected_sha256": "631e21d653c4403cc79be7266a9ded76c4f00e70e98fc0ef2bb3d0d0d3e0a09e",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "f0372ab93a15d250846d47ad168b03667fd47bb3edac007ad0ee41319fd4dd82",
+          "stdout_prefix": "[2,3]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 21,
+          "stdout_sha256": "bc88bf7670d347a100fd54a4c017cc03f855cf5641112b45e72143548b2e16d6",
+          "stdout_prefix": "{\"run\":1,\"tokens\":5}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: unknown function: group_by\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "response.group",
+      "stdin_sha256": "f68a36d48896c596f4bd6046e572d3e703c391287dffbd757e50329bd7f3113b",
+      "expected_sha256": "631e21d653c4403cc79be7266a9ded76c4f00e70e98fc0ef2bb3d0d0d3e0a09e",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "f0372ab93a15d250846d47ad168b03667fd47bb3edac007ad0ee41319fd4dd82",
+          "stdout_prefix": "[2,3]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 21,
+          "stdout_sha256": "bc88bf7670d347a100fd54a4c017cc03f855cf5641112b45e72143548b2e16d6",
+          "stdout_prefix": "{\"run\":1,\"tokens\":5}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: unknown function: group_by\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "usage.group",
+      "stdin_sha256": "aa975932a207ded467980f143258ce2980efaca5a61edc7e2ab3dc9afce99919",
+      "expected_sha256": "631e21d653c4403cc79be7266a9ded76c4f00e70e98fc0ef2bb3d0d0d3e0a09e",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 6,
+          "stdout_sha256": "f0372ab93a15d250846d47ad168b03667fd47bb3edac007ad0ee41319fd4dd82",
+          "stdout_prefix": "[2,3]\n",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": true
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 21,
+          "stdout_sha256": "bc88bf7670d347a100fd54a4c017cc03f855cf5641112b45e72143548b2e16d6",
+          "stdout_prefix": "{\"run\":1,\"tokens\":5}\n",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: unknown function: group_by\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 4,
+          "stdout_sha256": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+          "stdout_prefix": "2\n3\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "short.group",
+      "stdin_sha256": "926294aaa029a7bd470f78ec6f2ec52c464b0139f621f5fb4a581d82a460a289",
+      "expected_sha256": "c47409bbc6a4db0e128f09e2dc53b81b8140ff8f357501dcaca3bb7dbe47998e",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32770,
+          "stdout_sha256": "dffb08f1d185970d811569def2b774f29f0fb1c560feaa661aaef7a465ddab57",
+          "stdout_prefix": "[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 183,
+          "stdout_sha256": "5f8d6632a1328d3c9ec0517ebd3eb05f469a618347daf0bc2c3c11b3a1047d39",
+          "stdout_prefix": "{\"0\": 1024, \"1\": 1024, \"2\": 1024, \"3\": 1024, \"4\": 1024, \"5\": 1024, \"6\": 1024, \"7\": 1024, \"8\": 1024, ",
+          "stderr_prefix": ""
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 390,
+          "stdout_sha256": "e2160e1dd5c44ab8514b75d731a878c2df94fd5eade5ee31cc800465520831be",
+          "stdout_prefix": "{\"run\":0,\"tokens\":1024}\n{\"run\":1,\"tokens\":1024}\n{\"run\":2,\"tokens\":1024}\n{\"run\":3,\"tokens\":1024}\n{\"ru",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "2e3451e170882089da85bfe50b6f4c0f2496aebb38480181ee462d6cd8c5ba9c",
+          "stdout_prefix": "1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: unknown function: group_by\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 32768,
+          "stdout_sha256": "2e3451e170882089da85bfe50b6f4c0f2496aebb38480181ee462d6cd8c5ba9c",
+          "stdout_prefix": "1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "case": "wide.group",
+      "stdin_sha256": "fc964ae76d0d283745ba5bfa432425708cd91d39904f4b8feb4e19b3a493ede4",
+      "expected_sha256": "e0c175099468db180dc3dc0e8170d362c3505df113996dd2d906c63fe3c37f74",
+      "results": {
+        "jq": {
+          "status": 0,
+          "match": true
+        },
+        "jaq": {
+          "status": 0,
+          "match": true
+        },
+        "gojq": {
+          "status": 0,
+          "match": true
+        },
+        "qj": {
+          "status": 0,
+          "match": true
+        },
+        "sjq": {
+          "status": 0,
+          "match": true
+        },
+        "zq": {
+          "status": 0,
+          "match": true
+        },
+        "yq": {
+          "status": 0,
+          "match": true
+        },
+        "jj": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 2050,
+          "stdout_sha256": "85f7253fcad2e28a67133bffa0813974267ba9dd26535cf9e0dac41dde7766ab",
+          "stdout_prefix": "[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+          "stderr_prefix": ""
+        },
+        "stable": {
+          "status": 0,
+          "match": true
+        },
+        "qq": {
+          "status": 0,
+          "match": true
+        },
+        "fx": {
+          "status": 0,
+          "match": true
+        },
+        "mlr": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 151,
+          "stdout_sha256": "6dc49f636bf29a7d5522f596719968a0279f30a3b78daea3a1f182e4fb5dc116",
+          "stdout_prefix": "{\"0\": 64, \"1\": 64, \"2\": 64, \"3\": 64, \"4\": 64, \"5\": 64, \"6\": 64, \"7\": 64, \"8\": 64, \"9\": 64, \"10\": 64,",
+          "stderr_prefix": ""
+        },
+        "duckdb": {
+          "status": 0,
+          "match": true
+        },
+        "qsv": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 358,
+          "stdout_sha256": "a0fe1e2aacfd677c922fc5f431c79a1ec189bc909526b33f690f597fb8e6f70a",
+          "stdout_prefix": "{\"run\":0,\"tokens\":64}\n{\"run\":1,\"tokens\":64}\n{\"run\":2,\"tokens\":64}\n{\"run\":3,\"tokens\":64}\n{\"run\":4,\"to",
+          "stderr_prefix": ""
+        },
+        "dasel": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "dasel: error: error executing selector: branch execution error when processing ast.ChainedExpr: error executing expression: execution error when processing ast.GroupByExpr: cannot group by on non-slice data\n"
+        },
+        "jg": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 2048,
+          "stdout_sha256": "9be775b04fa8858daed7f3d56356913280f30c4efe5498afcac58e9a78bec52b",
+          "stdout_prefix": "1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+          "stderr_prefix": ""
+        },
+        "jp": {
+          "status": 1,
+          "match": false,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_prefix": "",
+          "stderr_prefix": "Error evaluating JMESPath expression: unknown function: group_by\n"
+        },
+        "jql": {
+          "status": 0,
+          "match": false,
+          "stdout_bytes": 2048,
+          "stdout_sha256": "9be775b04fa8858daed7f3d56356913280f30c4efe5498afcac58e9a78bec52b",
+          "stdout_prefix": "1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n1\n",
+          "stderr_prefix": ""
+        },
+        "polars": {
+          "status": 0,
+          "match": true
+        }
+      }
+    }
+  ],
+  "group_limit_probes": [
+    {
+      "tool": "gojq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 0,
+      "stdout": "[5]\n",
+      "stderr": "{\"file\":\"<stdin>\",\"plan\":\"aggregate\",\"input_rows\":2,\"group_count\":1,\"output_rows\":1,\"limit_bytes\":4096,\"peak_bytes\":1838,\"spill_bytes\":0,\"merge_write_bytes\":0,\"encoded_rows\":0,\"payload_buffers\":0,\"peak_group_rows\":0,\"merge_passes\":0,\"peak_merge_bytes\":0,\"peak_accumulator_bytes\":0,\"peak_pipeline_bytes\":0,\"peak_output_bytes\":4,\"output_bytes\":4,\"materialized\":false}\n"
+    },
+    {
+      "tool": "zq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    },
+    {
+      "tool": "gojq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 0,
+      "stdout": "[5]\n",
+      "stderr": "{\"file\":\"<stdin>\",\"plan\":\"aggregate\",\"input_rows\":2,\"group_count\":1,\"output_rows\":1,\"limit_bytes\":4096,\"peak_bytes\":1838,\"spill_bytes\":0,\"merge_write_bytes\":0,\"encoded_rows\":0,\"payload_buffers\":0,\"peak_group_rows\":0,\"merge_passes\":0,\"peak_merge_bytes\":0,\"peak_accumulator_bytes\":0,\"peak_pipeline_bytes\":0,\"peak_output_bytes\":4,\"output_bytes\":4,\"materialized\":false}\n"
+    },
+    {
+      "tool": "zq",
+      "case": "root",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    },
+    {
+      "tool": "gojq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 5,
+      "stdout": "",
+      "stderr": "Error: projected row exceeds --max-group-bytes 4096\n"
+    },
+    {
+      "tool": "zq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    },
+    {
+      "tool": "gojq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 5,
+      "stdout": "",
+      "stderr": "Error: projected row exceeds --max-group-bytes 4096\n"
+    },
+    {
+      "tool": "zq",
+      "case": "response",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    },
+    {
+      "tool": "gojq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 5,
+      "stdout": "",
+      "stderr": "Error: projected row exceeds --max-group-bytes 4096\n"
+    },
+    {
+      "tool": "zq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    },
+    {
+      "tool": "gojq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "gojq: unknown flag `--max-group-bytes'\n"
+    },
+    {
+      "tool": "jaq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "Error: unknown flag: --max-group-bytes\n"
+    },
+    {
+      "tool": "jq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "jq: Unknown option --max-group-bytes\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qj",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "qj: Unknown option --max-group-bytes\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n"
+    },
+    {
+      "tool": "qq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 1,
+      "stdout": "unknown flag: --max-group-bytes\n",
+      "stderr": "Error: unknown flag: --max-group-bytes\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeatable)\n      --argjson name value   set $name to a JSON value (repeatable)\n  -c, --compact-output       write each JSON result on a single line\n      --completion string    print a shell completion script (bash, zsh, fish, powershell)\n  -e, --exit-status          set exit status code based on the output\n  -f, --from-file string     read the expression from a file; all positional arguments are then input files\n  -h, --help                 help for qq\n  -w, --in-place             update the input files in place, each in its own format; the query must produce one result per file (comments and formatting are not preserved; add -k to keep key order)\n      --indent int           spaces to indent JSON and YAML output with (0-7; 0 gives compact JSON; YAML uses at least 2) (default 2)\n  -i, --input string         specify input file type, only required on parsing stdin. (default \"json\")\n  -I, --interactive          interactive mode for qq\n  -M, --monochrome-output    disable colored output\n      --no-auto-convert      disable automatic type coercion of strings during parsing (supports: csv, tsv, xml, ini, gron, line)\n  -n, --null-input           use null as the input instead of reading stdin or a file\n  -o, --output string        output format, by name or extension (e.g. yaml, toml, csv). Results are written to stdout. (default \"json\")\n  -k, --preserve-key-order   keep input key order for objects the query passes through unchanged; objects it creates or modifies have sorted keys (input: json, jsonc, jsonl, yaml, xml, csv, tsv; output: json, jsonl, yaml, xml, csv, tsv)\n  -r, --raw-output           output strings without escapes and quotes.\n  -s, --slurp                read all inputs into an array and use it as the single input value; with several files, their values are combined into one array\n      --stream               parse input in streaming fashion, emitting path-value pairs (supports: json, jsonl, yaml, csv, tsv, line)\n  -v, --version              version for qq\n\n"
+    },
+    {
+      "tool": "sjq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "sjq: unknown option --max-group-bytes (see sjq --help)\n"
+    },
+    {
+      "tool": "stable",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 5,
+      "stdout": "",
+      "stderr": "Error: projected row exceeds --max-group-bytes 4096\n"
+    },
+    {
+      "tool": "zq",
+      "case": "usage",
+      "argv": [
+        "-cs",
+        "--max-group-bytes",
+        "4096",
+        "--group-stats",
+        "--no-spill",
+        "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+      ],
+      "status": 2,
+      "stdout": "",
+      "stderr": "zq: unknown option: --max-group-bytes\n"
+    }
+  ],
+  "group_limit_note": "Extra flag checks for jq-compatible CLIs. The native probes compare the unbounded JSONL operation only. The byte accounting and spill counters are rjaq-specific.",
+  "timing_note": "Only verified commands are timed. Use one warmup and five iterations, drawing a fresh shuffled list of tools each time from Python random.Random(617) per issue. The order includes the warmup. Samples use wall milliseconds, KiB peak RSS, filesystem inputs and outputs from GNU time. See the build record for the host and CPU.",
+  "samples": [
+    {
+      "case": "root.group",
+      "order": [
+        [
+          "jq",
+          "gojq",
+          "jaq",
+          "stable",
+          "qj"
+        ],
+        [
+          "qj",
+          "jaq",
+          "stable",
+          "gojq",
+          "jq"
+        ],
+        [
+          "gojq",
+          "jq",
+          "stable",
+          "jaq",
+          "qj"
+        ],
+        [
+          "jq",
+          "stable",
+          "gojq",
+          "qj",
+          "jaq"
+        ],
+        [
+          "jaq",
+          "stable",
+          "jq",
+          "qj",
+          "gojq"
+        ],
+        [
+          "qj",
+          "jq",
+          "stable",
+          "jaq",
+          "gojq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            3.378082,
+            2772,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              2.914158,
+              2732,
+              0,
+              0
+            ],
+            [
+              3.113685,
+              2756,
+              0,
+              0
+            ],
+            [
+              3.940191,
+              2760,
+              0,
+              0
+            ],
+            [
+              3.869138,
+              2748,
+              0,
+              0
+            ],
+            [
+              4.344352,
+              2776,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            3.869138,
+            2756,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            3.936463,
+            12796,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              3.338427,
+              12880,
+              0,
+              0
+            ],
+            [
+              4.53989,
+              12796,
+              0,
+              0
+            ],
+            [
+              5.030695,
+              12844,
+              0,
+              0
+            ],
+            [
+              4.81576,
+              12816,
+              0,
+              0
+            ],
+            [
+              10.553526,
+              12800,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.81576,
+            12816,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            3.930633,
+            5936,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              3.356882,
+              5936,
+              0,
+              0
+            ],
+            [
+              2.845069,
+              5936,
+              0,
+              0
+            ],
+            [
+              4.605503,
+              5940,
+              0,
+              0
+            ],
+            [
+              4.867377,
+              5940,
+              0,
+              0
+            ],
+            [
+              11.299462,
+              5932,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.605503,
+            5936,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            4.184771,
+            9208,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              3.211047,
+              9376,
+              0,
+              0
+            ],
+            [
+              4.5451,
+              9372,
+              0,
+              0
+            ],
+            [
+              5.001359,
+              9284,
+              0,
+              0
+            ],
+            [
+              5.048608,
+              9292,
+              0,
+              0
+            ],
+            [
+              5.03859,
+              9280,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            5.001359,
+            9292,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            2.418204,
+            2720,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              1.786324,
+              2720,
+              0,
+              0
+            ],
+            [
+              2.259305,
+              2656,
+              0,
+              0
+            ],
+            [
+              2.544863,
+              2592,
+              0,
+              0
+            ],
+            [
+              2.771992,
+              2784,
+              0,
+              0
+            ],
+            [
+              5.941489,
+              2656,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            2.544863,
+            2656,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "response.group",
+      "order": [
+        [
+          "gojq",
+          "qj",
+          "stable",
+          "jaq",
+          "jq"
+        ],
+        [
+          "stable",
+          "qj",
+          "jq",
+          "gojq",
+          "jaq"
+        ],
+        [
+          "stable",
+          "qj",
+          "gojq",
+          "jq",
+          "jaq"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "jaq",
+          "qj",
+          "stable",
+          "jq",
+          "gojq"
+        ],
+        [
+          "jq",
+          "qj",
+          "gojq",
+          "stable",
+          "jaq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            3.482418,
+            2752,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              3.534057,
+              2732,
+              0,
+              0
+            ],
+            [
+              3.634254,
+              2752,
+              0,
+              0
+            ],
+            [
+              3.630859,
+              2756,
+              0,
+              0
+            ],
+            [
+              3.475305,
+              2760,
+              0,
+              0
+            ],
+            [
+              3.552581,
+              2756,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            3.552581,
+            2756,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            4.222783,
+            12804,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.180864,
+              12880,
+              0,
+              0
+            ],
+            [
+              4.297383,
+              12744,
+              0,
+              0
+            ],
+            [
+              4.22649,
+              12900,
+              0,
+              0
+            ],
+            [
+              4.331487,
+              12744,
+              0,
+              0
+            ],
+            [
+              4.276765,
+              12752,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.276765,
+            12752,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            8.402456,
+            5940,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.190502,
+              5932,
+              0,
+              0
+            ],
+            [
+              4.437968,
+              5940,
+              0,
+              0
+            ],
+            [
+              4.225468,
+              5940,
+              0,
+              0
+            ],
+            [
+              4.142894,
+              5936,
+              0,
+              0
+            ],
+            [
+              4.269971,
+              5940,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.225468,
+            5940,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            4.761988,
+            9284,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.254042,
+              9428,
+              0,
+              0
+            ],
+            [
+              4.299769,
+              9284,
+              0,
+              0
+            ],
+            [
+              4.346826,
+              9324,
+              0,
+              0
+            ],
+            [
+              4.456613,
+              9368,
+              0,
+              0
+            ],
+            [
+              4.276032,
+              9424,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.299769,
+            9368,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            2.037627,
+            2744,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              2.141013,
+              2744,
+              0,
+              0
+            ],
+            [
+              2.303319,
+              2676,
+              0,
+              0
+            ],
+            [
+              2.396022,
+              2680,
+              0,
+              0
+            ],
+            [
+              2.259286,
+              2808,
+              0,
+              0
+            ],
+            [
+              2.356758,
+              2748,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            2.303319,
+            2744,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "usage.group",
+      "order": [
+        [
+          "jq",
+          "gojq",
+          "stable",
+          "jaq",
+          "qj"
+        ],
+        [
+          "jaq",
+          "jq",
+          "stable",
+          "qj",
+          "gojq"
+        ],
+        [
+          "qj",
+          "stable",
+          "gojq",
+          "jq",
+          "jaq"
+        ],
+        [
+          "jaq",
+          "qj",
+          "jq",
+          "gojq",
+          "stable"
+        ],
+        [
+          "jq",
+          "gojq",
+          "qj",
+          "jaq",
+          "stable"
+        ],
+        [
+          "jaq",
+          "jq",
+          "stable",
+          "gojq",
+          "qj"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            3.755202,
+            2764,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              3.603686,
+              2768,
+              0,
+              0
+            ],
+            [
+              4.642743,
+              2768,
+              0,
+              0
+            ],
+            [
+              4.897523,
+              2784,
+              0,
+              0
+            ],
+            [
+              3.327146,
+              2768,
+              0,
+              0
+            ],
+            [
+              3.115158,
+              2760,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            3.603686,
+            2768,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            4.192995,
+            12808,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.143915,
+              12804,
+              0,
+              0
+            ],
+            [
+              5.23002,
+              12808,
+              0,
+              0
+            ],
+            [
+              5.12363,
+              12768,
+              0,
+              0
+            ],
+            [
+              3.618305,
+              12896,
+              0,
+              0
+            ],
+            [
+              3.372392,
+              12808,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.143915,
+            12808,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            4.347066,
+            5936,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.888777,
+              5936,
+              0,
+              0
+            ],
+            [
+              4.127383,
+              5940,
+              0,
+              0
+            ],
+            [
+              4.64055,
+              5936,
+              0,
+              0
+            ],
+            [
+              3.772736,
+              5936,
+              0,
+              0
+            ],
+            [
+              3.567499,
+              5940,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.127383,
+            5936,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            4.420305,
+            9368,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              4.298165,
+              9364,
+              0,
+              0
+            ],
+            [
+              4.53418,
+              9428,
+              0,
+              0
+            ],
+            [
+              5.422873,
+              9360,
+              0,
+              0
+            ],
+            [
+              3.929301,
+              9368,
+              0,
+              0
+            ],
+            [
+              3.729644,
+              9372,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            4.298165,
+            9368,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            2.211966,
+            2808,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              2.253705,
+              2808,
+              0,
+              0
+            ],
+            [
+              2.387227,
+              2808,
+              0,
+              0
+            ],
+            [
+              2.244366,
+              2808,
+              0,
+              0
+            ],
+            [
+              1.927701,
+              2808,
+              0,
+              0
+            ],
+            [
+              1.802004,
+              2744,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            2.244366,
+            2808,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "short.group",
+      "order": [
+        [
+          "jaq",
+          "jq",
+          "gojq",
+          "qj",
+          "stable"
+        ],
+        [
+          "gojq",
+          "jq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "jq",
+          "jaq",
+          "stable",
+          "gojq",
+          "qj"
+        ],
+        [
+          "jq",
+          "stable",
+          "qj",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "qj",
+          "stable",
+          "jq",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "stable",
+          "qj",
+          "gojq",
+          "jaq",
+          "jq"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            160.373066,
+            28136,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              90.779067,
+              28144,
+              0,
+              0
+            ],
+            [
+              114.155553,
+              28128,
+              0,
+              0
+            ],
+            [
+              140.10825,
+              28144,
+              0,
+              0
+            ],
+            [
+              156.135465,
+              28108,
+              0,
+              0
+            ],
+            [
+              123.639605,
+              28144,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            123.639605,
+            28144,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            79.457625,
+            33232,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              69.29245,
+              33356,
+              0,
+              0
+            ],
+            [
+              63.55247,
+              33336,
+              0,
+              0
+            ],
+            [
+              65.327775,
+              33288,
+              0,
+              0
+            ],
+            [
+              62.376467,
+              33336,
+              0,
+              0
+            ],
+            [
+              68.969032,
+              33232,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            65.327775,
+            33336,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            117.944969,
+            34484,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              99.74348,
+              35140,
+              0,
+              0
+            ],
+            [
+              119.806005,
+              35072,
+              0,
+              0
+            ],
+            [
+              108.10653,
+              35168,
+              0,
+              0
+            ],
+            [
+              111.676073,
+              35240,
+              0,
+              0
+            ],
+            [
+              121.251626,
+              34436,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            111.676073,
+            35140,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            38.627307,
+            17460,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              58.27933,
+              17492,
+              0,
+              0
+            ],
+            [
+              41.332484,
+              17448,
+              0,
+              0
+            ],
+            [
+              38.010207,
+              17444,
+              0,
+              0
+            ],
+            [
+              32.659389,
+              17536,
+              0,
+              0
+            ],
+            [
+              36.097383,
+              17388,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            38.010207,
+            17448,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            15.65316,
+            2740,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              16.123196,
+              2800,
+              0,
+              0
+            ],
+            [
+              16.21623,
+              2676,
+              0,
+              0
+            ],
+            [
+              15.946222,
+              2680,
+              0,
+              0
+            ],
+            [
+              15.265771,
+              2800,
+              0,
+              0
+            ],
+            [
+              21.088457,
+              2672,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            16.123196,
+            2680,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case": "wide.group",
+      "order": [
+        [
+          "jq",
+          "stable",
+          "jaq",
+          "qj",
+          "gojq"
+        ],
+        [
+          "stable",
+          "qj",
+          "jq",
+          "jaq",
+          "gojq"
+        ],
+        [
+          "jq",
+          "gojq",
+          "jaq",
+          "qj",
+          "stable"
+        ],
+        [
+          "stable",
+          "gojq",
+          "jq",
+          "jaq",
+          "qj"
+        ],
+        [
+          "stable",
+          "jaq",
+          "qj",
+          "gojq",
+          "jq"
+        ],
+        [
+          "jq",
+          "gojq",
+          "stable",
+          "jaq",
+          "qj"
+        ]
+      ],
+      "results": {
+        "jq": {
+          "warmup": [
+            84.150774,
+            12044,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              79.63604,
+              12028,
+              0,
+              0
+            ],
+            [
+              79.275833,
+              12032,
+              0,
+              0
+            ],
+            [
+              80.283992,
+              12020,
+              0,
+              0
+            ],
+            [
+              77.943514,
+              12052,
+              0,
+              0
+            ],
+            [
+              82.081136,
+              12048,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            79.63604,
+            12032,
+            0,
+            0
+          ]
+        },
+        "jaq": {
+          "warmup": [
+            41.920149,
+            21004,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              52.35416,
+              20984,
+              0,
+              0
+            ],
+            [
+              41.991685,
+              21040,
+              0,
+              0
+            ],
+            [
+              43.373687,
+              21036,
+              0,
+              0
+            ],
+            [
+              42.909282,
+              21000,
+              0,
+              0
+            ],
+            [
+              40.778459,
+              20944,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            42.909282,
+            21000,
+            0,
+            0
+          ]
+        },
+        "gojq": {
+          "warmup": [
+            47.359383,
+            16864,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              36.52063,
+              16744,
+              0,
+              0
+            ],
+            [
+              38.390814,
+              16860,
+              0,
+              0
+            ],
+            [
+              35.498445,
+              16832,
+              0,
+              0
+            ],
+            [
+              47.102719,
+              16872,
+              0,
+              0
+            ],
+            [
+              37.680295,
+              16848,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            37.680295,
+            16848,
+            0,
+            0
+          ]
+        },
+        "qj": {
+          "warmup": [
+            10.044386,
+            26760,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              9.383562,
+              26768,
+              0,
+              0
+            ],
+            [
+              9.724614,
+              26752,
+              0,
+              0
+            ],
+            [
+              11.49517,
+              26788,
+              0,
+              0
+            ],
+            [
+              11.12385,
+              26748,
+              0,
+              0
+            ],
+            [
+              9.078557,
+              26680,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            9.724614,
+            26752,
+            0,
+            0
+          ]
+        },
+        "stable": {
+          "warmup": [
+            9.414972,
+            4960,
+            0,
+            0
+          ],
+          "samples": [
+            [
+              8.386134,
+              4948,
+              0,
+              0
+            ],
+            [
+              8.26794,
+              5084,
+              0,
+              0
+            ],
+            [
+              8.174146,
+              4952,
+              0,
+              0
+            ],
+            [
+              9.457603,
+              5020,
+              0,
+              0
+            ],
+            [
+              8.651853,
+              4892,
+              0,
+              0
+            ]
+          ],
+          "median": [
+            8.386134,
+            4952,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  ]
+}
