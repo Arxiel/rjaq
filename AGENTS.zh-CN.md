@@ -19,7 +19,7 @@
 链接到指南供读者查阅细节，链接到变更记录供读者回顾发布历史。
 
 两份 README 都可以选取当前稳定构建已经验证的优势加以介绍。说明工作负载和测试条件，
-直接链接到[完整对比](docs/ai-benchmarks.md#stable-releases)，其中要包括较慢的场景、
+直接链接到[完整对比](docs/stable-comparison.zh-CN.md)，其中要包括较慢的场景、
 性能退化、排除项和原始数据。如需使用图表，请选用对应语言的版本。
 单项改动或一次发布如果没有影响简介、示例或证据，就无需修改 README。
 
@@ -41,20 +41,24 @@
 默认使用最新正式发布的稳定版产物。对照发布记录和 Homebrew 配方核验 rjaq。
 在机器可读的证据中固定确切的标签、修订版本、构建 ID 和摘要。
 新增的 README 亮点、基准报告正文、表格和图表使用工具名称和观察日期，不写版本号。
-开发构建和历史测量的证据要分开标明。在 [#310](https://github.com/Constantine3/rjaq/issues/310)
-完成相应校验器的迁移前，保留已有的带版本号的历史链接。禁止将归档的测量结果改标为当前结果。
+分别标明开发构建、候选构建与历史测试结果。保持[历史对比](docs/ai-benchmarks.md#stable-releases)、
+图表和原始记录不变。禁止将归档的测量结果改标为当前结果。
 
 每项优化都要在改动前后的构建上运行受影响的基准测试，即便版本号不变也要运行。
 将原始样本保存在 `docs/benchmarks/` 中，用各自的修订版本和 SHA-256 标明两个可执行文件的身份，
 同时报告改进和退化。在[报告](docs/ai-benchmarks.md)中写明完整结果和复现步骤。
 两种语言的变更记录都要从对应条目链接到该节。
 
-即使源码构建打印的版本号与稳定版相同，也要将它与稳定版对比分开记录。
-报告的 `Measurement log` 中只保留一个 `<!-- release-benchmark: historical -->` 标记，
-紧接着的下一行写 `[rjaq X.Y.Z](benchmarks/vX.Y.Z.jsonl)`。在该处记录发布产物的摘要。
-只有当前 CLI 和配方所用的产物才可使用 `current`。修改稳定版对比表后，
-运行 `python3 scripts/benchmark_charts.py`，一并提交两种语言中有变化的图表。
-再次运行 `python3 scripts/check-readmes.py`。
+归档的 `Measurement log` 中须保留唯一的 `<!-- release-benchmark: historical -->` 标记、
+下一行带版本号的链接和发布产物的摘要。新增结果时，核对 `docs/benchmarks/stable.json`
+中的测试条件、`docs/benchmarks/stable-tools.json` 中的工具身份
+和 `docs/benchmarks/stable.jsonl` 中的原始样本。在主线上审查对照程序、加载器和查询，
+再将摘要固定在 `scripts/stable-peers.sha256` 中。审查发布版或候选版的身份及采样器输出的原始行后，
+将 `docs/benchmarks/stable.json` 的小写 SHA-256 摘要和一个 LF 换行符写入
+`docs/benchmarks/stable-run.sha256`。将这份审查记录与清单、原始样本一同保存。
+没有横评时不要保留这三个文件。运行 `python3 scripts/benchmark_charts.py`
+更新双语报告、图表和 README 的性能对比部分。审阅两种语言的内容并运行
+`python3 scripts/check-readmes.py`。核实公开发布的程序及其实测结果后，才能在首页介绍性能。
 
 ## 版本变更
 

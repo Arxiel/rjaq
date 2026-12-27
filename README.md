@@ -47,15 +47,7 @@ See the [installation guide](docs/guide.md) for verification, Homebrew trust pro
 
 ## Benchmarks
 
-**351.94 MiB of agent logs. 2.32 MiB peak RSS.**
-
-[rjaq 0.14.0](docs/ai-benchmarks.md#stable-releases) grouped 3,013 public
-SWE-smith trajectories by model and counted attempts and solved tasks in **356.54 ms**.
-The chart shows historical Linux x86-64 results, with medians of 5 runs per query.
-
-![Time and peak memory for rjaq, jq and jaq on SWE-smith and BFCL](docs/public-benchmarks.svg)
-
-[Datasets and filters](docs/ai-benchmarks.md#public-data) · [Raw samples](docs/ai-benchmarks.md#measurement-log) · [Reproduce the comparison](docs/ai-benchmarks.md#reproduce-the-comparison)
+[Compare the tools](docs/stable-comparison.md) or browse the [earlier runs and raw samples](docs/ai-benchmarks.md#stable-releases).
 
 ## Agent workflows
 
@@ -75,7 +67,7 @@ rjaq -cs --max-group-bytes 1048576 \
 
 The 1 MiB budget covers grouping buffers. The process can use more memory.
 
-With 0.17.0, try `--check` before sending the log. It loads the filter and
+Try `--check` before sending the log. It loads the filter and
 leaves the trace unread. Success is silent with status 0. Use `--explain`
 to inspect the plan and `--group-stats` for measurements during execution.
 

@@ -1,5 +1,6 @@
 """Compare facts that must survive translation. Review translated prose separately."""
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -7,8 +8,10 @@ import re
 from statistics import median
 import sys
 
-from benchmark_charts import REPORT, charts, read_table
+from benchmark_charts import REPORT, TOOLS, charts, read_table
 from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, visible_text
+from stable_evidence import load_comparison
+from stable_report import comparison
 
 
 def check_release():
@@ -77,6 +80,43 @@ def check_release():
     if not measurements:
         raise ValueError(f"{log} has no measurements for {measured}")
     return measured, measurements
+
+
+def check_archive(gallery):
+    """The old report and its inputs survive even when the featured release changes."""
+    archive = REPORT.parent / "benchmarks/v0.14.0.jsonl"
+    data = archive.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    # A modified generator and its regenerated output can agree with each other.
+    hashes = [f"{digest}  {archive.as_posix()}"]
+    hashes.extend(f"{hashlib.sha256(Path(name).read_bytes()).hexdigest()}  {name}" for name in sorted(gallery))
+    lock = Path(__file__).with_name("benchmark-archive.sha256")
+    report = REPORT.read_text(encoding="utf-8")
+    if (hashes != lock.read_text(encoding="utf-8").splitlines() or digest not in report
+            or "<!-- release-benchmark: historical -->" not in report):
+        raise ValueError(f"Restore the original {archive}, historical record and gallery from {lock.name}")
+
+    versions, table = read_table()
+    # The archived captions map to the raw rjaq queries in file order.
+    captions = hashlib.sha256("\n".join(table).encode()).hexdigest()
+    if captions != "11229657cd0257e05b3ca0553a875587aa7859367836af2457ed65d47ca05578":
+        raise ValueError(f"{REPORT} changed the historical workloads or their order")
+    entries = [json.loads(line) for line in data.splitlines()]
+    identities = {r["program"]: (r["version"].replace("jq-", "jq "), r["sha256"]) for r in entries}
+    for name, (label, sha) in identities.items():
+        if f"| `{name}` | {label.split()[1]} | `{sha}` |" not in report:
+            raise ValueError(f"{REPORT} changed the historical {name} identity")
+    if versions != [identities[role][0] for role in TOOLS]:
+        raise ValueError(f"{REPORT} changed the historical table header")
+    rows = {(r["suite"], r["case"], r["program"]): r.get("samples", []) for r in entries
+            if r["suite"] in ("public", "results", "budgets")}
+    cases = [(suite, case) for suite, case, role in rows if role == "rjaq"]
+    for (name, cells), (suite, case) in zip(table.items(), cases, strict=True):
+        for tool, cell in zip(TOOLS, cells):
+            samples = rows.get((suite, case, tool), [])
+            expected = [f"{median(column):.2f}" for column in zip(*samples)] if samples else None
+            if cell != expected:
+                raise ValueError(f"{REPORT} historical {name} / {tool} differs from {archive}")
 
 
 def check_community():
@@ -158,6 +198,8 @@ def check_charts(measured, measurements):
             if figures and not any(figures <= sample_figures(row) for row in measurements):
                 raise ValueError(f"{path} benchmark figures do not match a single {measured} sample row")
 
+    return gallery
+
 
 def check_form_links(form, base):
     text = form.read_text(encoding="utf-8")
@@ -196,7 +238,9 @@ def main():
     try:
         check_community()
         measured, measurements = check_release()
-        check_charts(measured, measurements)
+        gallery = check_charts(measured, measurements)
+        check_archive(gallery)
+        comparison(load_comparison(Path.cwd()))
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         success = False

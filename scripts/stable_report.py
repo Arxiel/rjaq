@@ -1,0 +1,382 @@
+"""Build and check the two public views of a verified, offline comparison."""
+
+from html import escape, unescape
+from pathlib import Path
+import re
+from textwrap import wrap
+from math import ceil, floor, log10
+from xml.etree import ElementTree
+
+from benchmark_charts import STYLE
+from doc_pairs import LINK, link_targets, sections, visible_text
+from stable_evidence import DUCKDB_THREADS, TOOLS, WORKLOADS
+
+
+# All data, including the highlight selector, comes from stable_evidence.
+CHANNEL = {"candidate": ("Release candidate", "候选版"), "stable": ("Stable release", "稳定版")}
+MODE = {"same-cli": ("Same command", "相同命令"), "native": ("Native equivalents", "原生等价查询")}
+INPUT = {"stdin-file": ("File redirected to stdin", "文件重定向到标准输入"),
+         "file": ("File path", "文件路径"), "pipe": ("Pipe", "管道")}
+STATUS = {"excluded": ("Excluded", "已排除"), "unsupported": ("Unsupported", "不支持"),
+          "mismatch": ("Mismatch", "结果不符"), "failed": ("Failed", "失败")}
+
+
+def caption(group, zh):
+    return " · ".join((group["title"][zh], MODE[group["mode"]][zh], INPUT[group["transport"]][zh]))
+
+
+def display_name(tool, zh):
+    if tool in DUCKDB_THREADS:
+        count = DUCKDB_THREADS[tool]
+        unit = "线程" if zh else "thread" if count == 1 else "threads"
+        return f"DuckDB {count} {unit}"
+    if tool == "tq-raised":
+        return "tq (128 MiB)"
+    return tool
+
+
+def ordered(rows):
+    """Keep the measurement order except for placing thread settings side by side."""
+    rows = list(rows)
+    variants = sorted((row for row in rows if row["tool"] in DUCKDB_THREADS),
+                      key=lambda row: DUCKDB_THREADS[row["tool"]])
+    for row in rows:
+        if row["tool"] in DUCKDB_THREADS:
+            yield from variants
+            variants = []
+        else:
+            yield row
+
+
+def axis(rows, key):
+    """Place the complete sample range on a labelled base-10 axis."""
+    low = min(row["ranges"][key][0] for row in rows)
+    high = max(row["ranges"][key][1] for row in rows)
+    left = floor(log10(low))
+    right = max(left + 1, ceil(log10(high)))
+
+    def position(value):
+        return (log10(value) - left) * 226 / (right - left)
+
+    step = ceil((right - left) / 3)
+    ticks = list(range(left, right, step)) + [right]
+    if len(ticks) > 2 and right - ticks[-2] < step:
+        ticks.pop(-2)
+    return [(position(10 ** power), f"{10 ** power:g}") for power in ticks], position
+
+
+def render_chart(data, group, zh):
+    """The table keeps outcomes for every tool. Plot only verified distributions."""
+    rows = [row for row in ordered(group["rows"]) if row["status"] == "verified"]
+    skipped = len(group["rows"]) - len(rows)
+    labels = [wrap(display_name(row["tool"], zh), 18) for row in rows]
+    heights = [max(44, 25 * len(label) + 14) for label in labels]
+    bottom = 160 + sum(heights)
+    caption_text = caption(group, zh)
+    stamp = f'{CHANNEL[data["channel"]][zh]} · {data["date"]}'
+    metrics = [(254, "ms", "耗时" if zh else "Wall time", "ms"),
+               (620, "mib", "峰值常驻内存" if zh else "Peak RSS", "MiB")]
+    note = ("对数刻度 · 圆点为中位数，线段为最小值至最大值。越靠左越好。" if zh else
+            "Log scale · Dots show medians. Lines span the full range. Lower is better.")
+    foot = (f"{len(rows)} 项通过，另 {skipped} 项见结果表" if zh else
+            f"{len(rows)} verified · {skipped} others in table")
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 {bottom + 56}" '
+        f'width="960" height="{bottom + 56}" role="img" aria-labelledby="title desc">',
+        f'<title id="title">{escape(caption_text)} · {stamp}</title>',
+        f'<desc id="desc">{note} {foot}</desc>',
+        STYLE,
+        """<style>
+.grid { stroke: #ded9d1; stroke-dasharray: 3 5 }
+.interval { stroke: #526a77; stroke-width: 3; stroke-linecap: round }
+.point { fill: #526a77 }
+.interval.selected { stroke: #a73f1d }
+.point.selected { fill: #a73f1d }
+@media (prefers-color-scheme: dark) {
+  .grid { stroke: #595753 }
+  .interval { stroke: #a9c8d4 } .point { fill: #a9c8d4 }
+  .interval.selected { stroke: #ffb18e } .point.selected { fill: #ffb18e }
+}
+</style>""",
+        f'<rect class="paper" x=".5" y=".5" width="959" height="{bottom + 55}" rx="14"/>',
+    ]
+
+    def text(x, y, label, style="", align="start"):
+        svg.append(f'<text x="{x}" y="{y}" class="{style}" text-anchor="{align}">{escape(label)}</text>')
+
+    text(24, 37, group["title"][zh], "name")
+    text(936, 37, stamp, "foot", "end")
+    text(24, 69, f'{MODE[group["mode"]][zh]} · {INPUT[group["transport"]][zh]}', "detail")
+    text(24, 112, "工具" if zh else "Tool", "heading")
+    scales = {}
+    for x, key, title, unit in metrics:
+        text(x, 112, f"{title} ({unit})", "heading")
+        ticks, scales[key] = axis(rows, key)
+        for shift, label in ticks:
+            px = round(x + shift, 2)
+            text(px, 143, label, "unit", "middle")
+            svg.append(f'<path class="grid" d="M{px} 155V{bottom}"/>')
+    top = 160
+    for row, label, size in zip(rows, labels, heights):
+        mid = top + size // 2
+        selected = row["tool"] == "rjaq"
+        accent = " selected" if selected else ""
+        for i, line in enumerate(label):
+            text(24, mid + 6 + 25 * i - 12 * (len(label) - 1), line, "tool focus" if selected else "tool")
+        for x, key, title, unit in metrics:
+            lo, hi = row["ranges"][key]
+            value = row[key]
+            start, center, end = (x + scales[key](v) for v in (lo, value, hi))
+            tooltip = f'{title} · {value:.2f} {unit} ({lo:.2f}–{hi:.2f})'
+            svg.append(f'<g><title>{escape(tooltip)}</title>'
+                       f'<path class="interval{accent}" d="M{start:.2f} {mid}H{end:.2f}"/>'
+                       f'<circle class="point{accent}" cx="{center:.2f}" cy="{mid}" r="5.5"/></g>')
+            text(x + 320, mid + 6, f"{value:.2f}", "focus" if selected else "", "end")
+        top += size
+    svg.append(f'<path class="rule" d="M24 {top + 4}H936"/>')
+    text(24, bottom + 36, note, "foot")
+    text(936, bottom + 36, foot, "foot", "end")
+    return "\n".join(svg + ["</svg>", ""])
+
+
+def chart_path(group, suffix):
+    key = group["id"]
+    if not re.fullmatch("[a-z0-9][a-z0-9-]*", key):
+        raise ValueError(f"Invalid comparison group name {key}")
+    return Path(f"docs/stable-{key}-benchmarks{suffix}.svg")
+
+
+def reproduce(zh):
+    """The replay uses local paths. They never enter the public run manifest."""
+    command = (
+        "mkdir -p inputs\n"
+        "PYTHONPATH=scripts python3 - <<'PY'\n"
+        "from pathlib import Path\n"
+        "import public_data as data\n"
+        "for source in (data.SWE, data.BFCL):\n"
+        "    data.checked(Path('inputs'), source, True)\n"
+        "PY\n"
+        "jq '{channel, rjaq, release}' docs/benchmarks/stable.json > identity.json\n"
+        "taskset -c 0,2,4,6,16,18,20,22 python3 scripts/stable_trials.py --identity identity.json "
+        "--paths paths.json --public inputs --output new-run"
+    )
+    return [
+        "## 复现本次对比" if zh else "## Reproduce this comparison",
+        ("每轮按固定种子打乱顺序。耗时包括启动进程，峰值常驻内存由 GNU time 记录。输入转换在计时前完成。"
+         "每次限 120 秒和 4 GiB 常驻内存。记录失败、超限和输出差异，均不参与排名。"
+         "DuckDB 用相同的 SQL 分别设置 1、2、8 个线程，内存参数为 2 GB。"
+         "原生输出格式单独核验，单核对照只给命令行组分配 1 个逻辑 CPU。" if zh else
+         "A fixed seed shuffles each round. Time includes process startup. GNU time records peak RSS. "
+         "Inputs are converted before timing. Each run has a 120 second and 4 GiB RSS limit. "
+         "Failures, limit violations and mismatches stay visible and unranked. "
+         "DuckDB runs the same SQL with 1, 2 and 8 threads and a 2 GB memory setting. "
+         "Native framing is checked separately. The single-core CLI control uses 1 logical CPU."),
+        ("先核对发布页、标签指向的提交和下载文件摘要，候选版则核对源提交和本地构建。"
+         "离线检查只能核对所记录的证据。按工具清单准备私有的 `paths.json`，"
+         "为每个工具填入 `program` 和 `files` 中各项的绝对路径，例如 `{\"jq\":{\"program\":\"/opt/bin/jq\"}}`。"
+         "包含 `rjaq`，省略复用程序的 `duckdb-single`、`duckdb-eight`、`tq-raised`。" if zh else
+         "Check the release page, the commit behind the tag and the downloaded digests, or the source commit and "
+         "local build for a candidate. Offline checks can only validate the recorded evidence. In a private "
+         "`paths.json`, map each tool to absolute paths for `program` and each key in its `files`, "
+         "for example `{\"jq\":{\"program\":\"/opt/bin/jq\"}}`. Include `rjaq`. Omit the aliases "
+         "`duckdb-single`, `duckdb-eight` and `tq-raised`."),
+        ("在上述 Linux 环境中使用带 `hashlib.file_digest` 的 Python、DuckDB 的 Python 包、jq、"
+         "curl、GNU time 和 util-linux。以下命令会下载固定输入。按本机拓扑选择 8 个不同的物理核，"
+         "并指定尚不存在的输出目录。逐次核对 `wall_ns`、`peak_kib`、退出码和输出摘要。" if zh else
+         "Use the Linux setup above with Python supporting `hashlib.file_digest`, the DuckDB Python package, jq, "
+         "curl, GNU time and util-linux. These commands download the pinned inputs. Select 8 distinct physical cores "
+         "for your topology and a new output directory. Inspect `wall_ns`, `peak_kib`, exit codes and output hashes "
+         "for each trial."),
+        f"```sh\n{command}\n```",
+    ]
+
+
+def report(data, suffix):
+    zh = bool(suffix)
+    parts = ["# 性能对比" if zh else "# Benchmark comparison",
+             "[English](stable-comparison.md) | 简体中文" if zh else
+             "English | [简体中文](stable-comparison.zh-CN.md)"]
+    if not data:
+        parts.append("当前稳定版还没有经过核验的横评结果。下方归档保留了早期版本的测试条件和原始数据。" if zh else
+                     "We have no verified comparison for the current stable release. "
+                     "The archive below preserves earlier results and their test conditions.")
+        parts.append(f'[{"查看对照工具和查询" if zh else "Review the tools and queries"}]({TOOLS})')
+    else:
+        parts.append(f'**{CHANNEL[data["channel"]][zh]} · {data["date"]}** · {data["platform"]} · '
+                     f'{data["cores"]} {"个可用核心" if zh else "available cores"} · {data["cpu"]}')
+        parts.append("每项先预热一次，耗时和峰值常驻内存分别取中位数。仅统计输出通过校验的工具。"
+                     "相同命令和原生等价查询分开列出，请在各组内比较。" if zh else
+                     "After one warm-up, we report separate medians for wall time and peak RSS for verified outputs. "
+                     "Compare tools within each group. Identical commands and native equivalents run separately.")
+        parts.append(f'[{"测量条件" if zh else "Run details"}]({data["manifest"]}) · '
+                     f'[{"程序和命令" if zh else "Programs and commands"}]({TOOLS}) · '
+                     f'[{"全部样本和失败记录" if zh else "All samples and failures"}]({data["raw"]})')
+        parts.append("按任务展开各组，查看命令、所有结果和排除原因。分布图只绘制已核验的结果，圆点为中位数，"
+                     "线段为最小值至最大值，横轴使用对数刻度。" if zh else
+                     "Expand a group for its command, all results and exclusions. The plots show verified medians "
+                     "as dots and the full range as lines on logarithmic axes.")
+        for key in dict.fromkeys(g["workload"] for g in data["groups"]):
+            case = WORKLOADS[key]
+            parts.append(f'## {case["title"][zh]}')
+            records = "1 record" if case["records"] == 1 else f'{case["records"]:,} records'
+            parts.append(f'{case["records"]:,} 条记录 · {case["bytes"]:,} 字节' if zh else
+                         f'{records} · {case["bytes"]:,} bytes')
+            for group in (g for g in data["groups"] if g["workload"] == key):
+                cores = group["cores"]
+                label = f"{cores} 核" if zh else "1 core" if cores == 1 else f"{cores} cores"
+                mode = f'{MODE[group["mode"]][zh]} · {INPUT[group["transport"]][zh]} · {label}'
+                passed = sum(row["status"] == "verified" for row in group["rows"])
+                summary = f'{mode} · {passed}/{len(group["rows"])} {"项通过" if zh else "verified"}'
+                parts.append(f"<details><summary>{summary}</summary>")
+                parts.append(f'```sh\n{group["query"]}\n```')
+                chart = chart_path(group, suffix).name
+                parts.append(f'[{group["runs"]} 次测量的耗时与内存分布图]({chart})' if zh else
+                             f'[Time and memory distribution over {group["runs"]} runs]({chart})')
+                table = ["| 工具 | 耗时（ms） | 峰值常驻内存（MiB） | 结果 |" if zh else
+                         "| Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |", "|---|---:|---:|---|"]
+                for row in ordered(group["rows"]):
+                    detail = row["detail"][zh]
+                    if row["status"] == "verified":
+                        times = f'{row["ms"]:.2f} | {row["mib"]:.2f}'
+                    else:
+                        times = "— | —"
+                        detail = STATUS[row["status"]][zh] + " · " + detail
+                    table.append(f'| {display_name(row["tool"], zh)} | {times} | {detail} |')
+                parts.extend(["\n".join(table), "</details>"])
+        parts.extend(reproduce(zh))
+    parts.extend(["## 历史数据" if zh else "## Archive",
+                  "[历史对比](ai-benchmarks.md#stable-releases) · "
+                  "[原始样本](ai-benchmarks.md#measurement-log) · "
+                  "[复现方法](ai-benchmarks.md#reproduce-the-comparison)" if zh else
+                  "[Historical comparison](ai-benchmarks.md#stable-releases) · "
+                  "[Raw samples](ai-benchmarks.md#measurement-log) · "
+                  "[Reproduction steps](ai-benchmarks.md#reproduce-the-comparison)"])
+    return "\n\n".join(parts) + "\n"
+
+
+def highlight(data, suffix):
+    zh = bool(suffix)
+    target = f"docs/stable-comparison{suffix}.md"
+    if not data or not data["highlight"]:
+        return (f"[查看性能对比]({target})或查阅[历史测试和原始样本](docs/ai-benchmarks.md#stable-releases)。" if zh else
+                f"[Compare the tools]({target}) or browse the [earlier runs and raw samples]"
+                "(docs/ai-benchmarks.md#stable-releases).")
+    group = next((g for g in data["groups"] if g["id"] == data["highlight"]), None)
+    if (data["channel"] != "stable" or data["highlight"] != "swe-outcomes" or not group
+            or group["mode"] != "same-cli" or group["transport"] != "stdin-file"):
+        raise ValueError("Homepage requires a verified stable SWE-smith grouping run")
+    matches = [row for row in group["rows"] if row["tool"] == "rjaq" and row["status"] == "verified"]
+    if len(matches) != 1:
+        raise ValueError("Homepage needs one verified rjaq result")
+    mib = f'{matches[0]["mib"]:.2f} MiB'
+    count = f'{group["records"]:,}'
+    size = f'{group["bytes"] / 2**20:.2f} MiB'
+    conditions = f'{data["date"]} · {data["platform"]} · {data["cpu"]}'
+    if zh:
+        return (f"稳定版 rjaq 用 `group_by(.model)` 按模型汇总 {count} 条 SWE-smith 执行轨迹（{size}），"
+                f"统计尝试次数和解决的任务数。{group['runs']} 次测量的峰值常驻内存中位数为 **{mib}**。\n\n"
+                f"{conditions} · {data['cores']} 个可用核心 · 文件重定向到标准输入。"
+                f"[完整对比、命令和原始样本]({target})")
+    return (f"Stable rjaq grouped {count} SWE-smith trajectories ({size}) with `group_by(.model)` "
+            f"to count attempts and solved tasks by model. Median peak RSS was **{mib}** "
+            f"over {group['runs']} measured runs.\n\n"
+            f"{conditions} · {data['cores']} available cores · File redirected to stdin. "
+            f"[Full comparison, commands and samples]({target})")
+
+
+def versionless(path, text):
+    if re.search(r"\d+\.\d+\.\d+|\bv\d+\.\d+|(?:rjaq|jq|jaq)[ -]\d+\.\d+", unescape(text)):
+        raise ValueError(f"{path} exposes a version in the comparison or its artwork")
+
+
+def check_svg(path, text):
+    # Check rendered and accessible text independently of regeneration.
+    try:
+        svg = ElementTree.fromstring(text)
+    except ElementTree.ParseError as error:
+        raise ValueError(f"{path} is invalid SVG: {error}") from error
+    for node in svg.iter():
+        if node.tag.rsplit("}", 1)[-1] in ("title", "desc", "text"):
+            versionless(path, "".join(node.itertext()))
+        for key in ("aria-label", "aria-description", "title", "alt"):
+            versionless(path, node.get(key, ""))
+
+
+def check_other_claims(path, heading):
+    # Code examples and explicit buffer budgets aren't measured results. Keep
+    # the rest of the introduction independent of the generated figures.
+    amount = r"\d+(?:[.,]\d+)?\s*[KMGT]i?B"
+    duration = r"\d+(?:[.,]\d+)?\s*(?:ms|µs|ns|毫秒)"
+    budget = r"(?:input |output |memory )?(?:budget|limit|cap|buffers?)|预算|上限|限额|缓冲区"
+    rank = (r"\b(?:fastest|quickest|(?:least|lowest) (?:peak )?(?:memory|RSS)"
+            r"|(?:wins?|won) on (?:elapsed |wall )?(?:time|speed))\b"
+            r"|最快|最省内存|耗时最短|(?:内存|耗时|RSS)\s*(?:占用)?\s*最低")
+    subject = (r"(?<![a-z])rjaq(?![a-z])|\b(?:our|tool|overall|benchmark)\b"
+               r"|^\s*(?:the )?fastest|同类|所有场景|工具|^\s*(?:速度)?最快")
+    for section in sections(path):
+        if section.level == 2 and section.heading == heading:
+            continue
+        prose = re.sub(rf"`(rjaq|{amount}|{duration})`", r"\1", section.prose)
+        prose = unescape(LINK.sub(r"\2", visible_text(prose))).replace("*", "")
+        prose = re.sub(rf"{amount}\s*(?:{budget})|(?:{budget})\s*(?:of|is|为)?\s*{amount}", "", prose, flags=re.I)
+        if re.search(rf"(?:{amount}|{duration})(?![a-z])", prose, re.I):
+            raise ValueError(f"{path} has a measurement outside the benchmark section")
+        # A filter can find the fastest request in a log.
+        prose = re.sub(r"\b(?:fastest|quickest) (?:tool )?(?:call|request|trace)s?\b"
+                       r"|最快的?(?:工具)?(?:调用|请求|轨迹)", "", prose, flags=re.I)
+        for sentence in re.split(r"[。！？]|[.!?]\s+|\n\s*\n", prose):
+            if re.search(rank, sentence, re.I) and re.search(subject, sentence, re.I):
+                raise ValueError(f"{path} has an unsupported benchmark ranking")
+
+
+def home(data, suffix):
+    path = Path(f"README{suffix}.md")
+    source = path.read_text(encoding="utf-8")
+    start, end = ("性能对比", "智能体工作流") if suffix else ("Benchmarks", "Agent workflows")
+    header, next_section = f"\n## {start}\n\n", f"\n\n## {end}\n"
+    if source.count(header) != 1 or source.count(next_section) != 1:
+        raise ValueError(f"{path} needs one benchmark section before {end}")
+    before, _, rest = source.partition(header)
+    _, sep, after = rest.partition(next_section)
+    if not sep:
+        raise ValueError(f"{path} needs {start} before {end}")
+    check_other_claims(path, start)
+    page = before + header + highlight(data, suffix) + sep + after
+    versionless(path, LINK.sub(r"\2", page))
+    # Markdown images and responsive HTML pictures, including the shared banner.
+    visible = visible_text(page)
+    images = {url for kind, _, url in link_targets(visible) if kind in ("!", "img", "reference")}
+    images.update(re.findall(r'\bsrcset=["\x27]([^"\x27]+)', visible))
+    for name in sorted(images):
+        if name.endswith(".svg"):
+            image = Path(name)
+            if not image.resolve().is_relative_to(Path.cwd()):
+                raise ValueError(f"{path} links an image outside the checkout")
+            check_svg(image, image.read_text(encoding="utf-8"))
+    return path, page
+
+
+def comparison_files(data):
+    for suffix in ("", ".zh-CN"):
+        yield home(data, suffix)
+        page = Path(f"docs/stable-comparison{suffix}.md")
+        body = report(data, suffix)
+        versionless(page, LINK.sub(r"\2", body))
+        yield page, body
+        for group in data["groups"] if data else []:
+            path = chart_path(group, suffix)
+            svg = render_chart(data, group, bool(suffix))
+            check_svg(path, svg)
+            yield path, svg
+
+
+def comparison(data, *, write=False):
+    outputs = dict(comparison_files(data))
+    stale = set(Path("docs").glob("stable-*-benchmarks*.svg")) - outputs.keys()
+    if stale:
+        raise ValueError(f"Archive stale comparison charts: {sorted(map(str, stale))}")
+    for path, expected in outputs.items():
+        if write:
+            path.write_text(expected, encoding="utf-8")
+        elif not path.is_file() or path.read_text(encoding="utf-8") != expected:
+            raise ValueError(f"Regenerate {path} with python3 scripts/benchmark_charts.py")

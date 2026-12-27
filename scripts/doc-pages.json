@@ -13,6 +13,7 @@
     "docs/release-ci.md",
     "docs/roadmap.md",
     "docs/scripting.md",
+    "docs/stable-comparison.md",
     "docs/translation-glossary.md",
     "tests/jsonl_order.md",
     "tests/upstream/README.md"

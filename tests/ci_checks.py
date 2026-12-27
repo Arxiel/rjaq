@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -604,7 +605,7 @@ def check_compatibility(work, check):
 
 
 def check_benchmarks(work, check):
-    """Start every mutation from a small, valid release comparison."""
+    """Exercise the real archive and preserve the original release validator fixtures."""
     report = work / "docs/ai-benchmarks.md"
     text = report.read_text()
     version = re.search(r"^\| Workload \| rjaq ([0-9.]+) \|", text, re.M)[1]
@@ -637,23 +638,57 @@ def check_benchmarks(work, check):
         formula.write_text(f'  version "{package}"\n  sha256 "{asset}"\n')
         log.write_text("".join(json.dumps(r) + "\n" for r in controls + ([row] if rows is None else rows)))
 
-    ok = "Benchmark charts are up to date"
+    check(0, "Benchmark charts are up to date")
+    archived = log.read_text()
+    log.write_text("".join(line for line in archived.splitlines(True) if json.loads(line)["program"] != "jq"))
+    check(1, "Restore the original")
+    log.write_text(archived)
+    changed = ("scripts/benchmark_charts.py", "docs/public-benchmarks.zh-CN.svg")
+    for name in changed:
+        path = work / name
+        path.write_text(path.read_text().replace("公开智能体数据性能对比", "改过的标题"))
+    check(1, "historical record and gallery")
+    for name in changed:
+        shutil.copy(ROOT / name, work / name)
+    # This row isn't charted. Re-rendering all SVGs cannot vouch for its numbers.
+    report.write_text(report.read_text().replace("30.12 / 2.32", "90.12 / 2.32", 1))
+    check(1, "differs from docs/benchmarks/")
+    shutil.copy(ROOT / "docs/ai-benchmarks.md", report)
+    originals = [page.read_text() for page in docs]
+    for page, prior, heading in zip(docs, originals, ("## Benchmarks", "## 性能对比")):
+        page.write_text(prior.replace(heading + "\n\n", heading + "\n\n999.25 ms\n\n"))
+    check(1, "Regenerate README.md")
+    for page, prior in zip(docs, originals):
+        page.write_text(prior)
+
+    def valid_legacy():
+        # These artificial rows still pass the original format and chart checks.
+        # They may no longer replace the published archive in a complete checkout.
+        previous = Path.cwd()
+        try:
+            os.chdir(work)
+            legacy = runpy.run_path("scripts/check-readmes.py")
+            legacy["check_charts"](*legacy["check_release"]())
+        finally:
+            os.chdir(previous)
+        check(1, "Restore the original")
+
     newer = "999.0.0"
     fixture("historical", newer, newer, "b" * 64)
-    check(0, ok)
+    valid_legacy()
     fixture()
-    check(0, ok)
+    valid_legacy()
     # A text-only highlight is checked against the samples too.
     for doc in docs:
         doc.write_text(home(doc) + f"{comparison} 3.00 ms\n")
-    check(0, ok)
+    valid_legacy()
     for doc in docs:
         doc.write_text(doc.read_text().replace("3.00 ms", "99.00 ms"))
     check(1, "benchmark figures do not match a single")
     # The complete comparison remains verifiable without any homepage charts.
     for doc, prose in zip(docs, ("A command-line query tool.", "命令行查询工具。")):
         doc.write_text(home(doc) + prose + "\n")
-    check(0, ok)
+    valid_legacy()
     chart = work / "docs/budget-benchmarks.zh-CN.svg"
     original_chart = chart.read_text()
     chart.write_text("out of date")
@@ -709,12 +744,12 @@ def check_benchmarks(work, check):
     fixture("historical", newer, newer, "b" * 64)
     for doc in docs:
         doc.write_text(doc.read_text() + f"\n### Source\n\n{label} (source)\n")
-    check(0, ok)
+    valid_legacy()
     # A source build can share the release version and have its own binary.
     source_table = ("\n## Source build\n\n| Role | Version | Executable SHA-256 |\n|---|---|---|\n"
                     f"| `rjaq` | {version} | `{'b' * 64}` |\n")
     report.write_text(text + source_table)
-    check(0, ok)
+    valid_legacy()
     report.write_text(text.replace(digest, "missing") + source_table.replace("b" * 64, digest))
     check(1, f"needs one release asset digest for {label}")
 def check_portable_doc_paths():
@@ -801,7 +836,8 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
-    subprocess.run([sys.executable, ROOT / "tests/stable_checks.py"], check=True)
+    for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks"):
+        subprocess.run([sys.executable, ROOT / f"tests/{suite}.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/verify_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
         work = Path(tmp)

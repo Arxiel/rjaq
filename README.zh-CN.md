@@ -47,15 +47,7 @@ rjaq --version
 
 ## 性能对比
 
-**汇总 351.94 MiB 智能体日志，峰值常驻内存仅 2.32 MiB。**
-
-[rjaq 0.14.0](docs/ai-benchmarks.md#stable-releases) 按模型汇总 SWE-smith 公开数据集中的
-3,013 条执行轨迹，统计各模型的尝试次数和解决的任务数，耗时 **356.54 ms**。
-下图为 Linux x86-64 上的历史测试结果，每项查询取 5 次运行的中位数。
-
-![rjaq、jq 和 jaq 处理 SWE-smith 与 BFCL 数据的耗时和峰值常驻内存](docs/public-benchmarks.zh-CN.svg)
-
-[数据集和查询](docs/ai-benchmarks.md#public-data) · [原始样本](docs/ai-benchmarks.md#measurement-log) · [复现方法](docs/ai-benchmarks.md#reproduce-the-comparison)
+[查看性能对比](docs/stable-comparison.zh-CN.md)或查阅[历史测试和原始样本](docs/ai-benchmarks.md#stable-releases)。
 
 ## 智能体工作流
 
@@ -75,7 +67,7 @@ rjaq -cs --max-group-bytes 1048576 \
 
 这里的 1 MiB 预算只限制分组缓冲区，进程实际占用的内存可能更高。
 
-也可以先用 0.17.0 的 `--check` 预检，成功时返回 0，不输出内容。它会加载过滤器，
+也可以先用 `--check` 预检，成功时返回 0，不输出内容。它会加载过滤器，
 但不会读取轨迹数据。`--explain` 可查看计划，`--group-stats` 则在执行时报告实际用量。
 
 ```sh
