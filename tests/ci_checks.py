@@ -836,7 +836,8 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
-    for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks"):
+    for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
+                  "benchmark_history_checks", "benchmark_sections_checks"):
         subprocess.run([sys.executable, ROOT / f"tests/{suite}.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/verify_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:

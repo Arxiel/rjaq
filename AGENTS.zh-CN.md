@@ -60,6 +60,12 @@
 更新双语报告、图表和 README 的性能对比部分。审阅两种语言的内容并运行
 `python3 scripts/check-readmes.py`。核实公开发布的程序及其实测结果后，才能在首页介绍性能。
 
+将审定的历史数据文件按原路径、字节数和 SHA-256 摘要追加到
+`scripts/benchmark-history.tsv`。在 `scripts/benchmark-sections.json`
+中登记新增章节和中英文页面指向它们的链接。保留原有文件和链接。
+当前横评文件和审阅摘要单独校验。复核清单差异后离线运行
+`python3 scripts/check-readmes.py`。
+
 ## 版本变更
 
 每次提升版本号都必须交付一项具体且可验证的改进。在发布说明中描述用户可感知的变化，
