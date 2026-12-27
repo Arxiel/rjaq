@@ -1,0 +1,31 @@
+{
+  "channel": "candidate",
+  "release": null,
+  "rjaq": {
+    "source": "https://github.com/Constantine3/rjaq",
+    "url": "https://github.com/Constantine3/rjaq/tree/ad961a8762e9eb2a197a11f90a6729537c44f5eb",
+    "sha256": "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
+    "build": "candidate",
+    "version": "0.18.0",
+    "files": {}
+  },
+  "schema": 1,
+  "date": "2026-12-27",
+  "platform": "Linux x86-64",
+  "cpu": "AMD EPYC",
+  "cores": 8,
+  "cpus": [
+    0,
+    2,
+    4,
+    6,
+    16,
+    18,
+    20,
+    22
+  ],
+  "seed": 617,
+  "formula_sha256": "cfbae442721455cd23a69f8fe2b7cad6c18ac7641d947cc96ac7fc9937346874",
+  "raw_sha256": "f9bb64db87dc955ef69de3b9b6b8f494a3fc3efd1f6f73d80c9ada9d4a622bdc",
+  "tools_sha256": "0488cfd72d2ce20747f763c60d76c675cec87bef020e9f8a64182f73c9c235b4"
+}
