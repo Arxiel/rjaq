@@ -484,14 +484,26 @@ class AgentCLI(unittest.TestCase):
     def test_capability_consumer(self):
         # The scripting guide reads only fields it understands. No result
         # means the caller should try the harmless compatibility probe.
-        query = ('select(.schema == 1 and (.options | type == "array")) '
-                 '| .options | any(. == "--ascii-output")')
-        records = (b'{"schema":1,"options":["--ascii-output"],"future":true}\n'
-                   b'{"schema":1,"options":["--other"]}\n'
-                   b'{"schema":2,"options":["--ascii-output"]}\n'
-                   b'{"schema":1}\n')
-        p = run(self.program, ["-c", query], records)
-        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"true\nfalse\n", b""))
+        query = ('select(length == 1) | .[0] '
+                 '| select(type == "object" and (.schema | tojson == "1") '
+                 'and (.options | type == "array")) '
+                 '| .options '
+                 '| select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$"))) '
+                 '| any(. == "--ascii-output")')
+        present = b'{"schema":1,"options":["--ascii-output"],"future":true}\n'
+        absent = b'{"schema":1,"options":["--other"]}\n'
+        for data, expected in [
+            (present, b"true\n"), (absent, b"false\n"), (b'{"schema":1,"options":[]}', b"false\n"),
+            (present + absent, b""), (b"", b""), (b'{"schema":2,"options":[]}', b""),
+            (b'{"schema":1.00000000000000001,"options":["--help"]}', b""),
+            (b'{"schema":1.0,"options":[]}', b""), (b'{"schema":1e0,"options":[]}', b""),
+            (b'{"schema":"1","options":[]}', b""),
+            (b'{"schema":1}', b""), (b'{"schema":1,"options":[null]}', b""),
+            (b'{"schema":1,"options":["--ascii-output","bad"]}', b""),
+        ]:
+            with self.subTest(data=data):
+                p = run(self.program, ["-sc", query], data)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
 
     def test_capabilities_must_be_standalone(self):
         flag = "--capabilities"
@@ -759,6 +771,133 @@ class AgentCLI(unittest.TestCase):
         for field in ("code", "line", "byte", "column", "path"):
             self.assertNotIn(field, later)
 
+    def test_fold_prefetch_failure(self):
+        data = b"[1,]"
+        message = "input starting at line 1: expected JSON value at byte 3"
+        files = {"bad.json": data, "keep.json": b"KEEP\n"}
+
+        def check(query, source, edit=()):
+            for flags in ([], ["--json-errors"]):
+                case = self.subTest(query=query, source=source, edit=edit, flags=flags)
+                with case, tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    for name, content in files.items():
+                        (root / name).write_bytes(content)
+                    args = [*flags, *edit, "-nc", query]
+                    if source != "<stdin>":
+                        args.append(source)
+                    p = run(self.program, args, data if source == "<stdin>" else b"", cwd=tmp)
+                    self.assertEqual({f.name: f.read_bytes() for f in root.iterdir()}, files)
+                    io = source == "."
+                    status = 2 if io else 5
+                    self.assertEqual((p.returncode, p.stdout), (status, b""), p.stderr)
+                    if flags:
+                        event = json.loads(p.stderr)
+                        expected = dict(kind="diagnostic", status=status, file=source)
+                        if io:
+                            self.assertTrue(event.pop("message"))
+                            expected.update(category="io")
+                        else:
+                            expected.update(category="input", code="invalid_input",
+                                            line=1, byte=3, message=message)
+                        self.assertEqual(event, expected)
+                    elif io:
+                        self.assertTrue(p.stderr.startswith(b"Error: .: "), p.stderr)
+                    else:
+                        prefix = "" if source == "<stdin>" else source + ": "
+                        self.assertEqual(p.stderr, f"Error: {prefix}{message}\n".encode())
+
+        for op in ("reduce", "foreach"):
+            for init in ("input", "inputs", "empty", "0"):
+                query = f"{op} input as $r ({init}; [.,$r])"
+                check(query, "<stdin>")
+                check(query, ".")
+                for edit in ([], ["-i"], ["-o", "keep.json"], ["-o", "new.json"]):
+                    check(query, "bad.json", edit)
+
+    def test_fold_prefetch_order_and_laziness(self):
+        for op in ("reduce", "foreach"):
+            query = f"{op} input as $r (input; [.,$r])"
+            for code, data, expected in [
+                (query, b"", b""),
+                (query, b"1\n2\n", b"[2,1]\n"),
+                (f"{op} input as $r (inputs; [.,$r])", b"1 2 3", b"[2,1]\n[3,1]\n"),
+                (f'try ({query}) catch "caught"', b"[1,]", b'"caught"\n'),
+                (f"def input: 7; {query}", b"[1,]", b"[7,7]\n"),
+                (f"{op} inputs as $r (empty; .)", b"[1,]", b""),
+                (f"{op} (input | .) as $r (empty; .)", b"[1,]", b""),
+            ]:
+                for flags in ([], ["--json-errors"]):
+                    with self.subTest(code=code, data=data, flags=flags):
+                        p = run(self.program, [*flags, "-nc", code], data)
+                        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
+    def test_path_alternative_input_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {"bad.json": b"[1,]", "bad.cbor": b"\x18", "prefix.json": b'"a"\n[1,]',
+                     "keep.json": b"KEEP\n"}
+            for name, data in files.items():
+                (root / name).write_bytes(data)
+
+            def check(name, query, *, edit=(), stdout=b""):
+                flags = ["--from", "csv"] if name == "." else []
+                args = [*flags, *edit, "-nc", query, name]
+                status = 2 if name == "." else 5
+
+                def failed(command):
+                    p = run(self.program, command, cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (status, stdout), p.stderr)
+                    self.assertEqual({p.name: p.read_bytes() for p in root.iterdir()}, files)
+                    return p.stderr
+
+                plain = failed(args)
+                event = json.loads(failed(["--json-errors", *args]))
+                message = event.pop("message")
+                self.assertTrue(message)
+                expected = dict(kind="diagnostic", status=status, file=name, category="io")
+                if status == 5:
+                    expected.update(category="input", code="invalid_input")
+                    if name.endswith(".json"):
+                        expected.update(line=2 if name == "prefix.json" else 1, byte=3)
+                self.assertEqual(event, expected)
+                self.assertEqual(plain, f"Error: {name}: {message}\n".encode())
+                return message
+
+            for name in ("bad.json", "bad.cbor", "."):
+                direct = check(name, "path(.[input])")
+                for read in ("input", "inputs"):
+                    left = f".[{read}] // .x"
+                    for query in (f"path({left})", f"({left}) = 1", f"({left}) |= ."):
+                        with self.subTest(file=name, query=query):
+                            self.assertEqual(check(name, query), direct)
+                            for target in ("keep.json", "new.json"):
+                                self.assertEqual(check(name, query, edit=("-o", target)), direct)
+                            if name != ".":
+                                self.assertEqual(check(name, query, edit=("-i",)), direct)
+
+            # A successful output may precede the failing probe. The keys
+            # inspected by the probe itself must not leak onto stdout.
+            check("prefix.json", "input, path(.[input] // .x)", stdout=b'"a"\n')
+            check("prefix.json", "path(.[inputs] // .x)")
+            check("prefix.json", "input, path(.[input] // .x)", edit=("-o", "keep.json"))
+            check("prefix.json", "(.[inputs] // .x) |= .", edit=("-i",))
+
+    def test_path_alternative_catches_and_selection(self):
+        for query, data, output in [
+            ('try path(.[input] // .x) catch "caught"', b"[1,]", b'"caught"\n'),
+            ('try ((.[inputs] // .x) = 1) catch "caught"', b"[1,]", b'"caught"\n'),
+            ('try ((.[input] // .x) |= .) catch "caught"', b"[1,]", b'"caught"\n'),
+            ('path(.[try input catch "b"] // .x)', b"[1,]", b'["x"]\n'),
+            ('{"a":false,"x":7} | (.a // .x) |= .+1', b"", b'{"a":false,"x":8}\n'),
+            ('{"a":null,"x":7} | (.a // .x) = 1', b"", b'{"a":null,"x":1}\n'),
+            ('{"a":1,"b":2,"x":3} | path(.[input] // .x), input', b'"a" "b" "c"', b'["b"]\n"c"\n'),
+        ]:
+            for flags in ([], ["--json-errors"]):
+                with self.subTest(query=query, flags=flags):
+                    p = run(self.program, [*flags, "-nc", query], data)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (0, output, b""))
+
     def test_group_error_codes(self):
         query = "group_by(.) | map(length)"
         budget = ["-cs", "--max-group-bytes", "1024"]
@@ -766,24 +905,24 @@ class AgentCLI(unittest.TestCase):
         small = b"1 2 1\n" * 64
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp, "missing")
-            for args, data, status, category, code in [
-                ([*budget, "."], b"", 2, "usage", "unsupported_group_plan"),
-                ([*budget, "length"], b"", 2, "io", "unsupported_group_plan"),
-                (["-cs", "--max-groups", "1", query], b"1 1 2", 5, "evaluation", "group_limit_exceeded"),
-                ([*budget, "--max-groups", "1", query], small, 5, "evaluation", "group_limit_exceeded"),
-                ([*budget, query], large, 5, "evaluation", "group_budget_exceeded"),
-                ([*budget, "--no-spill", query], large, 5, "evaluation", "group_budget_exceeded"),
-                ([*budget, "--no-spill", query], small, 5, "evaluation", "spill_disabled"),
-                ([*budget, "--spill-dir", missing, query], small, 2, "io", "spill_io_error"),
-                ([*budget, "--no-spill", query], small + b"[1,]", 5, "input", "invalid_input"),
-                (["-ne", "length(1)"], b"", 3, "compile", "invalid_filter"),
-                (["-ce", "."], b"1\n[1,]", 5, "input", "invalid_input"),
+            for args, data, status, category, code, expected_stdout in [
+                ([*budget, "."], b"", 2, "usage", "unsupported_group_plan", b""),
+                ([*budget, "length"], b"", 2, "io", "unsupported_group_plan", b""),
+                (["-cs", "--max-groups", "1", query], b"1 1 2", 5, "evaluation", "group_limit_exceeded", b""),
+                ([*budget, "--max-groups", "1", query], small, 5, "evaluation", "group_limit_exceeded", b""),
+                ([*budget, query], large, 5, "evaluation", "group_budget_exceeded", b""),
+                ([*budget, "--no-spill", query], large, 5, "evaluation", "group_budget_exceeded", b""),
+                ([*budget, "--no-spill", query], small, 5, "evaluation", "spill_disabled", b""),
+                ([*budget, "--spill-dir", missing, query], small, 2, "io", "spill_io_error", b""),
+                ([*budget, "--no-spill", query], small + b"[1,]", 5, "input", "invalid_input", b""),
+                (["-ne", "length(1)"], b"", 3, "compile", "invalid_filter", b""),
+                (["-ce", "."], b"1\n[1,]", 5, "input", "invalid_input", b"1\n"),
             ]:
                 with self.subTest(args=args, code=code):
                     plain = run(self.program, args, data)
                     p = run(self.program, ["--json-errors", *args], data)
-                    self.assertEqual((p.returncode, p.stdout), (status, plain.stdout))
-                    self.assertEqual(plain.returncode, status)
+                    self.assertEqual((plain.returncode, plain.stdout), (status, expected_stdout))
+                    self.assertEqual((p.returncode, p.stdout), (status, expected_stdout))
                     event = json.loads(p.stderr)
                     self.assertEqual((event["status"], event["category"], event["code"]), (status, category, code))
                     self.assertEqual(plain.stderr, f"Error: {event['message']}\n".encode())
@@ -883,6 +1022,31 @@ class AgentCLI(unittest.TestCase):
             # A missing terminator can take the parser past EOF into the appended newline and dot.
             broken.write_bytes(header + b"def answer:")
             check([include], f"{broken}: expected ';' at byte 13", file=str(broken), byte=28)
+
+            # Keep the parser's message, but locate the failure in the original module.
+            for declaration, message, byte in [
+                ('module {broken: };\ndef answer: 2;\n', "expected identifier at byte 9", 22),
+                ('include "good" {error: };', "expected identifier at byte 8", 29),
+                ('import "good" as ;', "expected a module alias", 23),
+                ('import "good";', "expected 'as' after import", 19),
+                ('include "good"', "missing ';' after module declaration", 20),
+                ('include "bad;', "unterminated string at byte 19", 19),
+                (r'include "\uD800";', "unpaired surrogate at byte 17", 17),
+                (r'module {title:"\uD800"};', "unpaired surrogate at byte 23", 23),
+                ('include -In;', "expected digit at byte 15", 15),
+                ('include 0;', "expected a module path string", 14),
+            ]:
+                broken.write_text("# 雪\n" + declaration, encoding="utf-8")
+                for args in [["--check", "-f", "./driver.jq"], ["--explain", include],
+                             ['import "middle" as m; m::wrapper'],
+                             ['include "good"; import "broken" as b; b::answer']]:
+                    check(args, message, file=str(broken), byte=byte)
+
+            # Lookup and cycle errors have no syntax position in a dependency.
+            broken.write_text('include "absent";')
+            check([include], f"module 'absent' not found (from {broken})")
+            broken.write_text('include "broken";')
+            check(["-f", "./driver.jq"], f"cyclic module import: {broken}", file="./driver.jq")
 
             # A successful import must leave later errors in the caller's own context.
             driver.write_text('include "good"; [1,;')
@@ -1075,6 +1239,51 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual(p.returncode, 2)
             self.assertEqual(json.loads(p.stderr)["file"], "missing.json")
 
+    def test_binding_error_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            missing = "./missing: 雪.txt"
+            bad = "./bad: 雪.json"
+            directory = "./dir: 雪"
+            (root / bad).write_bytes(b"1\n[1,]\n")
+            (root / directory).mkdir()
+            (root / "ok").write_bytes(b"1\n")
+            out = root / "out"
+            out.write_bytes(b"original")
+            original = set(root.iterdir())
+            for args, path, category, status in [
+                (["--rawfile", "x", missing, "$x"], missing, "io", 2),
+                (["--slurpfile", "x", missing, "$x"], missing, "io", 2),
+                (["--rawfile", "x", directory, "$x"], directory, "io", 2),
+                (["--slurpfile", "x", directory, "$x"], directory, "io", 2),
+                (["--slurpfile", "x", bad, "$x"], bad, "io", 2),
+                (["--rawfile", "a", "ok", "--slurpfile", "x", bad, "$x"], bad, "io", 2),
+                # Raw bindings are loaded before slurp bindings, even in reverse argument order.
+                (["--slurpfile", "a", bad, "--rawfile", "x", missing, "$x"], missing, "io", 2),
+                (["--rawfile", "a", "ok", "--argjson", "x", "[", "."], None, "usage", 5),
+                (["--slurpfile", "a", "ok", "missing"], None, "compile", 3),
+                (["--rawfile", "a", "ok", "-f", "missing.jq"], "missing.jq", "io", 2),
+            ]:
+                for mode in (["-o", "out"], ["--check", "-o", "out"], ["--explain"]):
+                    with self.subTest(args=args, mode=mode):
+                        flags = [*mode, *args]
+                        plain = run(self.program, flags, cwd=tmp)
+                        p = run(self.program, ["--json-errors", *flags], cwd=tmp)
+                        for result in (plain, p):
+                            self.assertEqual((result.returncode, result.stdout), (status, b""))
+                        self.assertEqual(len(p.stderr.splitlines()), 1)
+                        event = json.loads(p.stderr)
+                        self.assertEqual((event["kind"], event["category"], event["status"]),
+                                         ("diagnostic", category, status))
+                        self.assertEqual(plain.stderr, ("Error: " + event["message"] + "\n").encode())
+                        if path is None:
+                            self.assertNotIn("file", event)
+                        else:
+                            self.assertEqual(event["file"], path)
+                            self.assertTrue(event["message"].startswith(path + ": "))
+                        self.assertEqual(out.read_bytes(), b"original")
+                        self.assertEqual(set(root.iterdir()), original)
+
     def test_check_matches_normal_diagnostics(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "broken.jq").write_text("def bad: [.;")
@@ -1120,6 +1329,8 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual(plan, dict(file=path, format="json", plan="aggregate", streaming=True,
                                         group_limits=True, max_groups=None, max_group_bytes=limit,
                                         spill_allowed=True))
+            for field in ("streaming", "group_limits", "spill_allowed"):
+                self.assertIs(plan[field], True, field)
             for extra in ([], ["--group-stats"]):
                 p = run(self.program, [*flags, *extra, *query])
                 self.assertEqual((p.returncode, len(p.stdout)), (0, 281))
@@ -1138,6 +1349,13 @@ class AgentCLI(unittest.TestCase):
                 event = json.loads(p.stderr)
                 self.assertEqual((event["file"], event["status"], event["category"], event["code"]),
                                  (path, 2, "io", "unsupported_group_plan"))
+
+    def check_explain_plan(self, output, expected):
+        actual = json.loads(output)
+        self.assertEqual(actual, expected)
+        # Dictionary equality alone accepts 0 and 1 in place of JSON booleans.
+        for field in ("streaming", "group_limits", "spill_allowed"):
+            self.assertIs(type(actual[field]), bool, field)
 
     def test_explain_readers(self):
         # Keep these routes aligned with the native planner tests.
@@ -1159,7 +1377,7 @@ class AgentCLI(unittest.TestCase):
             with self.subTest(flags=flags, query=query):
                 p = run(self.program, ["--explain", *flags, query])
                 self.assertEqual((p.returncode, p.stderr), (0, b""))
-                self.assertEqual(json.loads(p.stdout), dict(
+                self.check_explain_plan(p.stdout, dict(
                     file="<stdin>", format="json", plan=plan, streaming=streaming, group_limits=limits,
                     max_groups=None, max_group_bytes=None, spill_allowed=False))
 
@@ -1170,7 +1388,7 @@ class AgentCLI(unittest.TestCase):
                     "group_by(.id) | map(length)"]
             p = self.run_unread(args, b'{"unfinished":')
             self.assertEqual((p.returncode, p.stderr), (0, b""))
-            self.assertEqual(json.loads(p.stdout), dict(
+            self.check_explain_plan(p.stdout, dict(
                 file="<stdin>", format="json", plan="aggregate", streaming=True, group_limits=True,
                 max_groups=9, max_group_bytes=4194304, spill_allowed="--no-spill" not in policy))
 
@@ -1186,7 +1404,8 @@ class AgentCLI(unittest.TestCase):
             rows = list(map(json.loads, p.stdout.splitlines()))
             self.assertEqual([r["file"] for r in rows], names)
             self.assertEqual([r["format"] for r in rows], ["json", "csv", "yaml", "json"])
-            self.assertEqual([r["streaming"] for r in rows], [True, True, False, True])
+            for row, expected in zip(rows, (True, True, False, True)):
+                self.assertIs(row["streaming"], expected, row["file"])
             self.assertNotIn(b"private-marker", p.stdout)
             self.assertNotIn(b"$marker", p.stdout)
             limits = ["-s", "--max-group-bytes", "4096"]

@@ -62,7 +62,8 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
 - **退出状态。** 使用 `-e` 时，最后一个结果为假或空值时返回 1，没有结果返回 4，
   其他结果返回 0。先前的结果仍保留在标准输出中。
   参见[选项测试](../tests/flags.py)中的 `test_exit_status_across_files`。
-- **文件。** 整批读取按文件分别进行。预期按参数顺序分两行输出 `[1,2]` 和 `[3]`。
+- **文件。** `-n` 和 `-s` 都按文件分别处理。对于 JSON，预期按参数顺序分两行输出
+  `[1,2]` 和 `[3]`。对于 TOML，`-s` 会保留文档对象。用 `[.]` 可得到单元素数组。
   第二条记录格式错误时退出码为 5，`keep.json` 仍为 `9` 后接 LF。
   使用 `-i` 时，后续文件失败可能保留先前已完成的替换。
   请让 `-o` 目标与所有 `-i` 输入分开。同名时，0.14.0 可能清空输入文件，
@@ -110,12 +111,18 @@ rjaq --json-errors --check -cs --max-group-bytes 4096 length
 
 支持 `--capabilities` 的开发构建会返回带版本号的选项清单。只读取已知的 `schema` 和
 `options` 字段，忽略新增字段。以下示例查询 `--ascii-output`，清单中有该选项时输出
-`true`，缺少时输出 `false`。如果命令失败或不认识清单格式，就用一段模拟数据检查转义行为。
+`true`，缺少时输出 `false`。用 `-s` 检查返回结果中是否恰好有一份清单。
+将 `schema` 的 JSON 表示与 `1` 比较，避免误接受舍入后与该整数相等的小数。
+如果命令失败、清单格式未知或有条目不符合长选项的命名规则，就用模拟数据检查转义行为。
 
 ```sh
-query='select(.schema == 1 and (.options | type == "array")) | .options | any(. == "--ascii-output")'
+query='select(length == 1) | .[0]
+  | select(type == "object" and (.schema | tojson == "1") and (.options | type == "array"))
+  | .options
+  | select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$")))
+  | any(. == "--ascii-output")'
 if info=$(rjaq --capabilities </dev/null 2>/dev/null) &&
-   found=$(printf '%s\n' "$info" | rjaq -c "$query") &&
+   found=$(printf '%s\n' "$info" | rjaq -sc "$query" 2>/dev/null) &&
    [ -n "$found" ]; then
     printf '%s\n' "$found"
 elif escaped=$(rjaq --ascii-output -nc '"雪"' </dev/null 2>/dev/null) &&
@@ -161,6 +168,17 @@ CBOR 数据被截断仍返回 5，类别为 `input`，错误码为 `invalid_inpu
 ```sh
 python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
 ```
+
+## 用 `//` 选择路径时保护文件
+
+在 0.17.0 中，`path(.[input] // .x)` 在选择左侧分支时可能消耗掉一次读取错误。
+重试时只看到输入结束。使用 `-n` 时，命令可能返回 0，并将已有的 `-i` 或 `-o`
+文件替换成空文件。测试旧版时请使用临时副本。
+
+在开发版中，`path`、`=` 和 `|=` 都会传递 `input` 和 `inputs` 未被捕获的错误。
+数据格式错误返回 5，读取失败返回 2。受影响的输入或输出文件保留原有字节，
+原本不存在的目标文件不会被创建。先前的结果可能已写入标准输出。
+仍然可以用 `try … catch` 显式处理错误。值为假或空值时仍会选择右侧分支。
 
 ## 离线查看已发布的升级报告
 
