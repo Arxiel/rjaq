@@ -10,6 +10,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- `--stream` and `--stream-errors` can skip unrelated strings when testing
+  a fixed path component such as `.[0][0]` or `.[0][-2]`. In the 64 MiB
+  message example, median peak RSS fell from 66.836 to 2.461 MiB. The
+  unchanged control queries took 0.56% to 8.72% longer in this run.
+  See the [event measurements](docs/ai-benchmarks.md#signed-components-of-event-paths).
 - YAML collections now quote strings containing a question mark or starting
   with a colon. Flow collections also quote internal colons, including those
   in URLs, so readers preserve the original keys and values. Root strings
