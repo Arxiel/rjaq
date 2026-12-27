@@ -1,5 +1,6 @@
 """Exercise the PR job in an isolated tree with deliberately broken inputs."""
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,28 @@ from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from doc_pairs import sections
+
+
+def check_maintainer_commands():
+    # Both translations could omit a command or hide it in the same HTML comment.
+    def commands(path):
+        return {line for section in sections(path) for block in section.examples
+                if block[0] == "sh" for line in block[1:]}
+
+    required = ('python3 scripts/release.py verify "$tag"', "python3 scripts/check-dialect.py")
+    for name in ("AGENTS.md", "AGENTS.zh-CN.md"):
+        visible = commands(ROOT / name)
+        for command in required:
+            if command not in visible:
+                raise AssertionError(f"{name} is missing the required command {command}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "AGENTS.md"
+        page.write_text(f"<!--\n```sh\n{required[0]}\n```\n-->\n", encoding="utf-8")
+        if commands(page):
+            raise AssertionError("An HTML comment cannot supply a required command")
 
 
 def check_floating_answers():
@@ -81,9 +104,12 @@ def check_inventory(work, check):
                 del inventory["pending"][other]
                 register.write_text(json.dumps(inventory))
                 (work / other).unlink()
-            if name == "tests/upstream/README.md":
-                check(1, f"must link to {zh.relative_to(work)}")
-                guide.write_text(guide.read_text().replace(name, str(zh.relative_to(work))))
+        if name == "tests/upstream/README.md":
+            target = str(zh.relative_to(work))
+            original = guide.read_text()
+            guide.write_text(original.replace(target, name))
+            check(1, f"must link to {target}")
+            guide.write_text(original.replace(name, target))
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()
@@ -381,6 +407,34 @@ def check_compiler_mismatch(work):
             compiler.chmod(0o755)
 
 
+def verify_gnu_time():
+    """Exercise the benchmark command before dispatching any offline suite."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        bench = importlib.import_module("bench-queries")
+    finally:
+        sys.path.pop(0)
+    with tempfile.TemporaryDirectory() as tmp:
+        rss = Path(tmp) / "rss"
+        cmd = bench.time_command(rss, [sys.executable, "-c", "pass"])
+        try:
+            result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            if (result.returncode == 0 and not result.stderr
+                    and re.fullmatch(rb"[0-9]+\n?", rss.read_bytes())):
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    print("Install GNU time at /usr/bin/time with support for -o FILE -f %M. "
+          "The shell built-in time cannot be used. Retry with python3 tests/ci_checks.py.",
+          file=sys.stderr)
+    raise SystemExit(2)
+
+
+# Check the measurement tool before any offline suite starts.
+if __name__ == "__main__":
+    verify_gnu_time()
+
+
 def check_differential_failure(work):
     program = work / "mismatch"
     program.write_text("""#!/bin/sh
@@ -579,6 +633,7 @@ def check_benchmarks(work, check):
 
 
 def main():
+    check_maintainer_commands()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()

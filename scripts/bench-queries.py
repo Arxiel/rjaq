@@ -257,6 +257,13 @@ def equivalent(root):
     return cases
 
 
+GNU_TIME = "/usr/bin/time"
+
+
+def time_command(rss, argv):
+    return [GNU_TIME, "-o", rss, "-f", "%M", *argv]
+
+
 def identify(program):
     path = shutil.which(program)
     if not path:
@@ -269,7 +276,7 @@ def identify(program):
 
 def measure(argv, case, root, legacy=False):
     rss, output = root / "rss", root / "stdout"
-    cmd = ["/usr/bin/time", "-o", rss, "-f", "%M", *argv]
+    cmd = time_command(rss, argv)
     with case.source.open("rb") as data, output.open("wb") as out:
         target = subprocess.PIPE if (case.labels or {}).get("capture") == "pipe" else out
         start = time.perf_counter_ns()

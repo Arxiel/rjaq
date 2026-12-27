@@ -342,6 +342,30 @@ printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
 
+### 比较以 LF 或 CRLF 结尾的原始文本行
+
+在 Linux 上，rjaq 和 jaq 3.2.0 的 `-R` 会去掉紧挨 LF 之前的一个 CR。
+jq 1.8.2 会保留这个 CR，因此脚本的退出码可能不同。
+
+```sh
+for tool in rjaq jq; do
+  status=0
+  printf 'ready\r\n' | "$tool" -Rce '. == "ready"' || status=$?
+  printf '%s exit %s\n' "$tool" "$status"
+done
+# true
+# rjaq exit 0
+# false
+# jq exit 1
+printf 'ready\r\n' | rjaq -Rce 'rtrimstr("\r") == "ready"'
+# true
+```
+
+如果每条记录都以 LF 或 CRLF 结尾，且行尾的 CR 不可能是数据，
+最后一个比较在三种工具上都输出 `true`，退出码为 0。
+文件末尾单独出现的 CR 在三种工具中都是数据，使用 `rtrimstr("\r")` 会把它也删掉。
+要保留所有换行符，可用 `-Rs` 一次读入完整输入。
+
 ### 输出文件与退出码
 
 用 `-o FILE` 或 `--output FILE` 把结果写入文件。未使用 `-i` 时，目标也可以是输入文件之一。
@@ -1137,7 +1161,7 @@ cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
 本地测试覆盖所有 Unicode 标量值、格式错误的编码、有符号索引的极限值、大整数、
 流式输出顺序、惰性求值的取消、格式转换、文件替换、正则表达式和时区。
 
-[上游测试驱动程序](../tests/upstream/README.md)运行原始 Rust 工作区作为对照，
+[上游测试驱动程序](../tests/upstream/README.zh-CN.md)运行原始 Rust 工作区作为对照，
 并通过适配后的集成测试、REPL 和手册示例检验 Rattle 可执行文件。它还会检查
 235 个过滤器名称对应的全部 262 个签名，验证名称和参数个数的解析。
 [运行时对比测试](../tests/filters.py)使用 2,183 个输入，针对其中的 261 个签名与指定版本的参考程序进行对比。

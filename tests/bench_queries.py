@@ -1,13 +1,15 @@
 """Offline checks for the optional query runner. No rjaq build required."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import importlib
 import io
 import json
 from pathlib import Path
+import runpy
 import shlex
 import statistics
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -16,6 +18,53 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 bench = importlib.import_module("bench-queries")
+
+
+class GNUTimeChecks(unittest.TestCase):
+    def test_preflight_before_suites(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            timer = Path(tmp) / "time"
+            real_run = subprocess.run
+            started = []
+
+            def probe(argv, *args, **kwargs):
+                if argv[0] == str(timer):
+                    return real_run(argv, *args, **kwargs)
+                started.append(argv)
+                raise subprocess.CalledProcessError(19, argv)
+
+            def start():
+                runpy.run_path(str(ROOT / "tests/ci_checks.py"), run_name="__main__")
+
+            with patch.object(bench, "GNU_TIME", str(timer)), patch.object(subprocess, "run", probe):
+                for mode, body in [
+                    ("missing", None),
+                    ("not executable", "exit 0"),
+                    ("unsupported options", '[ "$1" = --version ]'),
+                    ("failed", 'echo 9 > "$2"; exit 1'),
+                    ("no file", "exit 0"),
+                    ("negative", 'echo -1 > "$2"'),
+                    ("malformed", 'echo bad > "$2"'),
+                    ("multiple", 'printf "1\\n2\\n" > "$2"'),
+                ]:
+                    with self.subTest(mode=mode):
+                        if body is not None:
+                            timer.write_text("#!/bin/sh\n" + body + "\n")
+                            timer.chmod(0o644 if mode == "not executable" else 0o755)
+                        error = io.StringIO()
+                        with redirect_stderr(error), self.assertRaises(SystemExit) as failure:
+                            start()
+                        self.assertEqual(failure.exception.code, 2)
+                        for part in ("GNU time", "/usr/bin/time", "shell built-in", "python3 tests/ci_checks.py"):
+                            self.assertIn(part, error.getvalue())
+                        self.assertNotIn("Traceback", error.getvalue())
+                        self.assertEqual(started, [])
+
+                timer.write_text('#!/bin/sh\n[ "$1 $3 $4" = "-o -f %M" ] || exit 1\necho 0 > "$2"\n')
+                with self.assertRaises(subprocess.CalledProcessError) as failure:
+                    start()
+                self.assertEqual(failure.exception.returncode, 19)
+                self.assertEqual(len(started), 1)
 
 
 class WinnerQueries(unittest.TestCase):
