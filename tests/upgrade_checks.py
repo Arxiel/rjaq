@@ -303,8 +303,9 @@ class EventChecks(unittest.TestCase):
         self.assertEqual(self.errors("recovery", nested), ["stderr[1].json"])
         plan, = self.cases["explain"].expected.events["stdout"]
         raw_plan = json.dumps(plan).encode()
-        for dup in [b'"streaming": false, ', b'"streaming": true, ']:
-            data = b"{" + dup + raw_plan[1:] + b"\n"
+        for data in (b'{"streaming": false, ' + raw_plan[1:] + b"\n",
+                     b'{"streaming": true, ' + raw_plan[1:] + b"\n",
+                     raw_plan[:-1] + b', "streaming": false}\n'):
             self.assertEqual(self.errors("explain", data, stream="stdout"), ["stdout[1].json"])
         first, second, error = self.cases["stats-then-error"].expected.events["stderr"]
         counters = dict(peak_bytes=300, spill_bytes=3, merge_write_bytes=0, encoded_rows=1,
@@ -313,9 +314,10 @@ class EventChecks(unittest.TestCase):
                         materialized=False)
         a, b, e = dict(first, **counters), dict(second, **counters), dict(error, message="x")
         raw_a = json.dumps(a).encode()
-        dup_a = b'{"limit_bytes": 1, ' + raw_a[1:] + b"\n"
-        self.assertEqual(self.errors("stats-then-error", dup_a + self.lines(b, e)),
-                         ["stderr[1].json"])
+        for dup_a in (b'{"limit_bytes": 1, ' + raw_a[1:] + b"\n",
+                      raw_a[:-1] + b', "limit_bytes": 1}\n'):
+            self.assertEqual(self.errors("stats-then-error", dup_a + self.lines(b, e)),
+                             ["stderr[1].json"])
 
 
 if __name__ == "__main__":
