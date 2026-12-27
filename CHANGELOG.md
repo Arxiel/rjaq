@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
+  edit preserves both entries. A sign directly after `0x`, `0o` or `0b`
+  now keeps a plain YAML scalar as text and causes a TOML input error.
 - XML input and `fromxml` reject duplicate attribute names on one element.
   This prevents an edit from silently keeping only the last value, as jaq
   currently does. Different elements can still reuse an attribute name.

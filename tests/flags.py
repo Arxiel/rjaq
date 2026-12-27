@@ -516,6 +516,36 @@ class Flags(unittest.TestCase):
                 self.check(read, path.read_bytes(), expected)
                 self.assertEqual(list(Path(tmp).iterdir()), [path])
 
+    def test_yaml_sign_after_radix_prefix(self):
+        source = b"0x-1: first\n0o-1: second\n"
+        expected = b'{"0x-1":"first","0o-1":"second"}\n'
+        read = ["--from", "yaml", "-c", "."]
+        self.check(read, source, expected)
+        self.check(["-Rsc", "fromyaml"], source, expected)
+        self.check(read, b"[0x+1, 0o+7, 0b-1, 0b+1, -0x-1, -0xA, +0o7, 0b11]",
+                   b'["0x+1","0o+7","0b-1","0b+1","-0x-1",-10,7,3]\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "keys.yaml"
+            path.write_bytes(source)
+            self.check(["--from", "yaml", "--to", "yaml", "-i", ".", str(path)])
+            self.check(read, path.read_bytes(), expected)
+
+    def test_toml_sign_after_radix_prefix(self):
+        read = ["--from", "toml", "-c", "."]
+        for prefix in (b"0x", b"0o", b"0b"):
+            for sign in (b"+", b"-"):
+                source = b"id = " + prefix + sign + b"1\n"
+                with self.subTest(source=source):
+                    self.check(read, source, status=5)
+                    self.check(["-Rsc", "fromtoml"], source, status=5)
+        self.check(read, b"id = [0xA_B, 0o17, 0b11, +1, -1]", b'{"id":[171,15,3,1,-1]}\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.toml"
+            source = b"id = 0x-1\n"
+            path.write_bytes(source)
+            self.check(["--from", "toml", "--to", "toml", "-i", ".", str(path)], status=5)
+            self.assertEqual(path.read_bytes(), source)
+
     def test_yaml_exponent_after_point(self):
         self.check(["--from", "yaml", "-c", "map(. + 0)"], b"[1.e2, -2.E+3, !!float +3.e-1]",
                    b"[100.0,-2000.0,0.3]\n")
