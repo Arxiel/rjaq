@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -318,6 +319,18 @@ class Compatibility(CLI):
 
 
 class RjaqOnly(CLI):
+    def test_first_readme_example(self):
+        # The offline check compares both READMEs and their images with each
+        # other. Run the example to catch a wrong answer that they all share.
+        root = Path(__file__).resolve().parents[1]
+        for program in self.programs:
+            proc = subprocess.run(
+                [sys.executable, root / "scripts" / "readme_demo.py",
+                 "--check", "--program", Path(program).resolve()],
+                cwd=root, capture_output=True, encoding="utf-8", timeout=30,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
     def test_reindex_after_deletion(self):
         keys = [f"k{i}" for i in range(64)]
         self.check(["-c", "del(.k0) | .k0 = -1 | [keys_unsorted, .k0, .k1, .k63]"],
