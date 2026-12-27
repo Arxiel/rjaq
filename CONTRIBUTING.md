@@ -8,6 +8,23 @@ You can help by reducing a failing query, testing a release, translating an
 example or changing the interpreter. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 Submit only work you have permission to share under the [MIT license](LICENSE).
 
+## Find an open task
+
+Browse [good first issue](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22)
+or [help wanted](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22help%20wanted%22).
+Both searches show open issues without an assignee and exclude pull requests.
+Someone may already be working on an unassigned issue. Read the prerequisites
+and comments, check linked PRs and look through the
+[open PRs](https://github.com/Constantine3/rjaq/pulls).
+
+If you decide to start, you can leave a short comment describing your plan.
+When your PR fixes the issue, link it in the description with `Closes #NNN`,
+replacing `NNN` with the issue number.
+
+For example, you can translate a CLI example and run the
+[offline checks](#prepare-a-change) without building Rattle. For interpreter
+changes, see the [interpreter tests](#test-interpreter-changes).
+
 ## Reproduce a problem without building Rattle
 
 On Linux x86-64, [install the release binary](docs/guide.md) and try a
@@ -19,6 +36,27 @@ printf '%s\n' '{"status":"ok"}' '{"status":"error"}' |
   rjaq -cs 'map(select(.status == "error")) | length'
 # 1
 ```
+
+For a small regression, put a filter, one input and each expected output
+on separate lines. End each case with a blank line. Here `.[]` yields two
+values and `empty` yields none.
+
+```sh
+(
+  d=$(mktemp -d) || exit 1
+  trap 'rm -f "$d/quick.tests" "$d/log" && rmdir "$d"' EXIT
+  printf '%s\n' '.[]' '[1,2]' '1' '2' '' 'empty' 'null' '' > "$d/quick.tests" || exit 1
+  rjaq --run-tests "$d/quick.tests" > "$d/log" || exit $?
+  summary=$(tail -n 1 "$d/log") || exit 1
+  printf '%s\n' "$summary"
+  test "$summary" = '2 out of 2 tests passed'
+)
+```
+
+Check the command status before reading the last line. Changing the
+expected `2` to `3` makes `--run-tests` exit 1. An empty file exits 0
+with `0 out of 0 tests passed`, so the count check catches it.
+See the Tests section of the [guide](docs/guide.md) for the full suite.
 
 Check the [changelog](CHANGELOG.md) and [existing issues](https://github.com/Constantine3/rjaq/issues).
 If you [open an issue](https://github.com/Constantine3/rjaq/issues/new/choose),
@@ -67,6 +105,32 @@ measurements separately on the release host.
   record their revisions and SHA-256 digests, save raw samples under
   `docs/benchmarks/` and report regressions alongside improvements.
 
+## Choose tools for a comparison
+
+For every benchmark or design review, [refresh the survey](docs/ai-benchmarks.md#choosing-comparison-tools)
+for the task. Search current upstream documentation and releases. Include
+additional relevant projects. Record the date, URL, exact version or commit,
+command, observation, limits and what rjaq should adopt or avoid.
+
+Default to the latest published stable artifacts. Verify rjaq against the
+release and formula. Save tags, revisions, build IDs and digests in
+machine-readable evidence. Use tool names and an observation date without
+version numbers in new README highlights, benchmark prose, tables and charts.
+Both READMEs may feature selected verified strengths with the workload,
+conditions and a link to the full comparison, including slower results,
+exclusions and raw data. Label source builds and historical runs separately.
+Keep the existing historical link intact until [#310](https://github.com/Constantine3/rjaq/issues/310)
+migrates the check that requires its version number.
+
+Run each applicable tool under the same conditions. Show a checked result or
+the evidence for exclusion for every tool and case. Keep native equivalents
+separate from identical commands. Rank only verified matches. Record input
+and output checks, hardware, concurrency, file or pipe, warmups, raw samples,
+elapsed time, peak RSS and relevant temporary I/O. Report regressions and
+update both languages. Keep correctness and upgrade tests in place. Required
+CI must work without downloading comparison tools. Ordinary bug reports
+do not need a survey.
+
 ## Test interpreter changes
 
 Use `.rt` files under `src/` for the interpreter and native tests. Preserve
@@ -104,3 +168,37 @@ Open a focused pull request against `main`. Link any related issues, explain
 what changes for users and list the commands you ran, results and untested
 cases. Highlight changes in output, errors or resource use. If you update
 the patch during review, rerun the affected checks and share the results.
+
+## Maintainer merge queue
+
+The repository owner can test 1 to 8 reviewed PRs together. Use a trusted
+checkout of `main`, Git with `merge-tree --write-tree`, current Python 3
+and `gh` signed in to GitHub. Set the local Git author identity. Keep
+workflow changes in separate PRs. Run `python3 tests/merge_queue_checks.py`
+for an offline rehearsal.
+
+Choose an order. Set `BASE` to the exact current main commit, `N` and `M`
+to PR numbers and `A` and `B` to their approved head commits. Use full
+commit IDs. Each command previews by default. Review its output and repeat
+with `--apply` to write.
+
+```sh
+python3 scripts/merge_queue.py stage --base "$BASE" "$N@$A" "$M@$B"
+python3 scripts/merge_queue.py land --pr "$PR" --head "$HEAD" --base "$BASE" "$N@$A" "$M@$B"
+```
+
+1. Run `stage` first. Each member needs a current owner approval, resolved
+   threads and successful `checks` and `core`. The queue checks the dialect
+   at each merge and opens one PR from a new `queue/*` branch. Original
+   commits stay in the history.
+2. Inspect the combined diff, linked issues and full CI logs. Set `PR` and
+   `HEAD` from that integration PR. Require up-to-date GitHub Actions results
+   on the protected branch. Rerun the whole workflow together if needed.
+   Use `land` with the same ordered inputs. It
+   verifies the test merge and uses a merge commit. Squashing or rebasing
+   loses the ancestry that lets GitHub mark the original PRs merged.
+3. Verify the resulting tree, member PRs, issues and the new push run.
+   Stop if anything differs. A moved branch or new review can invalidate a
+   batch. Close a superseded integration PR, retain its evidence and rebuild
+   from the current inputs. For a failing combination, split it into smaller
+   groups. Never force an existing branch or bypass a failed check.

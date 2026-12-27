@@ -1,5 +1,6 @@
 """Prepare and verify Linux releases locally. No command publishes or changes tags."""
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -15,7 +16,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
+import differential
 import discovery
+import group_response
+import stream_scale
 import upgrade
 from upstream import inventory
 
@@ -127,6 +131,67 @@ def nonnegative(value):
     return type(value) in (int, float) and 0 <= value < math.inf
 
 
+def text_lines(name, data):
+    # The four producers write LF records. Accept CRLF explicitly, without
+    # interpreting other controls or Unicode separators as record boundaries.
+    try:
+        text = data.replace(b"\r\n", b"\n").removesuffix(b"\n").decode()
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{name} invalid UTF-8") from error
+    require(not re.search(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]", text), f"{name} invalid line separator")
+    return text.split("\n")
+
+
+def check_native(data):
+    lines = text_lines("native.txt", data)
+    # Bazel prepends these lines to the harness log. A direct run has no header.
+    header = ('exec ${PAGER:-/usr/bin/less} "$0" || exit 1', "Executing tests from //:rjaq_test")
+    while lines and (lines[0] in header or re.fullmatch("-+", lines[0])):
+        lines.pop(0)
+    names = set()
+    for line in lines[:-1]:
+        match = re.fullmatch(r"ok[ \t]+(\S+)", line)
+        require(match and match[1].isprintable() and match[1] not in names,
+                "native.txt failed, invalid or duplicate test")
+        names.add(match[1])
+    require(names and lines[-1] == f"{len(names)} passed, 0 failed", "native.txt incomplete or failed summary")
+
+
+def check_stream(data):
+    groups = stream_scale.scenarios()
+    expected = {(label, " ".join([*flags, query])) for label, cases in groups.items()
+                for flags, query, _ in cases}
+    peaks = {}
+    for line in text_lines("stream.txt", data):
+        match = re.fullmatch(r"([^,]+), ([0-9]+\.[0-9]{2}) MiB peak RSS, (.+)", line)
+        require(match, "stream.txt invalid measurement")
+        key = (match[1], match[3])
+        require(key in expected and key not in peaks, "stream.txt unexpected or duplicate scenario")
+        # The producer prints hundredths of a MiB. Compare the growth bound exactly.
+        peak = int(match[2].replace(".", ""))
+        require(0 < peak < stream_scale.MAX_RSS * 100, "stream.txt invalid peak RSS")
+        peaks[key] = peak
+    require(peaks.keys() == expected, "stream.txt missing scenario")
+    small, large = [peaks[(f"{rows} rows", " ".join([*flags, query]))] for rows in stream_scale.INPUT_ROWS
+                    for flags, query, _ in groups[f"{rows} rows"]]
+    require(large - small <= stream_scale.MAX_GROWTH * 100, "stream.txt input fold RSS grew too much")
+    return len(peaks)
+
+
+def check_response(data):
+    lines = text_lines("response.txt", data)
+    prefix = group_response.SUMMARY + " "
+    require(len(lines) == 1 and lines[0].startswith(prefix), "response.txt missing or wrong workload")
+    # The driver prints the Python dictionary. Require its exact representation
+    # so a repeated key or trailing comment cannot hide conflicting evidence.
+    raw = lines[0][len(prefix):]
+    try:
+        stats = ast.literal_eval(raw)
+    except (ValueError, SyntaxError, RecursionError):
+        raise ValueError("response.txt malformed statistics") from None
+    require(repr(stats) == raw and group_response.valid_stats(stats), "response.txt invalid statistics")
+
+
 def check_samples(row, repeats, median_digits, label):
     size = row.get("bytes")
     samples = row.get("samples")
@@ -136,8 +201,9 @@ def check_samples(row, repeats, median_digits, label):
     require(isinstance(rates, list) and len(rates) == repeats,
             f"{label} expected {repeats} throughput_MiB_s values")
     for i, (pair, rate) in enumerate(zip(samples, rates), 1):
-        require(isinstance(pair, list) and len(pair) == 2 and all(map(nonnegative, pair)) and pair[0] > 0,
-                f"{label} invalid elapsed time or RSS in sample {i}")
+        require(isinstance(pair, list) and len(pair) == 2, f"{label} invalid sample {i}")
+        require(nonnegative(pair[0]) and pair[0] > 0, f"{label} invalid elapsed time in sample {i}")
+        require(nonnegative(pair[1]), f"{label} invalid RSS in sample {i}")
         # Both producers divide by each unrounded elapsed time in sample order.
         try:
             expected = round(size * 1000 / (1 << 20) / pair[0], 3)
@@ -166,13 +232,21 @@ def unique_fields(pairs, message="duplicate field"):
     return obj
 
 
-def report_rows(name, data):
+def report_rows(name, data, *, diagnose=None):
     for number, line in enumerate(data.splitlines(), 1):
         label = f"{name} line {number}"
+        # Record every bare constant, even in ignored metadata. Its temporary
+        # None value lets the numeric checks identify the failing measurement.
+        constants = []
         try:
-            row = json.loads(line, object_pairs_hook=unique_fields)
+            row = json.loads(line, object_pairs_hook=unique_fields, parse_constant=constants.append)
         except ValueError as error:
             raise ValueError(f"{label} invalid JSON: {error}") from error
+        if constants:
+            message = f"{label} invalid JSON: non-JSON number"
+            if diagnose and isinstance(row, dict):
+                diagnose(message, row)
+            raise ValueError(message)
         require(isinstance(row, dict), f"{label} expected a JSON object")
         yield label, row
 
@@ -220,11 +294,19 @@ def check_measurements(name, data, candidate):
         versions = {"rjaq": candidate, "before": "rjaq 0.10.0"}
         expected = {(case, program, value) for case in cases for program, value in versions.items()}
 
-    seen = set()
-    for label, row in report_rows(name, data):
+    def identify(row):
         key = tuple(row.get(field) for field in fields)
-        require(all(type(v) in (str, int) for v in key) and key in expected,
-                f"{name} unexpected measurement {key}")
+        return key, all(type(v) in (str, int) for v in key) and key in expected
+
+    def diagnose(label, row):
+        key, valid = identify(row)
+        if valid:
+            check_samples(row, repeats, median_digits, f"{label} {key}")
+
+    seen = set()
+    for label, row in report_rows(name, data, diagnose=diagnose):
+        key, valid = identify(row)
+        require(valid, f"{name} unexpected measurement {key}")
         require(key not in seen, f"{name} duplicate measurement {key}")
         seen.add(key)
         check_samples(row, repeats, median_digits, f"{label} {key}")
@@ -347,6 +429,13 @@ def check_reports(files, revision, toolchain, compiler_digest, tag):
     require(files["performance/build.txt"].decode().splitlines()[:5] == lines[:5],
             "benchmarks used a different build")
     digest = lines[3].split()[0]
+    check_native(files["native.txt"])
+    count = sum(1 for seed in differential.SEEDS for _ in differential.cases(seed))
+    count += sum(1 for _ in differential.field_defaults())
+    summary = f"{count} differential cases matched stdout, stderr and status (seeds {differential.SEEDS} and fixed cases)"
+    require(text_lines("differential.txt", files["differential.txt"]) == [summary], "differential.txt incorrect inventory")
+    check_stream(files["performance/stream.txt"])
+    check_response(files["performance/response.txt"])
     check_upgrade(files["upgrade.json"], revision, tag, digest)
     check_upstream(files["upstream.jsonl"], digest)
     for name in MEASUREMENT_REPORTS:
