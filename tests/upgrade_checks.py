@@ -54,6 +54,8 @@ assert 'PRIVATE_MARKER' not in os.environ
         self.assertNotIn(str(self.root), raw)
         self.assertNotIn("secret", raw)
         self.assertNotIn(b"secret", p.stdout + p.stderr)
+        self.assertNotIn(os.fsencode(self.root), p.stdout + p.stderr)
+        self.assertNotIn(b"secret".hex().encode(), raw.encode() + p.stdout + p.stderr)
         report = json.loads(raw)
         self.assertEqual(report["schema"], 3 if profile else 2)
         for key, exe in [("before", before), ("after", after)]:
@@ -98,6 +100,9 @@ assert not list(Path('.').iterdir())
         row, replay = self.check(new, extra, "discovery", 0, profile="both", delta=True)
         self.assertEqual(row["outcome"], "addition")
         self.assertEqual(replay["added"], ["--z-secret"])
+        for side in ("before", "after"):
+            self.assertIs(replay[side]["stdin_unread"], True)
+            self.assertEqual(replay[side]["files_hex"], {})
         renamed = self.inventory("renamed", discovery.OPTIONS + ["--z-other"])
         for after in (new, renamed):
             row, replay = self.check(extra, after, "discovery", 1, profile="both")
@@ -157,6 +162,82 @@ assert not list(Path('.').iterdir())
         self.assertEqual(row["outcome"], "fail")
         self.assertEqual(row["timed_out"], [True, True])
 
+        stuck = self.discovery_program("stuck", "os.read(0, 1)\nPath('secret').write_bytes(b'x')\nsys.stdin.read()")
+        row = compare_discovery([good, stuck], [dict(discovery=True)] * 2, self.root, 1)
+        self.assertEqual(row["timed_out"], [False, True])
+        self.assertEqual(row["after_errors"][:2], ["stdin", "files"])
+        self.assertNotIn("secret", json.dumps(row))
+        observed = json.loads((self.root / "discovery.json").read_text())["after"]
+        self.assertIs(observed["stdin_unread"], False)
+        self.assertEqual(observed["files_hex"], {"secret": "78"})
+
+    def test_discovery_private_observations(self):
+        legacy = "print('Error: unknown option: capabilities', file=sys.stderr)\nsys.exit(2)"
+        listing = f"print({json.dumps(dict(schema=1, options=discovery.OPTIONS))!r})"
+        write = "Path('secret').write_bytes(b'secret\\x00\\xff')"
+        read = "os.read(0, 1)"
+        for profile, reply, inventory in [("neither", legacy, None),
+                                          ("both", listing, discovery.evidence(discovery.OPTIONS))]:
+            for before, after, unread, files in [
+                (write, read, (True, False), ({"secret": b"secret\x00\xff"}, {})),
+                (read + "\n" + write, "Path('secret-other').write_bytes(b'x')",
+                 (False, True), ({"secret": b"secret\x00\xff"}, {"secret-other": b"x"})),
+            ]:
+                with self.subTest(profile=profile, before=before):
+                    left = self.discovery_program("left", before + "\n" + reply)
+                    right = self.discovery_program("right", after + "\n" + reply)
+                    row, replay = self.check(left, right, "discovery", 1, profile=profile)
+                    self.assertEqual(replay["stdin_hex"], "310a")
+                    errors = []
+                    for side, untouched, observed in zip(("before", "after"), unread, files):
+                        self.assertIs(replay[side]["stdin_unread"], untouched)
+                        self.assertEqual(replay[side]["files_hex"], {k: v.hex() for k, v in observed.items()})
+                        errors.append(([] if untouched else ["stdin"]) + (["files"] if observed else []))
+                    self.assertEqual(row, dict(id="discovery", outcome="fail", changed=[], timed_out=[False, False],
+                                               before_errors=errors[0], after_errors=errors[1],
+                                               inventories=[inventory, inventory]))
+
+    def test_discovery_skips_links_directories_and_pipes(self):
+        clean = self.inventory("clean", discovery.OPTIONS)
+        target = self.root / "secret-target"
+        target.write_bytes(b"secret")
+        # check() bounds the whole comparison even if a regression opens the FIFO.
+        dirty = self.discovery_program("dirty", f"""
+Path("secret-dir").mkdir()
+Path("secret-dir/nested").write_bytes(b"secret")
+Path("secret-link").symlink_to({str(target)!r})
+os.link({str(target)!r}, "secret-hardlink")
+os.mkfifo("secret-pipe")
+Path("secret-empty").touch()
+Path("secret-large").write_bytes(b"x" * 4097)
+print({json.dumps(dict(schema=1, options=discovery.OPTIONS))!r})
+""")
+        row, replay = self.check(clean, dirty, "discovery", 1, profile="both")
+        self.assertEqual(row["before_errors"], [])
+        self.assertEqual(row["after_errors"], ["files"])
+        self.assertEqual(replay["before"]["files_hex"], {})
+        self.assertEqual(replay["after"]["files_hex"], {
+            "secret-dir": None, "secret-link": None, "secret-hardlink": None, "secret-pipe": None,
+            "secret-empty": "", "secret-large": None,
+        })
+
+    def test_discovery_bounds_each_side(self):
+        def many(count):
+            return self.discovery_program(str(count), f"""
+for n in range({count}):
+    Path(f"secret-{{n}}").write_bytes(b"x" * 4096)
+print("Error: unknown option: capabilities", file=sys.stderr)
+sys.exit(2)
+""")
+
+        row, replay = self.check(many(16), many(17), "discovery", 1, profile="neither")
+        for side in ("before", "after"):
+            self.assertEqual(row[side + "_errors"], ["files"])
+            self.assertIs(replay[side]["more_files"], side == "after")
+            files = replay[side]["files_hex"]
+            self.assertEqual(len(files), 16)
+            self.assertCountEqual(files.values(), ["78" * 4096] * 4 + [None] * 12)
+
     def test_equal_wrong_outputs_and_different_builds(self):
         wrong = self.legacy_program("wrong build", "print('secret', os.getcwd())")
         right = self.legacy_program("correct build", "sys.exit(4)")
@@ -166,6 +247,7 @@ assert not list(Path('.').iterdir())
         self.assertEqual(replay["args"], ["-ce", "empty"])
         self.assertEqual(bytes.fromhex(replay["stdin_hex"]), b"1\n")
         self.assertEqual(replay["before"]["status"], 4)
+        self.assertEqual(set(replay["before"]), {"status", "stdout_hex", "stderr_hex", "files_hex", "events"})
         self.assertIn(b"secret", bytes.fromhex(replay["after"]["stdout_hex"]))
         bad = self.legacy_program("both wrong", "print('wrong')")
         row, _ = self.check(bad, bad, "exit-empty", 1)
