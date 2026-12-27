@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- `strptime` now treats escaped percent signs as literals before expanding
+  composite time directives, preventing mismatched suffixes such as `%%F`
+  from silently replacing an already parsed date.
 - YAML output now quotes and escapes tabs inside string keys and values, so
   readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place

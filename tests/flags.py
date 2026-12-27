@@ -553,6 +553,9 @@ class Flags(unittest.TestCase):
                    b'["1.e",".e2","01.e2","1.e+","1.e2#x","1.e2"]\n')
         self.check(["--from", "toml"], b"x = 1.e2", status=5)
 
+    def test_strptime_escaped_composite_rejects_mismatched_suffix(self):
+        self.check(["-c", 'strptime("%F %%F")'], b'"2024-02-29 %Y-12-31"', status=5)
+
     def test_yaml_string_types(self):
         for source, yaml in [
             (b'["+1",".5","-.5","+.5"]', b'["+1", ".5", "-.5", "+.5"]'),

@@ -578,6 +578,33 @@ fn parse_iso(input: &str) -> ResultValue {
 }
 
 #[unconfined]
+fn expand_parse_format(fmt: &str) -> String {
+    let mut expanded = String::new();
+    let mut chars = fmt.chars();
+    while let Some(ch) = chars.next() {
+        expanded.push(ch);
+        if ch != '%' {
+            continue;
+        }
+        let Some(code) = chars.next() else {
+            break;
+        };
+        match code {
+            'F' => expanded.push_str("Y-%m-%d"),
+            'T' => expanded.push_str("H:%M:%S"),
+            'R' => expanded.push_str("H:%M"),
+            'D' => expanded.push_str("m/%d/%y"),
+            'r' => expanded.push_str("I:%M:%S %p"),
+            'X' => expanded.push_str("H:%M:%S"),
+            'x' => expanded.push_str("Y M%m %d"),
+            'c' => expanded.push_str("Y M%m %d, %a %H:%M:%S"),
+            _ => expanded.push(code),
+        }
+    }
+    expanded
+}
+
+#[unconfined]
 fn parse(input: &str, fmt: &str) -> Result<Date, String> {
     let mut cur = Cursor {
         s: input.as_bytes(),
@@ -592,15 +619,10 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
     let mut week = None;
     let mut period = None;
     let mut zone = None;
-    let expanded = fmt
-        .replace("%F", "%Y-%m-%d")
-        .replace("%T", "%H:%M:%S")
-        .replace("%R", "%H:%M")
-        .replace("%D", "%m/%d/%y")
-        .replace("%r", "%I:%M:%S %p")
-        .replace("%X", "%H:%M:%S")
-        .replace("%x", "%Y M%m %d")
-        .replace("%c", "%Y M%m %d, %a %H:%M:%S");
+    // Consume escaped percent pairs before expanding composite directives.
+    // A replacement chain would otherwise reinterpret %%F as % followed by
+    // a real date directive.
+    let expanded = expand_parse_format(fmt);
     let mut codes = expanded.bytes();
     while let Some(b) = codes.next() {
         if b.is_ascii_whitespace() {
