@@ -215,6 +215,30 @@ def indexed_defaults(root):
     return cases
 
 
+def event_components(root):
+    """Keep a large unrelated scalar ahead of two counters and a metadata decoy."""
+    leading = 'select(length == 2 and .[0][0] == "messages" and .[0][-1] == "total_tokens") | .[1]'
+    cases = {}
+    for mib in (8, 64):
+        path = root / f"events{mib}.json"
+        with path.open("wb") as out:
+            out.write(b'{"messages":[{"content":"')
+            for _ in range(mib):
+                out.write(b"x" * (1 << 20))
+            out.write(b'","usage":{"total_tokens":314}},{"usage":{"total_tokens":2}}],'
+                      b'"meta":{"usage":{"total_tokens":99}}}\n')
+        for name, query, expected in [
+            ("leading", leading, b"314\n2\n"),
+            ("interior", 'select(length == 2 and .[0][1] == 0 and .[0][-1] == "total_tokens") | .[1]', b"314\n"),
+            ("negative", 'select(length == 2 and .[0][-2] == "usage") | .[1]', b"314\n2\n99\n"),
+            ("suffix", 'select(length == 2 and .[0][-1] == "total_tokens") | .[1]', b"314\n2\n99\n"),
+            ("whole", 'select(length == 2 and .[0] == ["messages",0,"usage","total_tokens"]) | .[1]', b"314\n"),
+            ("ordinary", f"def original: .; original | ({leading})", b"314\n2\n"),
+        ]:
+            cases[f"events{mib}.{name}"] = Case(path, ["--stream", "-c", query], expected)
+    return cases
+
+
 def selection(root):
     cases = {}
     for mib in (1, 8, 32):
@@ -437,7 +461,8 @@ def make_jobs(args, cases):
 
 SUITES = {"general": general, "equivalent": equivalent, "defaults": defaults, "group-stats": group_stats,
           "input-fold": input_fold, "selection": selection, "winners": winners,
-          "indexed-defaults": indexed_defaults, "slurp-add": slurp_add}
+          "indexed-defaults": indexed_defaults, "slurp-add": slurp_add,
+          "event-components": event_components}
 
 
 def summary(root, widths=(128, 256, 512, 1024, 2048)):

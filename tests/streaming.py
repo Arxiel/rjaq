@@ -250,6 +250,13 @@ def event_cases():
         '.[0]', '.[1]', 'length', '.[1] | length', '.[0] | length',
         'select(length == 2 and .[0] == ["t"]) | .[1]',
         'select(.[0][-1] == "t" and length == 2) | (.[1] | length)',
+        'select(.[0][0] == "t") | .[1]',
+        'select(.[0][1] == 2 and .[0][-2] == 2) | .[0]',
+        'select(.[0][-2] == null or .[0][1] == $min)',
+        'select(length == 1 and .[0][0] == "a")',
+        'select(.[0][-9223372036854775808] == null) | length',
+        'select(.[0][9223372036854775807] == null) | .[0]',
+        'select(.[0][9223372036854775808] == null) | .[1]',
         'select(.[0] == ["t",2,"t"] or .[0] == [])',
         'select(.[0] == $path) | .[1]', 'select(.[0] | type == "string") | .[1]',
         'select((.[0]|type)=="string")', 'select(length == 1) | .[0]',
@@ -258,6 +265,33 @@ def event_cases():
         for raw in data:
             for mode in ["--stream", "--stream-errors"]:
                 yield query, raw, mode
+
+
+def check_event_components(program):
+    def execute(flags, query, data):
+        p = subprocess.run([program, "-c", *flags, query], input=data, capture_output=True, timeout=10)
+        return p.returncode, p.stdout, p.stderr
+
+    query = 'select(length == 2 and .[0][0] == "messages" and .[0][-1] == "total_tokens") | .[1]'
+    mixed = (b'{"messages":[{"usage":{"total_tokens":314}},{"usage":{"total_tokens":2}}],'
+             b'"meta":{"usage":{"total_tokens":99}}}\n')
+    actual = execute(["--stream"], query, mixed)
+    if actual != (0, b"314\n2\n", b""):
+        raise AssertionError((query, actual))
+
+    # The recovery event starts with a diagnostic string. The first filter
+    # must still try to index it. The second short-circuits and emits its path.
+    guarded = 'select((.[0] | type) == "string" or .[0][-2] == "usage") | .[1]'
+    for bad in [b'{"skip":"' + b"x" * 8193 + b'\\q"}\n', b'{"skip":[1,]}\n']:
+        for seq in [False, True]:
+            data = b"".join((b"\x1e" if seq else b"") + part for part in (mixed, bad, mixed))
+            for mode in ["--stream", "--stream-errors"]:
+                flags = [mode, "--seq"] if seq else [mode]
+                for expr in (query, guarded):
+                    plain = execute(flags, "def original: .; original | (" + expr + ")", data)
+                    fast = execute(flags, expr, data)
+                    if fast != plain or fast[0] not in (0, 5):
+                        raise AssertionError((flags, expr, fast, plain))
 
 
 def events(value, path=()):
@@ -490,6 +524,7 @@ def main():
     checked = check_filters(args.program, args.jq)
     print(f"{checked} stream filter cases passed" + (f" with {args.jq}" if args.jq else ""))
     print(f"{check_limits(args.program)} input limit cases passed")
+    check_event_components(args.program)
     count = 0
     for query, data, slurp in chain(cases(), snapshot_cases(), trace_cases(), summary_cases(), group_cases(),
                                     group_tail_cases(), event_cases()):
