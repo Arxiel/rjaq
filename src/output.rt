@@ -128,6 +128,9 @@ fn yaml_plain(text: &str) -> bool {
     }
     for (i, &byte) in bytes.iter().enumerate() {
         if (byte.is_ascii_control() && byte != b'\t')
+            // YAML 1.1 readers may treat a question mark as a mapping key
+            // indicator inside a flow collection. Quote it for portability.
+            || byte == b'?'
             || b",[]{}".contains(&byte)
             || (byte == b':'
                 && (bytes
