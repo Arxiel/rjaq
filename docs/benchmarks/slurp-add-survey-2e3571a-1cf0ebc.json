@@ -1,0 +1,352 @@
+{
+  "date_utc": "2026-12-27",
+  "identities": "Latest non-prerelease Linux x86-64 artifacts checked via each project's releases/latest. stable denotes published rjaq.",
+  "tools": {
+    "jq": {
+      "name": "jq",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "tag": "jq-1.8.2",
+      "release_asset": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "artifact_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "binary_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "build_id": "0ebe5e235d5742c8130152e28cb1d081554d06bb",
+      "version": "jq-1.8.2",
+      "url": "https://github.com/jqlang/jq",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "documentation": "https://github.com/jqlang/jq/tree/34f7186b86743a083a589741b6cea95293524108"
+    },
+    "jaq": {
+      "name": "jaq",
+      "revision": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "tag": "v3.2.0",
+      "release_asset": "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-unknown-linux-gnu",
+      "artifact_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "binary_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "build_id": "da96222803acbecdde01dfef1ad952d2ef1c5e8e",
+      "version": "jaq 3.2.0",
+      "url": "https://github.com/01mf02/jaq",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "documentation": "https://github.com/01mf02/jaq/tree/0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "loader": "glibc"
+    },
+    "gojq": {
+      "name": "gojq",
+      "revision": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "tag": "v0.12.21",
+      "release_asset": "https://github.com/itchyny/gojq/releases/download/v0.12.21/gojq_v0.12.21_linux_amd64.tar.gz",
+      "artifact_sha256": "065ba52401a5fdc1f3e475ba392c55783c5752a4779c0a1e8359fc94a7b53e5f",
+      "binary_sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "build_id": "51c8137f7c123616424c61c83d847ed5f30cc059",
+      "version": "gojq 0.12.21 (rev: d12562d/go1.27.4)",
+      "url": "https://github.com/itchyny/gojq",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "documentation": "https://github.com/itchyny/gojq/tree/d12562d5df5ce08fad7b6389861dd3fd9d50d5db"
+    },
+    "qj": {
+      "name": "qj",
+      "revision": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "tag": "v0.3.0",
+      "release_asset": "https://github.com/6/qj/releases/download/v0.3.0/qj-x86_64-unknown-linux-gnu.tar.gz",
+      "artifact_sha256": "7ffec1b2f77db24e9be83c0ee4f0fd2b63de1d848576b819694a3220fa03c549",
+      "binary_sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "build_id": "7cd17250e025c0e5cf7302f8c01975eef48b2bcf",
+      "version": "qj 0.3.0",
+      "url": "https://github.com/6/qj",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "documentation": "https://github.com/6/qj/tree/67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "loader": "glibc"
+    },
+    "sjq": {
+      "name": "sjq",
+      "revision": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "tag": "v0.4.1",
+      "release_asset": "https://github.com/simdjson/sjq/releases/download/v0.4.1/sjq-linux-x86_64.tar.gz",
+      "artifact_sha256": "60200bcf5fafda15e2a09cff6f9ef920043f4dd2072d87ef802dbbb6ba277f9b",
+      "binary_sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "build_id": "20dd11db8f2a5f5ff27638e779ba0861ced6eb25",
+      "version": "sjq 0.4.1 (simdjson 5.3.0)",
+      "url": "https://github.com/simdjson/sjq",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "documentation": "https://github.com/simdjson/sjq/tree/107f89c40a0b0439dc61b02fdbe211bd62bdc204"
+    },
+    "zq": {
+      "name": "zq",
+      "revision": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "tag": "v0.2.3",
+      "release_asset": "https://github.com/Enriquefft/zq/releases/download/v0.2.3/zq-0.2.3-linux-amd64.tar.gz",
+      "artifact_sha256": "bbea720970c0efd00ab02fce11ae5f091337485c00623c2d278aa2c5e469133b",
+      "binary_sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "build_id": null,
+      "version": "zq 0.2.3",
+      "url": "https://github.com/Enriquefft/zq",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "documentation": "https://github.com/Enriquefft/zq/tree/979276c6618148ecebce071527d2daf63f1af2f3",
+      "build_id_note": "No ELF build ID reported by readelf -n."
+    },
+    "yq": {
+      "name": "yq",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "tag": "v4.55.1",
+      "release_asset": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64",
+      "artifact_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "binary_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "version": "yq (https://github.com/mikefarah/yq/) version v4.55.1",
+      "url": "https://github.com/mikefarah/yq",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "documentation": "https://mikefarah.gitbook.io/yq/operators/reduce"
+    },
+    "jj": {
+      "name": "jj",
+      "revision": "edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "tag": "v1.9.2",
+      "release_asset": "https://github.com/tidwall/jj/releases/download/v1.9.2/jj-1.9.2-linux-amd64.tar.gz",
+      "artifact_sha256": "839928cd38453e6c5f06220e51e7fe3c5a9c13a72f48787d57ebb0fe1656fb09",
+      "binary_sha256": "6f5c2dbdb7258b7899c210048db9ad382945be574dc308c2da7b9b6d095047bc",
+      "build_id": null,
+      "version": "jj - JSON Stream Editor 1.9.2",
+      "url": "https://github.com/tidwall/jj",
+      "release": "https://github.com/tidwall/jj/releases/tag/v1.9.2",
+      "documentation": "https://github.com/tidwall/jj/tree/edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "go_build_id": "9MghQ_E2R7q9frm1UBbp/7gKDop83cCx-zk4gCTQR/e1itN94fQdDUAfIbAE4T/c1Z_zw690PCbI6-q7ieq"
+    },
+    "stable": {
+      "name": "stable",
+      "revision": "a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "tag": "v0.17.0",
+      "release_asset": "https://github.com/Constantine3/rjaq/releases/download/v0.17.0/rjaq-linux-x86_64",
+      "artifact_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "binary_sha256": "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335",
+      "build_id": "6936622c419e6e4a",
+      "version": "rjaq 0.17.0",
+      "url": "https://github.com/Constantine3/rjaq",
+      "release": "https://github.com/Constantine3/rjaq/releases/tag/v0.17.0",
+      "documentation": "https://github.com/Constantine3/rjaq/tree/a2d1f2b1fee96d25e6790f7a02ff79614296f9a0",
+      "formula": "https://github.com/Constantine3/rjaq/blob/2e3571abad152a2c09737ba30b287c3f03d185f0/Formula/rjaq.rb"
+    },
+    "qq": {
+      "name": "qq",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "tag": "v0.6.0",
+      "release_asset": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "artifact_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "binary_sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "version": "qq version v0.6.0",
+      "url": "https://github.com/JFryy/qq",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "documentation": "https://github.com/JFryy/qq/tree/76cb81f8ab5f38f5dd956082369a5abe416d53d5"
+    },
+    "fx": {
+      "name": "fx",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "tag": "40.0.2",
+      "release_asset": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "artifact_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "binary_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "version": "40.0.2",
+      "url": "https://github.com/antonmedv/fx",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "documentation": "https://fx.wtf/input-formats"
+    },
+    "mlr": {
+      "name": "mlr",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "tag": "v6.25.0",
+      "release_asset": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "artifact_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "binary_sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "version": "mlr 6.25.0",
+      "url": "https://github.com/johnkerl/miller",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "documentation": "https://miller.readthedocs.io/en/latest/reference-dsl-introduction/"
+    },
+    "duckdb": {
+      "name": "duckdb",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "tag": "v2.0.1",
+      "release_asset": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "artifact_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "binary_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "version": "v2.0.1 (Cyanoptera) 8d78114e90",
+      "url": "https://github.com/duckdb/duckdb",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "documentation": "https://duckdb.org/docs/stable/data/json/loading_json"
+    },
+    "qsv": {
+      "name": "qsv",
+      "revision": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "tag": "30.0.0",
+      "release_asset": "https://github.com/dathere/qsv/releases/download/30.0.0/qsv-30.0.0-x86_64-unknown-linux-gnu.zip",
+      "artifact_sha256": "a726a562d4e39452d01c5db43ec994fdeb4e71d3fe32a9404e18cdb96fa02866",
+      "binary_sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "build_id": "dc78244509e64cf48b013862c5c3c1a1b0d8017f",
+      "version": "qsv 30.0.0",
+      "loader": "glibc",
+      "extra_libraries": {
+        "bookworm-libffi8.deb": "6d9f6c25c30efccce6d4bceaa48ea86c329a3432abb360a141f76ac223a4c34a",
+        "bookworm-libssl3.deb": "89be24b41bff568ee6e7caf5680a3d808e80315ed92e407056ce0fa7a5bda025",
+        "bookworm-libgcc-s1.deb": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
+        "bookworm-libstdc++6.deb": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
+        "bookworm-libwayland-client0.deb": "1f002d028b8b79eec9847c636d8886d10dfe8c884cc2bebe18086b1391c5a28d"
+      },
+      "url": "https://github.com/dathere/qsv",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "documentation": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/src/cmd/sqlp.rs",
+      "invocation": "Append usr/lib/x86_64-linux-gnu and lib/x86_64-linux-gnu from the listed Debian bookworm packages to the isolated loader's library path. Set QSV_NO_UPDATE=1 and QSV_NO_NEWS=1."
+    }
+  },
+  "glibc": {
+    "for_tools": [
+      "jaq",
+      "qj",
+      "qsv"
+    ],
+    "invocation": "ld-linux-x86-64.so.2 --library-path LIBDIR PROGRAM ARGS... using the extracted lib64 directory",
+    "url": "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/g/glibc-2.39-147.el10_3.3.x86_64.rpm",
+    "rpm_sha256": "ddd4d725302b0221b1e2604425301402ea6dcd0575a4ec2cbd17eed9faf818db",
+    "loader_sha256": "2cf84eee2bc13bf42d8f2618698b7c5456fc3594f437231f0b9300450a7f2188",
+    "libc_sha256": "c5d386eb9c9ad0cbb98b4aa80150ed492f772820c96d6d19738a3204a2c04420"
+  },
+  "checks": "Pipe input to argv except where probe_stdin says regular file. numbers_pipe records the extra qsv pipe check. For a string expectation require status 0, those stdout bytes and empty stderr. For null require a positive exit, empty stdout and a diagnostic. Require all probes per tool and query. stderr_id indexes diagnostics, starting at 0.",
+  "scope": "All four queries for slurp and JSON command-line readers. Additional native numeric controls for fx, Miller, DuckDB and qsv only. Signed integer totals on these fixtures, with a false or absent field defaulted to 0. No inferred support for general add or arbitrary-precision arithmetic.",
+  "inputs": {
+    "empty": "",
+    "numbers": "{\"n\":4,\"usage\":{\"total_tokens\":4}}\n{\"n\":-1,\"usage\":{\"total_tokens\":-1}}\n{\"n\":0,\"usage\":{\"total_tokens\":0}}\n",
+    "missing": "{\"n\":3,\"usage\":{\"total_tokens\":3}}\n{}\n{\"n\":2,\"usage\":{\"total_tokens\":2}}\n",
+    "false": "{\"n\":false,\"usage\":{\"total_tokens\":false}}\n",
+    "null": "{\"n\":null,\"usage\":{\"total_tokens\":null}}\n",
+    "zero": "{\"n\":0,\"usage\":{\"total_tokens\":0}}\n",
+    "string": "{\"n\":\"a\",\"usage\":{\"total_tokens\":\"a\"}}\n{\"n\":\"b\",\"usage\":{\"total_tokens\":\"b\"}}\n",
+    "array": "{\"n\":[1],\"usage\":{\"total_tokens\":[1]}}\n{\"n\":[2],\"usage\":{\"total_tokens\":[2]}}\n",
+    "object": "{\"n\":{\"a\":1},\"usage\":{\"total_tokens\":{\"a\":1}}}\n{\"n\":{\"b\":2},\"usage\":{\"total_tokens\":{\"b\":2}}}\n",
+    "mixed": "{\"n\":1,\"usage\":{\"total_tokens\":1}}\n{\"n\":\"x\",\"usage\":{\"total_tokens\":\"x\"}}\n",
+    "invalid": "{\"n\":1,\"usage\":{\"total_tokens\":1}}\n{\"n\":1,\"usage\":{\"total_tokens\":1},\"skip\":[1,]}\n"
+  },
+  "expected": {
+    "plain": {
+      "empty": "null\n",
+      "numbers": "3\n",
+      "missing": "5\n",
+      "false": "0\n",
+      "null": "0\n",
+      "zero": "0\n",
+      "string": "\"ab\"\n",
+      "array": "[1,2]\n",
+      "object": "{\"a\":1,\"b\":2}\n",
+      "mixed": null,
+      "invalid": null
+    },
+    "default": {
+      "empty": "0\n",
+      "numbers": "3\n",
+      "missing": "5\n",
+      "false": "0\n",
+      "null": "0\n",
+      "zero": "0\n",
+      "string": "\"ab\"\n",
+      "array": "[1,2]\n",
+      "object": "{\"a\":1,\"b\":2}\n",
+      "mixed": null,
+      "invalid": null
+    },
+    "field": {
+      "empty": "0\n",
+      "numbers": "3\n",
+      "missing": "5\n",
+      "false": "0\n",
+      "null": "0\n",
+      "zero": "0\n",
+      "string": "\"ab\"\n",
+      "array": "[1,2]\n",
+      "object": "{\"a\":1,\"b\":2}\n",
+      "mixed": null,
+      "invalid": null
+    },
+    "reduce": {
+      "empty": "0\n",
+      "numbers": "3\n",
+      "missing": "5\n",
+      "false": "0\n",
+      "null": "0\n",
+      "zero": "0\n",
+      "mixed": null,
+      "invalid": null
+    }
+  },
+  "diagnostics": [
+    "",
+    "Error: cannot calculate 1 + \"x\"\n",
+    "Error: input starting at line 2: expected JSON value at byte 44\n",
+    "jq: error (at <stdin>:2): number (1) and string (\"x\") cannot be added\n",
+    "jq: parse error: Expected another array element at line 2, column 45\n",
+    "Error: failed to parse: value expected\n",
+    "gojq: cannot add: number (1) and string (\"x\")\n",
+    "gojq: invalid json: <stdin>:2\n    2 | {\"n\":1,\"usage\":{\"total_tokens\":1},\"skip\":[1,]}\n                                                    ^  invalid character ']' looking for beginning of value\n",
+    "qj: error (at <stdin>:2): number (1) and string (\"x\") cannot be added\n",
+    "qj: parse error: Expected another array element at line 2, column 45\n",
+    "sjq: error (at <stdin>): number (1) and string (\"x\") cannot be added\n",
+    "sjq: error (at <stdin>): invalid JSON at line 2, column 45: expected a value but found ']' after ','\n",
+    "zq: type error at line 1, col 33\n  map(.usage.total_tokens // 0) | add\n                                  ^\n  type error\n",
+    "zq: parse error (skipping malformed input)\nzq: parse error (skipping malformed input)\n",
+    "Error: bad file '-': invalid character ']' looking for beginning of value\n",
+    "Error: !!int cannot be added to !!null\n",
+    "jj - JSON Stream Editor 1.9.2\nunknown option argument: \"-c\"\n\nusage: jj [-v value] [-purnOD] [-i infile] [-o outfile] keypath\n\nexamples: jj keypath                      read value from stdin\n      or: jj -i infile keypath            read value from infile\n      or: jj -v value keypath             edit value\n      or: jj -v value -o outfile keypath  edit value and write to outfile\n\noptions:\n      -v value             Edit JSON key path value\n      -p                   Make json pretty, keypath is optional\n      -u                   Make json ugly, keypath is optional\n      -r                   Use raw values, otherwise types are auto-detected\n      -n                   Do not output color or extra formatting\n      -O                   Performance boost for value updates\n      -D                   Delete the value at the specified key path\n      -l                   Output array values on multiple lines\n      -i infile            Use input file instead of stdin\n      -o outfile           Use output file instead of stdout\n      keypath              JSON key path (like \"name.last\")\n\nfor more info: https://github.com/tidwall/jj\n\n",
+    "Trailing comma is not allowed in strict mode on line 2.\n\n  {\"total_tokens\":1},\"skip\":[1,]}\n  ............................^\n\n",
+    "mlr: invalid character ']' looking for beginning of value\n",
+    "Conversion Error: Failed to cast value to numerical: \"x\" when casting from source column v\n\nLINE 1: ... WHEN json_type(v) = 'BOOLEAN' AND v = 'false' THEN 0 ELSE CAST(v AS BIGINT) END),0) FROM (SELECT json_extract(json...\n                                                                      ^^^^^^^^^^^^^^^^^\n",
+    "Failed to execute query:\nSELECT COALESCE(SUM(CAST(usage.total_tokens AS BIGINT)),0) AS total FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"Cannot infer NDJSON types on empty reader because empty string is not a valid JSON value\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT COALESCE(SUM(CAST(usage.total_tokens AS BIGINT)),0) AS total FROM read_ndjson('/dev/stdin')\" }) }\n",
+    "Failed to execute query:\nSELECT COALESCE(SUM(CAST(usage.total_tokens AS BIGINT)),0) AS total FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: ExprContext { error: InvalidOperation(ErrString(\"conversion from `str` to `i64` failed in column 'total_tokens' for 1 out of 2 values: [\\\"x\\\"]\")), expr: ErrString(\"col(\\\"usage\\\").struct.field_by_name(total_tokens)().strict_cast(Int64)\") }\n",
+    "Failed to execute query:\nSELECT COALESCE(SUM(CAST(usage.total_tokens AS BIGINT)),0) AS total FROM read_ndjson('/dev/stdin')\n\nERROR: Polars error: Attached { error: ComputeError(ErrString(\"InternalError(TapeError) at character 44 (']')\")), attachment: SqlLocation(SqlLocation { kind: Statement, start: SqlPosition { line: 1, column: 1 }, end: SqlPosition { line: 1, column: 1 }, line: \"SELECT COALESCE(SUM(CAST(usage.total_tokens AS BIGINT)),0) AS total FROM read_ndjson('/dev/stdin')\" }) }\n"
+  ],
+  "timing": {
+    "host": "slurp-add-builds-2e3571a-1cf0ebc.json",
+    "cases": [
+      "plain",
+      "default",
+      "field",
+      "reduce"
+    ],
+    "task_order": [
+      "stable",
+      "jq",
+      "jaq",
+      "gojq",
+      "qj",
+      "sjq",
+      "zq",
+      "yq",
+      "jj"
+    ],
+    "rows": [
+      8192,
+      65536
+    ],
+    "seed": 414,
+    "warmups": 1,
+    "repetitions": 5,
+    "schedule": "Nested loops over the initial tool list, cases, then row counts, keeping eligible pairs. All later probes (qq, fx, mlr, duckdb, qsv) failed at least one check per tested case and added no timing jobs. Shuffle a fresh copy each round with the same Python random.Random(414) instance. Order includes the warm-up and is zero-based.",
+    "files": "Identical to slurp_add generator in scripts/bench-queries.py, regular file stdin. Captured stdout and stderr via pipes. No edits or spills.",
+    "checks": "Exit 0, empty stderr and exact decimal row count with LF on all runs.",
+    "sample": [
+      "elapsed_ms",
+      "peak_RSS_MiB"
+    ],
+    "aggregate": "Independent medians of measured samples, excluding warm-up.",
+    "fixtures": {
+      "8192": {
+        "bytes": 8757248,
+        "input_sha256": "33a91493f89ea1abbd6fd31fd4986a0aac5e866dac0eb54ccf4a6dc47b4b505b",
+        "expected": "8192\n"
+      },
+      "65536": {
+        "bytes": 70057984,
+        "input_sha256": "39d4e97c38e894de44dec62b596e2fc2ed0b104104d9651a576f5f9fe5daa022",
+        "expected": "65536\n"
+      }
+    }
+  }
+}

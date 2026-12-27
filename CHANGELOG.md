@@ -51,6 +51,12 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- With `-s`, `map(.usage.total_tokens // 0) | add // 0` and `map(.n) | add // 0`
+  now stream fixed string-key paths. Empty input still returns zero. On
+  65,536 rows the first query used about 2.67 MiB of peak memory, down from
+  114 MiB. Sorting took 4–6% longer in the two general runs and less time
+  in a separate check. Copying used up to 0.125 MiB more. See the
+  [measurements and controls](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default).
 - [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
   while validating the full record. The built-in `empty` also works as a fallback.
