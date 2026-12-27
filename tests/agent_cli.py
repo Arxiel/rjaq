@@ -1789,6 +1789,8 @@ class AgentCLI(unittest.TestCase):
         wrapped_root = "fromstream(inputs | .)"
         right_root = "fromstream(inputs | . | .)"
         left_root = "fromstream((inputs | .) | .)"
+        constructed = ('fromstream(inputs | if . == [["stale"],1] '
+                       'then [["a"],1] else . end | .)')
         bad = b'\x1e[{"id":77,}]\n'
         good = b'\x1e[{"ok":1}]\n'
         stale = b'\x1e{"stale":1,}\n'
@@ -1820,6 +1822,8 @@ class AgentCLI(unittest.TestCase):
             (wrapped_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (right_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (left_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            (constructed, stale + b'\x1e{"live":2}\n', 0,
+             b'\x1e{"a":1,"live":2}\n', warning(1, 13)),
             (root, b'\x1e{"a":1', 4, b"",
              b"jq: ignoring parse error: Unfinished JSON term at EOF at line 1, column 7\n"),
             ('fromstream([["a"],1], (inputs | empty), [["b"],2], [["b"]])',
