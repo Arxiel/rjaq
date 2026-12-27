@@ -12,7 +12,8 @@ fn execute(program: &Program, file: InputFile<'_>, data: &[u8]) -> (i32, Vec<u8>
     report.category = "evaluation";
     report.file = Some(file.path.to_string());
     report.input = InputLog::enabled();
-    match program.execute(reader, file, &mut out, &mut report) {
+    match program.execute(reader, file, &mut out, &mut report,
+                          &mut crate::FileResults::new(None)) {
         Ok(status) => (status, out, String::new()),
         Err((code, reason)) => (code, out, report.render(code, &reason)),
     }
