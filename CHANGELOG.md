@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
+
 - JSON sequence recovery now resets unfinished `fromstream` values when a live
   `inputs` event source is followed by one or more identity pipes.
 - JSON sequence recovery now follows zero-argument local aliases that resolve
@@ -44,7 +46,7 @@ where you can download the binaries and checksums. Dates are in UTC.
   still separates the number from the comment.
 - With `--json-errors`, a failed `--rawfile` or `--slurpfile` binding
   now reports its original path in `file`, including for invalid JSON.
-- Run `--capabilities` alone on a development build to list long options as JSON.
+- Run `--capabilities` alone to list long options as JSON.
   Combining it with another option or a filter returns 2. See the
   [script example and fallback for older builds](docs/scripting.md).
 - `strptime` keeps literal percent signs separate from date and time
@@ -70,6 +72,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Compare option inventories across builds with the same version using
   [`tests/upgrade.py --discovery`](docs/scripting.md). The first inventory
   counts as one addition. Losing an option fails the comparison.
+  Keep `discovery.json` private. Failed probes can include file names,
+  small file contents and evidence of reads from standard input.
 - The pinned upstream runner now rejects duplicate JSON fields, non-standard
   numeric constants and non-boolean pass flags in its raw per-case log before
   aggregating results, so a failed case cannot be overwritten as successful.

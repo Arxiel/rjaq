@@ -1,9 +1,9 @@
 class Rjaq < Formula
   desc "Filter JSON logs and agent traces with a native Rattle interpreter"
   homepage "https://github.com/Constantine3/rjaq"
-  url "https://github.com/Constantine3/rjaq/releases/download/v0.17.0/rjaq-linux-x86_64", using: :nounzip
-  version "0.17.0"
-  sha256 "779e0872f6c762d834eb7c6bdd1e5dddeeb14a15b0d780055ce0d12229fed335"
+  url "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/rjaq-linux-x86_64", using: :nounzip
+  version "0.18.0"
+  sha256 "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2"
   license "MIT"
 
   depends_on arch: :x86_64

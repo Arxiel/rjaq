@@ -4,17 +4,20 @@
 
 [English](roadmap.md) | 简体中文
 
+## 当前版本
+
+[0.18.0 · 命令行升级 · #119](https://github.com/Constantine3/rjaq/issues/119) 新增 `--capabilities`，
+脚本可在发送数据前查询全部 43 个长选项。[升级检查](scripting.zh-CN.md)以 0.17.0 为基线，
+对比输出字节、文件和退出码，并核验新增的选项清单。[本地回放](https://github.com/Constantine3/rjaq/issues/356)
+会记录意外生成的文件，以及查询选项时是否读取了标准输入。
+
 ## 提案
 
-以下三项提案仍在讨论中，范围和发布日期尚未确定。
-
-- [命令行升级 · #119](https://github.com/Constantine3/rjaq/issues/119)。
-  确认已安装的程序支持哪些选项，以及升级是否改变输出字节、文件或退出码。
-  当前基线是 0.17.0。`--capabilities` 已合入 `main`，是否发布尚待决定。
-- [内存预算 · #267](https://github.com/Constantine3/rjaq/issues/267)。
-  正在改进长记录读取和重复键计数，让内存用量可预测。
-  `main` 上的读取器已能区分 I/O 故障和输入格式错误，内存与溢写量的测量工作仍待完成。
-- [按序处理 JSONL · #302](https://github.com/Constantine3/rjaq/issues/302)。
+- [0.19.0 · 内存预算 · #267](https://github.com/Constantine3/rjaq/issues/267)。
+  0.18.0 已提前降低部分带默认值的下标查询、事件路径筛选和嵌套求和的内存用量，
+  并区分记录读取失败与数据格式错误。重复键分组、CSV 和 TSV 列读取、逐文档读取 YAML、
+  单条记录上限以及内存与溢写量测量仍待完成。
+- [0.20.0 · 按序处理 JSONL · #302](https://github.com/Constantine3/rjaq/issues/302)。
   提议先加快单核字段提取，再提供可选的多核并行处理。
   并行处理须保持输出和错误的顺序，默认仍采用串行处理。
 
@@ -30,7 +33,8 @@
 每次发布都应提供用户可感知的改进及其验证依据。
 升级注意事项见[变更记录](../CHANGELOG.zh-CN.md)，下载文件和校验值见
 [GitHub Releases](https://github.com/Constantine3/rjaq/releases)，
-耗时和峰值内存见[基准测试](ai-benchmarks.md)。
+耗时和峰值内存见[横评](stable-comparison.zh-CN.md)。
+[历史归档](ai-benchmarks.md)保留了以往的测量结果和测试条件。
 
 ## 长期跟踪 · 1.0 之前的稳定性与支持范围
 
@@ -80,3 +84,5 @@
 ### [0.16.0 · 分组内存、宽表输出和 jq 过滤器](https://github.com/Constantine3/rjaq/releases/tag/v0.16.0)
 
 ### [0.17.0 · 智能体命令行可靠性与查询预检](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0)
+
+### [0.18.0 · 命令行选项查询与升级检查](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0)

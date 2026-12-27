@@ -4,19 +4,23 @@
 
 English | [简体中文](roadmap.zh-CN.md)
 
+## Current release
+
+[0.18.0 · CLI upgrades · #119](https://github.com/Constantine3/rjaq/issues/119) adds `--capabilities`
+so scripts can discover all 43 long options before sending data.
+[Upgrade checks](scripting.md) compare output bytes, files and exit status
+with 0.17.0 and verify the new inventory. The [private replay](https://github.com/Constantine3/rjaq/issues/356)
+records unexpected files and whether discovery read standard input.
+
 ## Proposals
 
-These three proposals are open. Scope and release dates are undecided.
-
-- [CLI upgrades · #119](https://github.com/Constantine3/rjaq/issues/119).
-  Check which options an installed binary supports and whether an upgrade
-  changes output bytes, files or exit status. The baseline is 0.17.0.
-  `--capabilities` is on `main` and awaits a release decision.
-- [Memory budgets · #267](https://github.com/Constantine3/rjaq/issues/267).
-  Work is underway to read long records and count repeated keys within a
-  predictable memory budget. The reader on `main` now distinguishes I/O
-  failures from malformed input. Memory and spill measurements are still open.
-- [Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302).
+- [0.19.0 · Memory budgets · #267](https://github.com/Constantine3/rjaq/issues/267).
+  The 0.18.0 release already reduces memory for selected indexed lookups
+  with defaults, event path filters and nested sums. It distinguishes failed
+  record reads from malformed input. Open work includes repeated-key grouping,
+  CSV and TSV column reads, incremental YAML documents, per-record limits
+  and measurements of memory and spill traffic.
+- [0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302).
   The proposal starts with faster single-core field selection. Opt-in
   parallel processing would preserve output and error order. The default
   would stay serial.
@@ -34,7 +38,8 @@ See the [MIT license](../LICENSE) and [third-party notices](../THIRD_PARTY_NOTIC
 Each release needs evidence of a user-visible improvement.
 See the [changelog](../CHANGELOG.md) for upgrade notes,
 [GitHub Releases](https://github.com/Constantine3/rjaq/releases) for downloads
-and checksums, and the [benchmarks](ai-benchmarks.md) for timing and peak memory.
+and checksums, and the [comparison](stable-comparison.md) for timing and peak memory.
+The [archive](ai-benchmarks.md) keeps earlier measurements and their test conditions.
 
 ## Long-term · Stability and support before 1.0
 
@@ -90,3 +95,5 @@ keeps the measurements, caveats and issue links under the same headings.
 ### [0.16.0 · Group memory, wide outputs and jq filters](https://github.com/Constantine3/rjaq/releases/tag/v0.16.0)
 
 ### [0.17.0 · Agent CLI reliability and query preflight](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0)
+
+### [0.18.0 · CLI option discovery and upgrade checks](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0)
