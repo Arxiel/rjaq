@@ -827,7 +827,9 @@ printf '\036[{"id":3},{"id":77,}]\n\036[{"ok":1}]\n' |
 After a parse error, `--seq` discards everything up to the next RS.
 `--stream` keeps events already emitted. During recovery, `fromstream(inputs)`
 discards its unfinished value. With `1 | truncate_stream(inputs)` it
-discards only the unfinished row. With `--stream-errors` the error
+discards only the unfinished row. One or more identity pipes after either live
+producer, such as `inputs | . | .`, preserve the same recovery boundary.
+Other filters are not assumed to preserve events. With `--stream-errors` the error
 appears as `[message,path]` on stdout. Otherwise, put `--json-errors` first
 to get a JSON diagnostic with `"recoverable":true` and `"status":0` on
 stderr. With `-e` the last result still determines the exit status.

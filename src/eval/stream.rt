@@ -109,10 +109,13 @@ fn store(root: &mut Value, keys: &[Value], value: &Value, padding: usize) -> Res
 // Only the live input stream carries parser boundaries. A filter can
 // consume input as a side effect while constructing an unrelated event list.
 fn live_events(source: &Expr, env: &Env) -> bool {
-    let producer = match source {
-        Expr::Pipe(_, right) => &**right,
-        _ => source,
-    };
+    let mut producer = source;
+    let _ = crate::planner::view::stages(source, &mut |stage| {
+        if !matches!(stage, Expr::Id) {
+            producer = stage;
+        }
+        Some(())
+    });
     let Expr::Call(name, args) = producer else { return false; };
     if env.shadows(name, args.len()) { return false; }
     match (name.as_str(), args.as_slice()) {
