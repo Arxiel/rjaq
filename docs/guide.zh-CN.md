@@ -342,6 +342,30 @@ printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
 
+### 比较以 LF 或 CRLF 结尾的原始文本行
+
+在 Linux 上，rjaq 和 jaq 3.2.0 的 `-R` 会去掉紧挨 LF 之前的一个 CR。
+jq 1.8.2 会保留这个 CR，因此脚本的退出码可能不同。
+
+```sh
+for tool in rjaq jq; do
+  status=0
+  printf 'ready\r\n' | "$tool" -Rce '. == "ready"' || status=$?
+  printf '%s exit %s\n' "$tool" "$status"
+done
+# true
+# rjaq exit 0
+# false
+# jq exit 1
+printf 'ready\r\n' | rjaq -Rce 'rtrimstr("\r") == "ready"'
+# true
+```
+
+如果每条记录都以 LF 或 CRLF 结尾，且行尾的 CR 不可能是数据，
+最后一个比较在三种工具上都输出 `true`，退出码为 0。
+文件末尾单独出现的 CR 在三种工具中都是数据，使用 `rtrimstr("\r")` 会把它也删掉。
+要保留所有换行符，可用 `-Rs` 一次读入完整输入。
+
 ### 输出文件与退出码
 
 用 `-o FILE` 或 `--output FILE` 把结果写入文件。未使用 `-i` 时，目标也可以是输入文件之一。
