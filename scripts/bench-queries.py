@@ -35,25 +35,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-verify_gnu_time()
-def verify_gnu_time():
-    """Ensure GNU time is available and supports the required options."""
-    time_cmd = shutil.which("time") or "/usr/bin/time"
-    try:
-        with tempfile.NamedTemporaryFile() as tmp:
-            res = subprocess.run([time_cmd, "-o", tmp.name, "-f", "%M", "true"], capture_output=True, text=True)
-            if res.returncode != 0:
-                raise RuntimeError("time execution failed")
-    except Exception as e:
-        print("Error: GNU time is required for running benchmarks, but could not be verified or executed.", file=sys.stderr)
-        print(f"Executable tested: {time_cmd}", file=sys.stderr)
-        print("Please install GNU time (typically via coreutils on Linux/macOS) and ensure it is available at /usr/bin/time or in your PATH.", file=sys.stderr)
-        print("To retry validation, run: python3 tests/ci_checks.py", file=sys.stderr)
-        sys.exit(2)
 def general(root):
-    if "--help" in sys.argv or "-h" in sys.argv:
-        return {}
-    verify_gnu_time()
     trace, empty = root / "trace.jsonl", root / "empty"
     write_trace(trace, 100_000)
     empty.write_bytes(b"")
@@ -74,11 +56,11 @@ def general(root):
             updated.extend(compact(row))
     return {
         "copy": Case(trace, ["-c", "."], trace.read_bytes()),
-        "dynamic": Case(trace, ["-c", "--arg", "k", "tokens", ".[\$k]"], bytes(dynamic)),
+        "dynamic": Case(trace, ["-c", "--arg", "k", "tokens", ".[$k]"], bytes(dynamic)),
         "update": Case(trace, ["-c", ".tokens += 1"], bytes(updated)),
         "sort": Case(trace, ["-cs", "sort_by(.call_id, .seq) | (.[0], .[-1])"], first[1] + last[1]),
-        "input": Case(trace, ["-nc", "reduce inputs as \$r (0; . + \$r.tokens)"], compact(total)),
-        "int": Case(empty, ["-nc", "reduce range(0;200000) as \$i (0; . + \$i)"],
+        "input": Case(trace, ["-nc", "reduce inputs as $r (0; . + $r.tokens)"], compact(total)),
+        "int": Case(empty, ["-nc", "reduce range(0;200000) as $i (0; . + $i)"],
                     compact(sum(range(200_000)))),
     }
 
@@ -243,6 +225,13 @@ def equivalent(root):
     return cases
 
 
+GNU_TIME = "/usr/bin/time"
+
+
+def time_command(rss, argv):
+    return [GNU_TIME, "-o", rss, "-f", "%M", *argv]
+
+
 def identify(program):
     path = shutil.which(program)
     if not path:
@@ -255,7 +244,7 @@ def identify(program):
 
 def measure(argv, case, root, reference=False):
     rss, output = root / "rss", root / "stdout"
-    cmd = ["/usr/bin/time", "-o", rss, "-f", "%M", *argv]
+    cmd = time_command(rss, argv)
     with case.source.open("rb") as data, output.open("wb") as out:
         target = subprocess.PIPE if (case.labels or {}).get("capture") == "pipe" else out
         start = time.perf_counter_ns()
