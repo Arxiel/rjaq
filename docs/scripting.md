@@ -1,5 +1,7 @@
 # Upgrading scripts that use rjaq
 
+[<img src="rjaq-logo.png" width="92" align="right" alt="rjaq home">](../README.md)
+
 English | [简体中文](scripting.zh-CN.md)
 
 [Guide](guide.md) · [Compatibility](compatibility.md#scripting-options) · [Changelog](../CHANGELOG.md)
@@ -62,8 +64,10 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
 - **Status.** With `-e`, a final false or null gives 1, no result gives 4
   and any other final value gives 0. Earlier results remain on stdout.
   See `test_exit_status_across_files` in the [flag tests](../tests/flags.py).
-- **Files.** Slurp is per file. Expect `[1,2]` and `[3]` on separate lines
-  in argument order. The malformed second record exits 5 and leaves
+- **Files.** Both `-n` and `-s` work per file. For JSON, expect `[1,2]` and
+  `[3]` on separate lines in argument order. With TOML, `-s` keeps the
+  document as an object. Use `[.]` for a one-element array.
+  The malformed second record exits 5 and leaves
   `keep.json` at `9` plus LF. With `-i`, an earlier successful replacement
   can survive a later failure. Keep `-o` separate from every `-i` input.
   The same name can truncate an input on 0.14.0. From 0.15.0 it exits 2
@@ -120,13 +124,20 @@ also exercise an open input pipe.
 Development builds with `--capabilities` return a versioned inventory. Read
 only the known `schema` and `options` fields and ignore extra fields. This
 example prints `true` if the list includes `--ascii-output` and `false` if
-it does not. If discovery fails or the schema is unfamiliar, the fallback
-checks escaping with a synthetic value.
+it does not. Use `-s` to check that the reply contains exactly one inventory.
+Compare the JSON spelling of `schema` with `1` so a decimal rounded to
+the same value cannot pass. If discovery fails, the schema is unfamiliar
+or any entry is not a long option name, the fallback checks escaping with
+a synthetic value.
 
 ```sh
-query='select(.schema == 1 and (.options | type == "array")) | .options | any(. == "--ascii-output")'
+query='select(length == 1) | .[0]
+  | select(type == "object" and (.schema | tojson == "1") and (.options | type == "array"))
+  | .options
+  | select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$")))
+  | any(. == "--ascii-output")'
 if info=$(rjaq --capabilities </dev/null 2>/dev/null) &&
-   found=$(printf '%s\n' "$info" | rjaq -c "$query") &&
+   found=$(printf '%s\n' "$info" | rjaq -sc "$query" 2>/dev/null) &&
    [ -n "$found" ]; then
     printf '%s\n' "$found"
 elif escaped=$(rjaq --ascii-output -nc '"雪"' </dev/null 2>/dev/null) &&
@@ -160,6 +171,38 @@ the original 22 cases. Share only `report.json`, which gives counts and digests.
 Keep `discovery.json` local to inspect failures or changed names.
 Use `--discovery both --current-inventory` only when both sides must match
 the current source list exactly. A previous release can have fewer names.
+
+## Distinguish a failed read from malformed data
+
+Development builds return 2 for a record read failure, including CSV, TSV,
+logfmt, CBOR and reads through `input` or `inputs`. With `--json-errors`,
+expect category `io`, the failing file and no `invalid_input` code. Earlier
+results can already be on stdout. Malformed JSON and truncated CBOR still
+return 5 with category `input` and code `invalid_input`.
+
+The 0.17.0 release can report 5 with category `input` or `evaluation` for
+the same read failure. On Linux, run this separate upgrade check with two
+builds that should have the fix. It reads one CSV row and then a directory.
+Using the published 0.17.0 as either side should fail that side's check.
+The default release cases stay unchanged.
+
+```sh
+python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
+```
+
+## Protect edits that select a path with `//`
+
+On 0.17.0, `path(.[input] // .x)` can consume a read error while choosing
+the left branch. A retry sees end of input. With `-n`, the command can
+exit 0 and replace an existing `-i` or `-o` file with zero bytes.
+Use disposable copies to check an older binary.
+
+Development builds propagate uncaught reads from `input` and `inputs`
+through `path`, `=` and `|=`. Malformed data returns 5 and a failed read
+returns 2. The affected input or output file keeps its original bytes,
+and a new destination stays absent. Earlier stdout can still be visible.
+An explicit `try … catch` can handle the error. A false or null value
+still selects the fallback.
 
 ## Inspect the published upgrade report offline
 
