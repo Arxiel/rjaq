@@ -129,6 +129,23 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 可单独运行 `python3 tests/agent_cli.py ./bazel-bin/rjaq`，也可用 `./scripts/test.sh`
 运行更完整的测试。与 jq 和 jaq 的对照方法见[指南](docs/guide.zh-CN.md)。
 
+## 翻译评审
+
+英文或中文都可以先改。修改约束、默认值或示例时，同步更新对应章节及链接。
+术语和字面标识符参见[共用术语表](docs/translation-glossary.zh-CN.md)。
+
+- 英文先改：将 “checked by default” 改为 “not checked by default” 时，
+  也要把“默认检查”改为“默认不检查”，并结合上下文核对中文句子。
+- 中文先改：将“最多重试 3 次”改为“最多重试 2 次”时，英文限制也要从
+  “at most 3 retries” 改为 “at most 2 retries”，并核对单位和上限。
+
+请求评审前，对照两侧差异，核查否定、默认值、限制、单位、顺序、代码、
+错误文本、限定条件和性能退化。可运行命令及其输出须逐字节一致。
+在 Linux 上运行 `python3 scripts/check-readmes.py`、`./scripts/ci.sh check`、
+`python3 tests/ci_checks.py` 和 `python3 tests/release_checks.py`。
+这些检查有助于发现偏差，无法证明译文与原文同义。逐节评审记录和刷新命令仍待
+[#346](https://github.com/Constantine3/rjaq/issues/346) 完成。
+
 ## 请求评审
 
 推送新提交后，同一拉取请求中旧版本的检查会被取消。请查看最新提交的 `checks` 和 `core`。
