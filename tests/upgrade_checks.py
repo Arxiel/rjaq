@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import discovery
-from upgrade import cases, compare_discovery, differences, execute, probe_discovery, probe_preflight, Result
+from upgrade import cases, cbor_edit_cases, compare, compare_discovery, differences, execute, probe_discovery, probe_preflight, Result
 
 
 class UpgradeChecks(unittest.TestCase):
@@ -34,6 +34,12 @@ assert 'PRIVATE_MARKER' not in os.environ
         path.chmod(0o755)
         return path
 
+    def legacy_program(self, name, body, version="0.16.0"):
+        return self.program(name, """if sys.argv[1:] == ['--check', '-n', 'true']:
+    print('Error: unknown option: check', file=sys.stderr)
+    sys.exit(2)
+""" + body, version)
+
     def check(self, before, after, case, status, *, allow=False, profile=None, delta=False):
         out = self.root / f"report {len(list(self.root.iterdir()))}"
         cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", before,
@@ -47,12 +53,12 @@ assert 'PRIVATE_MARKER' not in os.environ
         raw = (out / "report.json").read_text()
         self.assertNotIn(str(self.root), raw)
         self.assertNotIn("secret", raw)
+        self.assertNotIn(b"secret", p.stdout + p.stderr)
         report = json.loads(raw)
         self.assertEqual(report["schema"], 3 if profile else 2)
         for key, exe in [("before", before), ("after", after)]:
             self.assertEqual(report[key]["sha256"], hashlib.sha256(exe.read_bytes()).hexdigest())
             if profile:
-                self.assertNotIn(b"secret", p.stdout + p.stderr)
                 self.assertIs(report[key]["discovery"], profile in (key, "both"))
                 self.assertIs(report[key]["agent_cli"], True)
                 self.assertEqual(report[key]["version"], "0.17.0")
@@ -152,8 +158,8 @@ assert not list(Path('.').iterdir())
         self.assertEqual(row["timed_out"], [True, True])
 
     def test_equal_wrong_outputs_and_different_builds(self):
-        wrong = self.program("wrong build", "print('secret', os.getcwd())")
-        right = self.program("correct build", "sys.exit(4)")
+        wrong = self.legacy_program("wrong build", "print('secret', os.getcwd())")
+        right = self.legacy_program("correct build", "sys.exit(4)")
         row, replay = self.check(right, wrong, "exit-empty", 1)
         self.assertEqual(row["changed"], ["status", "stdout"])
         self.assertEqual(row["before_errors"], [])
@@ -161,12 +167,64 @@ assert not list(Path('.').iterdir())
         self.assertEqual(bytes.fromhex(replay["stdin_hex"]), b"1\n")
         self.assertEqual(replay["before"]["status"], 4)
         self.assertIn(b"secret", bytes.fromhex(replay["after"]["stdout_hex"]))
-        bad = self.program("both wrong", "print('wrong')")
+        bad = self.legacy_program("both wrong", "print('wrong')")
         row, _ = self.check(bad, bad, "exit-empty", 1)
         self.assertEqual(row["changed"], [])
         self.assertEqual(row["before_errors"], ["status", "stdout"])
         self.assertEqual(row["after_errors"], row["before_errors"])
         self.assertEqual(self.check(right, right, "exit-empty", 0)[0]["outcome"], "pass")
+
+    def test_cbor_edit_both_builds_must_match_the_fixture(self):
+        group = {case.name: case for case in cbor_edit_cases()}
+        self.assertEqual(len(group), 16)
+        self.assertTrue(group.keys().isdisjoint(c.name for c in cases()))
+        builds = [dict(version="0.17.0", agent_cli=True)] * 2
+
+        def check(case, fault, expected):
+            seen = set()
+
+            def invoke(program, args, data, cwd, timeout):
+                path = cwd / "n.cbor"
+                if args == ["-c", ".", "n.cbor"]:
+                    self.assertIn((program, cwd), seen)
+                    output = {"missing": b"-18\n", "extra": b"-18\n10\n1\n"}.get(fault, b"-18\n10\n")
+                    return subprocess.CompletedProcess(args, 0, output, b"")
+                self.assertNotIn(cwd, {directory for _, directory in seen})
+                seen.add((program, cwd))
+                self.assertEqual(path.stat().st_mode & 0o777, 0o640)
+                if "--json-errors" in args:
+                    self.assertEqual(path.read_bytes(), b"\x01\x18")
+                    if fault == "partial":
+                        path.write_bytes(b"\x01")
+                    event = dict(kind="diagnostic", message="truncated", category="input",
+                                 status=5, code="invalid_input", file="n.cbor")
+                    return subprocess.CompletedProcess(args, 5, b"", json.dumps(event).encode() + b"\n")
+                self.assertEqual(path.read_bytes(), b"\x01")
+                path.write_bytes(b"1" if fault == "bytes" else b"1\n")
+                if fault == "mode":
+                    path.chmod(0o600)
+                if fault == "leftover":
+                    (cwd / "staged").touch()
+                return subprocess.CompletedProcess(args, 0, b"", b"")
+
+            with patch("upgrade.invoke", side_effect=invoke):
+                row = compare(group[case], ["before", "after"], builds, self.root, 5, False)
+            self.assertEqual(len(seen), 2)
+            self.assertEqual(row["changed"], [])
+            self.assertEqual(row["outcome"], "fail" if fault else "pass")
+            for side in ("before_errors", "after_errors"):
+                self.assertEqual(row[side], expected)
+
+        for fault, errors in [
+            (None, []), ("bytes", ["files", "readback.files"]),
+            ("missing", ["readback.stdout"]), ("extra", ["readback.stdout"]),
+            ("mode", ["modes", "readback.modes"]),
+            ("leftover", ["files", "modes", "readback.files", "readback.modes"]),
+        ]:
+            with self.subTest(fault=fault):
+                check("cbor-edit-short-default", fault, errors)
+        check("cbor-edit-long-to-truncated", None, [])
+        check("cbor-edit-long-to-truncated", "partial", ["files"])
 
     def test_record_io_requires_a_read_failure_on_both_sides(self):
         def build(name, status, category, **extra):
@@ -188,10 +246,44 @@ sys.exit({status})""", "0.17.0")
             self.assertEqual(row["before_errors"], [])
             self.assertTrue(row["after_errors"])
 
+    def test_blank_messages_and_private_prose(self):
+        def diag(name, message):
+            event = dict(kind="diagnostic", category="compile", code="invalid_filter",
+                         byte=2, status=3, message=message, future="secret")
+            return self.program(name, f"""if sys.argv[1:] == ['--check', '-n', 'true']:
+    sys.exit()
+print({json.dumps(event, ensure_ascii=False)!r}, file=sys.stderr)
+sys.exit(3)""", "0.17.0")
+
+        def seq(name, message):
+            line = json.dumps([message, [1]], ensure_ascii=False).encode("utf-8")
+            payload = b"\x1e[[0],1]\n\x1e" + line + b"\n\x1e[[],2]\n"
+            return self.program(name, f"""if sys.argv[1:] == ['--check', '-n', 'true']:
+    sys.exit()
+sys.stdout.buffer.write({payload!r})""", "0.17.0")
+
+        good_diag = diag("good-diag", "secret compile failure")
+        intl_diag = diag("intl-diag", " \tエラー: 無効なフィルタ\u3000 ")
+        self.assertEqual(self.check(good_diag, intl_diag, "invalid_filter", 0)[0]["outcome"], "pass")
+        blank_diag = diag("blank-diag", " \t\u3000")
+        row, replay = self.check(good_diag, blank_diag, "invalid_filter", 1)
+        self.assertEqual(row["before_errors"], [])
+        self.assertEqual(row["after_errors"], ["stderr[1].message"])
+        self.assertIn(b"secret compile failure", bytes.fromhex(replay["before"]["stderr_hex"]))
+
+        good_seq = seq("good-seq", "secret parse failure")
+        intl_seq = seq("intl-seq", " \t错误：无效输入\u3000 ")
+        self.assertEqual(self.check(good_seq, intl_seq, "stream-errors", 0)[0]["outcome"], "pass")
+        blank_seq = seq("blank-seq", " \t\u3000")
+        row, replay = self.check(good_seq, blank_seq, "stream-errors", 1)
+        self.assertEqual(row["before_errors"], [])
+        self.assertEqual(row["after_errors"], ["stdout[2].message"])
+        self.assertIn(b"secret parse failure", bytes.fromhex(replay["before"]["stdout_hex"]))
+
     def test_transitions_only_match_exact_files_case_and_versions(self):
         def build(version, data):
-            return self.program("tool " + version,
-                                f"if '--check' in sys.argv:\n    sys.exit(2)\nassert not Path('.csv').exists()\nPath('.csv').write_bytes({data!r})", version)
+            return self.legacy_program("tool " + version,
+                                       f"assert not Path('.csv').exists()\nPath('.csv').write_bytes({data!r})", version)
         old = build("0.14.0", b"1,2\n")
         new = build("0.15.0", b"[1,2]\n")
         row, replay = self.check(old, new, "dotfile", 1)
@@ -205,7 +297,7 @@ sys.exit({status})""", "0.17.0")
         self.check(old, build("0.15.0", b"[1,2]"), "dotfile", 1, allow=True)
 
     def test_stage_replay_and_timeout(self):
-        bad = self.program("leaks temporary file", "if '--check' in sys.argv:\n    sys.exit(2)\nPath('leftover').touch()")
+        bad = self.legacy_program("leaks temporary file", "Path('leftover').touch()")
         row, replay = self.check(bad, bad, "stage-failure", 1)
         self.assertEqual(row["after_errors"], ["status", "stderr", "files"])
         self.assertEqual(replay["initial_hex"], {"keep.json": "390a"})
@@ -214,7 +306,7 @@ sys.exit({status})""", "0.17.0")
         self.assertIsNone(execute(slow, next(cases()), 0.1).status)
 
     def test_pinned_preflight_must_succeed_silently(self):
-        old = self.program("old", "sys.exit(2 if '--check' in sys.argv else 4)")
+        old = self.legacy_program("old", "sys.exit(4)")
         for behavior in ("sys.exit(2)", "print('noise')", "print('noise', file=sys.stderr)", "pass"):
             with self.subTest(behavior=behavior):
                 new = self.program("new", f"if '--check' in sys.argv:\n    {behavior}\nelse:\n    sys.exit(4)")
@@ -231,7 +323,7 @@ sys.exit({status})""", "0.17.0")
                     self.assertFalse((out / "report.json").exists())
 
     def test_same_version_preflight_profiles(self):
-        old = self.program("old", """print('{"kind":"diagnostic","category":"usage","message":"unknown","status":2}', file=sys.stderr)
+        old = self.legacy_program("old", """print('{"kind":"diagnostic","category":"usage","message":"unknown","status":2}', file=sys.stderr)
 sys.exit(2)""")
         new = self.program("new", """if '--check' in sys.argv:
     sys.exit()
@@ -241,6 +333,33 @@ print('{"file":"<stdin>","format":"json","plan":"aggregate","streaming":true,"gr
         self.check(new, old, "explain", 1)
         bad = self.program("missing event", "sys.exit()")
         self.assertIn("stdout[1].count", self.check(new, bad, "explain", 1)[0]["after_errors"])
+
+    def test_unknown_preflight_rejected_on_either_side(self):
+        legacy = self.legacy_program("legacy", "sys.exit(4)")
+        modern = self.program("modern", "sys.exit(0 if '--check' in sys.argv else 4)")
+        for label, behavior in [
+            ("wrong-status", "sys.exit(12)"),
+            ("wrong-option", "print('Error: unknown option: private', file=sys.stderr); sys.exit(2)"),
+            ("no-diagnostic", "sys.exit(2)"),
+            ("extra-stdout", "print('private'); print('Error: unknown option: check', file=sys.stderr); sys.exit(2)"),
+            ("extra-stderr", "print('Error: unknown option: check\\nprivate', file=sys.stderr); sys.exit(2)"),
+            ("signal", "os.kill(os.getpid(), 15)"),
+        ]:
+            bad = self.program(label, f"if '--check' in sys.argv:\n    {behavior}\nsys.exit(4)")
+            for side, other, flag in [("before", legacy, []), ("after", modern, []),
+                                      ("before", modern, ["--agent-cli", "after"]),
+                                      ("after", modern, ["--agent-cli", "before"])]:
+                with self.subTest(label=label, side=side, flag=flag):
+                    before, after = (bad, other) if side == "before" else (other, bad)
+                    out = self.root / f"report-{len(list(self.root.iterdir()))}"
+                    cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", before,
+                           "--after", after, *flag, "--case", "exit-empty", "--output", out]
+                    p = subprocess.run(cmd, capture_output=True, timeout=15)
+                    self.assertEqual(p.returncode, 2, p.stderr)
+                    self.assertIn(side.encode(), p.stderr)
+                    self.assertIn(b"--check", p.stderr)
+                    self.assertNotIn(b"private", p.stderr)
+                    self.assertFalse(out.exists())
 
     def test_preflight_isolation_and_replay(self):
         plan = json.dumps(dict(file="<stdin>", format="json", plan="aggregate", streaming=True,
@@ -301,7 +420,7 @@ print({plan!r})""")
         self.assertIn("status", errors)
 
     def test_preflight_isolation_rejected_on_auto_and_unselected_sides(self):
-        legacy = self.program("legacy-clean", "sys.exit(2 if '--check' in sys.argv else 4)")
+        legacy = self.legacy_program("legacy-clean", "sys.exit(4)")
         modern = self.program("modern-clean", "sys.exit(0 if '--check' in sys.argv else 4)")
 
         # Exercise automatic detection (no --agent-cli) and the unselected side
@@ -423,6 +542,36 @@ class EventChecks(unittest.TestCase):
         for key, value in [("group_limits", 1), ("plan", "unknown"), ("max_groups", 0)]:
             errors = self.errors("explain", self.lines({**plan, key: value}), stream="stdout")
             self.assertEqual(errors, [f"stdout[1].{key}"])
+
+    def test_duplicate_json_fields_rejected(self):
+        # Raw bytes: json.dumps of a dict cannot preserve duplicate keys.
+        diagnostic = (b'{"kind": "diagnostic", "category": "input", "file": "<stdin>", '
+                      b'"message": "different", "recoverable": true, "code": "invalid_input", '
+                      b'"status": %d, "line": 1, "column": 5, "path": [1], "status": %d}\n')
+        for first, last in [(5, 0), (0, 5), (0, 0)]:
+            with self.subTest(first=first, last=last):
+                self.assertEqual(self.errors("recovery", diagnostic % (first, last)),
+                                 ["stderr[1].json"])
+        nested = (diagnostic % (0, 0)).replace(b'"status": 0, "line"', b'"line"', 1)
+        nested = nested[:-2] + b', "future": {"a": 1, "a": 1}}\n'
+        self.assertEqual(self.errors("recovery", nested), ["stderr[1].json"])
+        plan, = self.cases["explain"].expected.events["stdout"]
+        raw_plan = json.dumps(plan).encode()
+        for data in (b'{"streaming": false, ' + raw_plan[1:] + b"\n",
+                     b'{"streaming": true, ' + raw_plan[1:] + b"\n",
+                     raw_plan[:-1] + b', "streaming": false}\n'):
+            self.assertEqual(self.errors("explain", data, stream="stdout"), ["stdout[1].json"])
+        first, second, error = self.cases["stats-then-error"].expected.events["stderr"]
+        counters = dict(peak_bytes=300, spill_bytes=3, merge_write_bytes=0, encoded_rows=1,
+                        payload_buffers=1, peak_group_rows=1, merge_passes=0, peak_merge_bytes=0,
+                        peak_accumulator_bytes=0, peak_pipeline_bytes=0, peak_output_bytes=12,
+                        materialized=False)
+        a, b, e = dict(first, **counters), dict(second, **counters), dict(error, message="x")
+        raw_a = json.dumps(a).encode()
+        for dup_a in (b'{"limit_bytes": 1, ' + raw_a[1:] + b"\n",
+                      raw_a[:-1] + b', "limit_bytes": 1}\n'):
+            self.assertEqual(self.errors("stats-then-error", dup_a + self.lines(b, e)),
+                             ["stderr[1].json"])
 
 
 if __name__ == "__main__":

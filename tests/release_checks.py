@@ -1,6 +1,7 @@
 """Exercise the release guards without a compiler, Homebrew or network."""
 import io
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -119,17 +120,18 @@ def upstream_rows(digest):
 
 def performance_rows():
     """Small stand-ins for the four ci.sh outputs, independent of the validator."""
-    def row(repeats=3, **identity):
+    def row(repeats=3, *, spill=False, **identity):
         # The two medians come from different samples. The group time and
         # comparison RSS round ties to even. Rates use the full 5.0625 ms.
         samples = [[20, 3.1875], [5.0625, 4], [10.125, 2], [8, 1], [25, 5]]
         ms, peak = (10.12, 3.19) if "groups" in identity else (10.125, 3.188)
         return dict(identity, bytes=1 << 20, samples=samples[:repeats], ms=ms, peak_MiB=peak,
                     throughput_MiB_s=[50, 197.531, 98.765, 125, 40][:repeats],
-                    group_stats=dict(spill_bytes=0, merge_passes=0))
+                    group_stats=dict(limit_bytes=identity.get("max_group_bytes", 1 << 20), peak_bytes=0,
+                                     spill_bytes=100 if spill else 0, merge_passes=2 if spill else 0))
 
-    def comparisons(cases, repeats=3):
-        return [row(repeats, case=case, program=program, version=version) for case in cases
+    def comparisons(cases, repeats=3, *, spill=False):
+        return [row(repeats, spill=spill, case=case, program=program, version=version) for case in cases
                 for program, version in [("rjaq", "rjaq 1.2.3"), ("before", "rjaq 0.10.0")]]
 
     return {
@@ -138,7 +140,7 @@ def performance_rows():
                    for query in ("group_by(.call_id) | length",
                                  "group_by(.call_id) | map(max_by(.seq) | .tokens) | add")],
         "budgets": comparisons(["nested distinct", "output objects", "nested arrays", "pipeline fold",
-                                "regroup", "response chunks", "shared budget"], 5),
+                                "regroup", "response chunks", "shared budget"], 5, spill=True),
         "summaries": comparisons(f"{case} {scale}x" for case in ("provider usage", "MCP tools", "MCP counts")
                                  for scale in (1, 4, 16)),
         "traces": comparisons(f"{case} {traces}x{width}" for case in ("latest trace", "span edges")
@@ -876,7 +878,7 @@ import os
 from pathlib import Path
 import sys
 if sys.argv[1:] == ["--list"]:
-    print("same: test")
+    print(os.environ.get("CASE_LIST", "same: test"))
     raise SystemExit(0)
 Path(os.environ["RJAQ_LOG"]).write_bytes(Path(os.environ["CASE_LOG"]).read_bytes())
 print(os.environ.get("CASE_OUTPUT", ""), end="")
@@ -887,10 +889,10 @@ raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
         candidate = self.work / "candidate"
         candidate.write_text("stand-in")
 
-        def run(data, **env):
+        def run(data, name=suite, **env):
             source.write_bytes(data)
             with patch.dict(os.environ, {"CASE_LOG": str(source), **env}, clear=False):
-                return run_suite(self.work, candidate, 1, suite, producer)
+                return run_suite(self.work, candidate, 1, name, producer)
 
         detail = {"message": "quoted \\\"text\\\" and Unicode 雪", "nested": {"ok": True}}
         rows = run((json.dumps({"test": "same", "passed": False, "detail": detail},
@@ -914,6 +916,20 @@ raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
             with self.subTest(row=row):
                 with self.assertRaisesRegex(ValueError, rf"jaq/tests/raw.rs line 2.*{reason}"):
                     run(prefix + row)
+
+        for number in ("1e999", "-1e999", "1.7976931348623159e308", "-1.7976931348623159e308"):
+            with self.subTest(number=number), self.assertRaisesRegex(ValueError, "raw.rs line 2.*non-finite"):
+                run(prefix + b'{"test":"same","passed":true,"detail":[{"n":' + number.encode() + b'}]}')
+
+        # The driver renames manual examples after run_suite. Validate the original IDs first.
+        manual = Path("jaq/tests/manual.rs")
+        examples = prefix.replace(b"same", b"examples")
+        self.assertEqual(len(run(examples * 2, manual, CASE_LIST="examples: test")), 2)
+        with self.assertRaisesRegex(ValueError, "manual.rs line 2: test"):
+            run(examples + b'{"test":"","passed":true}', manual, CASE_LIST="examples: test")
+        for listing in (": test", "examples: test\nexamples: test"):
+            with self.subTest(listing=listing), self.assertRaisesRegex(ValueError, "manual.rs --list"):
+                run(examples, manual, CASE_LIST=listing)
 
         output = io.StringIO()
         with self.assertRaises(subprocess.CalledProcessError), \
@@ -1437,6 +1453,50 @@ class ReportChecks(unittest.TestCase):
         self.assertEqual(self.marker.read_bytes(), b"")
         self.assertFalse(self.archive.exists())
 
+    def test_jsonl_physical_lines(self):
+        separators = "\u0085\u2028\u2029"
+        first = ('{"text":"' + separators + '",\r"ok":true}').encode()
+        self.assertEqual(list(release.report_rows("demo", first + b'\r\n{"id":2}')),
+                         [("demo line 1", {"text": separators, "ok": True}), ("demo line 2", {"id": 2})])
+        with self.assertRaisesRegex(ValueError, "demo line 2 invalid JSON"):
+            list(release.report_rows("demo", first + b"\n" + b'{"bad":"\xff"}'))
+        for name in ("upstream.jsonl", *release.MEASUREMENT_REPORTS):
+            path = self.root / name
+            data = path.read_bytes().removesuffix(b"\n").replace(b"\n", b"\r\n")
+            path.write_bytes(data.replace(b"{", b"{\r", 1))
+        self.assertEqual(self.verify(fresh=True), self.digest)
+        self.assertEqual(self.verify(), self.digest)
+
+    def test_invalid_jsonl_framing(self):
+        for name in ("upstream.jsonl", *release.MEASUREMENT_REPORTS):
+            path = self.root / name
+            original = path.read_bytes()
+            first, remaining = original.split(b"\n", 1)
+            second, rest = remaining.split(b"\n", 1)
+            for defect, tail in [
+                ("BOM", b"\xef\xbb\xbf" + remaining),
+                ("bad UTF-8", b"\xff" + remaining),
+                ("blank", b" \r\n" + remaining),
+                ("empty", b"\n" + remaining),
+                ("UTF-16LE", second.decode().encode("utf-16le") + b"\n" + rest),
+                ("UTF-32BE", second.decode().encode("utf-32be") + b"\n" + rest),
+                ("lone CR", remaining.replace(b"\n", b"\r", 1)),
+            ]:
+                path.write_bytes(first + b"\r\n" + tail)
+                manifest = release.checksums({key: (self.root / key).read_bytes() for key in release.REPORTS})
+                receipts = [("fresh", None), ("local", manifest),
+                            ("extracted", manifest + release.checksums(self.notices))]
+                for mode, receipt in receipts:
+                    with self.subTest(report=name, defect=defect, mode=mode):
+                        if receipt is not None:
+                            self.marker.write_bytes(receipt)
+                        with self.assertRaisesRegex(ValueError, "line 2 invalid JSON") as caught:
+                            self.verify(fresh=receipt is None)
+                        self.assertIn(name, str(caught.exception))
+                        self.assertEqual(self.marker.read_bytes(), receipt or b"")
+                        self.assertFalse(self.archive.exists())
+            path.write_bytes(original)
+
     def test_duplicate_report_fields(self):
         control = b'{"a":"same","nested":{"a":"same","b":"same"}}\n'
         self.assertEqual(list(release.report_rows("test.jsonl", control)),
@@ -1444,7 +1504,8 @@ class ReportChecks(unittest.TestCase):
         reports = [(self.report, "passed", True, False)]
         for suite, rows in self.rows.items():
             path = self.root / f"performance/{suite}.jsonl"
-            reports.extend([(path, "ms", rows[1]["ms"], -3), (path, "spill_bytes", 0, -1)])
+            reports.extend([(path, "ms", rows[1]["ms"], -3),
+                            (path, "spill_bytes", rows[1]["group_stats"]["spill_bytes"], -1)])
         for path, field, valid, invalid in reports:
             original = path.read_bytes()
             lines = original.splitlines(keepends=True)
@@ -1647,6 +1708,61 @@ class ReportChecks(unittest.TestCase):
         ]:
             with self.subTest(field=field, value=value):
                 self.reject("groups", [dict(first, **{field: value}), *rest], field, first["query"])
+
+    def test_group_limits(self):
+        for suite, rows in self.rows.items():
+            name = f"performance/{suite}.jsonl"
+            # Old controls have no newer counters. Both endpoints are valid.
+            for row in rows:
+                stats = row["group_stats"]
+                stats["peak_bytes"] = stats["limit_bytes"]
+            release.check_measurements(name, jsonl(rows), "rjaq 1.2.3")
+            for i, row in enumerate(rows):
+                stats = row["group_stats"]
+                limit = stats["limit_bytes"]
+                bad = [("limit_bytes", 2 * limit), ("peak_bytes", limit + 1)]
+                for field in ("limit_bytes", "peak_bytes"):
+                    bad.extend((field, value) for value in (math.nan, math.inf, -math.inf))
+                if suite == "budgets":
+                    bad.extend([("spill_bytes", 0), ("merge_passes", 0)])
+                for field, value in bad:
+                    with self.subTest(suite=suite, line=i + 1, field=field, value=value):
+                        changed = dict(row, group_stats={**stats, field: value})
+                        data = jsonl([*rows[:i], changed, *rows[i+1:]])
+                        with self.assertRaisesRegex(ValueError, field) as caught:
+                            release.check_measurements(name, data, "rjaq 1.2.3")
+                        message = str(caught.exception)
+                        self.assertIn(f"{name} line {i + 1} ", message)
+                        if not math.isfinite(value):
+                            self.assertIn("invalid JSON", message)
+                        self.assertIn(row.get("query") or row["case"], message)
+                        if "program" in row:
+                            self.assertIn(row["program"], message)
+
+    def test_invalid_group_limits(self):
+        first, *rest = self.rows["traces"]
+        for field in ("limit_bytes", "peak_bytes"):
+            for value in (None, False, -1, 0.0, float(1 << 20)):
+                with self.subTest(field=field, value=value):
+                    stats = first["group_stats"].copy()
+                    if value is None:
+                        del stats[field]
+                    else:
+                        stats[field] = value
+                    self.reject("traces", [dict(first, group_stats=stats), *rest], field, first["case"])
+
+    def test_budget_spill_repack(self):
+        self.verify(fresh=True)
+        self.archive = self.root / "repacked.zip"
+        path = self.root / "performance/budgets.jsonl"
+        digest = release.sha(path)
+        first, *rest = self.rows["budgets"]
+        stats = dict(first["group_stats"], merge_passes=0)
+        path.write_bytes(jsonl([dict(first, group_stats=stats), *rest]))
+        self.marker.write_text(self.marker.read_text().replace(digest, release.sha(path)))
+        with self.assertRaisesRegex(ValueError, "performance/budgets.jsonl.*merge_passes"):
+            self.verify()
+        self.assertFalse(self.archive.exists())
 
     def test_measurement_repack(self):
         self.verify(fresh=True)

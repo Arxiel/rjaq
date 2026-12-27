@@ -16,8 +16,10 @@ import time
 from typing import NamedTuple, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+from discovery import unique
 from group_scale import write_trace
 from stream_scale import write_counters
+from upgrade_events import invalid_constant
 
 
 class Case(NamedTuple):
@@ -79,18 +81,33 @@ def group_stats(root):
     return cases
 
 
-def check_stats(data, case, reference):
-    event = json.loads(data)
-    if not isinstance(event, dict) or event.get("limit_bytes") != int(case.args[2]):
+def check_stats(data, case, legacy):
+    try:
+        event = json.loads(data, object_pairs_hook=unique, parse_constant=invalid_constant)
+    except RecursionError as error:
+        raise ValueError("invalid grouping statistics") from error
+    if (not isinstance(event, dict) or type(event.get("limit_bytes")) is not int
+            or event["limit_bytes"] != int(case.args[2])):
         raise ValueError("wrong grouping limit")
     spilled = event.get("spill_bytes")
     if type(spilled) is not int or spilled < 0 or (spilled > 0) != case.labels["spill"]:
         raise ValueError("wrong spill behavior")
-    if event.get("output_bytes") != len(case.expected):
+    if type(event.get("output_bytes")) is not int or event["output_bytes"] != len(case.expected):
         raise ValueError("wrong output byte count")
+    for field in ("peak_bytes", "merge_write_bytes", "encoded_rows", "payload_buffers", "peak_group_rows",
+                  "merge_passes", "peak_merge_bytes", "peak_accumulator_bytes", "peak_pipeline_bytes",
+                  "peak_output_bytes"):
+        if field in event and (type(event[field]) is not int or event[field] < 0):
+            raise ValueError(f"invalid grouping counter {field}")
+    if event.get("merge_write_bytes", 0) > spilled:
+        raise ValueError("merge_write_bytes exceeds spill_bytes")
+    if event.get("peak_bytes", 0) > event["limit_bytes"]:
+        raise ValueError("peak_bytes exceeds limit_bytes")
+    if "merge_passes" in event and (event["merge_passes"] > 0) != case.labels["spill"]:
+        raise ValueError("wrong merge behavior")
     # The 0.16.0 control lacks the per-file fields.
     expected = dict(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
-    if not reference or event.keys() & expected.keys():
+    if not legacy or event.keys() & expected.keys():
         if any(type(event.get(k)) is not type(v) or event[k] != v for k, v in expected.items()):
             raise ValueError("wrong per-file grouping counters")
 
@@ -163,6 +180,21 @@ def defaults(root):
     return cases
 
 
+def indexed_defaults(root):
+    """Measure the same selected value with and without the indexed path reader."""
+    field = ".messages[0].usage.total_tokens"
+    cases = {}
+    for mib in (8, 64):
+        path = root / f"messages{mib}.json"
+        path.write_bytes(compact({"messages": [{"usage": {"total_tokens": 314}, "content": "x" * (mib << 20)}]}))
+        for name, query in [
+            ("direct", field), ("zero", field + " // 0"), ("empty", field + " // empty"),
+            ("piped", field + " | . // 0"), ("records", f"def original: .; original | ({field} // 0)"),
+        ]:
+            cases[f"messages{mib}.{name}"] = Case(path, ["-c", query], compact(314))
+    return cases
+
+
 def selection(root):
     cases = {}
     for mib in (1, 8, 32):
@@ -225,6 +257,13 @@ def equivalent(root):
     return cases
 
 
+GNU_TIME = "/usr/bin/time"
+
+
+def time_command(rss, argv):
+    return [GNU_TIME, "-o", rss, "-f", "%M", *argv]
+
+
 def identify(program):
     path = shutil.which(program)
     if not path:
@@ -235,9 +274,9 @@ def identify(program):
     return dict(version=proc.stdout.decode().strip(), binary_sha256=digest(Path(path).read_bytes()))
 
 
-def measure(argv, case, root, reference=False):
+def measure(argv, case, root, legacy=False):
     rss, output = root / "rss", root / "stdout"
-    cmd = ["/usr/bin/time", "-o", rss, "-f", "%M", *argv]
+    cmd = time_command(rss, argv)
     with case.source.open("rb") as data, output.open("wb") as out:
         target = subprocess.PIPE if (case.labels or {}).get("capture") == "pipe" else out
         start = time.perf_counter_ns()
@@ -246,26 +285,44 @@ def measure(argv, case, root, reference=False):
     if proc.returncode or (proc.stderr and not (case.labels or {}).get("stats")):
         raise ValueError(f"exit {proc.returncode}, stderr={proc.stderr[:200]!r}")
     if (case.labels or {}).get("stats"):
-        check_stats(proc.stderr, case, reference)
+        check_stats(proc.stderr.decode("utf-8"), case, legacy)
     actual = proc.stdout if proc.stdout is not None else output.read_bytes()
     if actual != case.expected:
         raise ValueError(f"stdout mismatch, SHA-256 {digest(actual)}, expected {digest(case.expected)}")
     return [ms, int(rss.read_text()) / 1024]
 
 
-def medians(job, samples, repeat):
-    name = f"{job['case']}/{job['program']}"
+def report_error(job, message, number=None):
+    location = f" (JSONL row {number})" if number is not None else ""
+    return ValueError(f"{job['case']}/{job['program']} {message}{location}")
+
+
+def valid_measurement(value):
+    try:
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    except OverflowError:  # An integer may be too large for math.isfinite.
+        return False
+
+
+def medians(job, samples, repeat, number=None):
     if not isinstance(samples, list) or len(samples) != repeat:
-        raise ValueError(f"{name} expected {repeat} samples")
-    for pair in samples:
-        if (not isinstance(pair, list) or len(pair) != 2 or
-                not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in pair)):
-            raise ValueError(f"{name} invalid sample {pair!r}")
-    return tuple(map(statistics.median, zip(*samples)))
+        raise report_error(job, f"expected {repeat} samples", number)
+    for index, pair in enumerate(samples, 1):
+        if not isinstance(pair, list) or len(pair) != 2 or not all(map(valid_measurement, pair)):
+            raise report_error(job, f"invalid sample {index}", number)
+    # The sum of two finite middle samples can overflow before division.
+    try:
+        values = tuple(map(statistics.median, zip(*samples)))
+    except OverflowError as error:
+        raise report_error(job, "median overflow", number) from error
+    if not all(map(valid_measurement, values)):
+        raise report_error(job, "non-finite median", number)
+    return values
 
 
-def summarize(jobs, samples, repeat):
-    values = {key: medians(job, samples.get(key), repeat) for key, job in jobs.items()}
+def summarize(jobs, samples, repeat, *, numbers=None):
+    numbers = numbers or {}
+    values = {key: medians(job, samples.get(key), repeat, numbers.get(key)) for key, job in jobs.items()}
     rows = {}
     for key, job in jobs.items():
         ms, mib = values[key]
@@ -273,9 +330,16 @@ def summarize(jobs, samples, repeat):
         if job["suite"] == "equivalent":
             ref = job["canonical_id"], job["program"]
             if ref not in values or min(values[ref]) <= 0:
-                raise ValueError(f"{ref[0]}/{ref[1]} missing or nonpositive canonical median")
-            base_ms, base_mib = values[ref]
-            row.update(time_ratio=round(ms / base_ms, 6), rss_ratio=round(mib / base_mib, 6))
+                raise report_error(job, f"missing or nonpositive canonical median for {ref[0]}/{ref[1]}",
+                                   numbers.get(key))
+            for field, value, base in zip(("time_ratio", "rss_ratio"), values[key], values[ref]):
+                try:
+                    ratio = value / base
+                except OverflowError as error:
+                    raise report_error(job, f"{field} overflow", numbers.get(key)) from error
+                if not valid_measurement(ratio):
+                    raise report_error(job, f"non-finite {field}", numbers.get(key))
+                row[field] = round(ratio, 6)
         rows[key] = row
     return rows
 
@@ -304,29 +368,34 @@ def same_value(actual, expected):
 def check_report(path, jobs, repeat):
     pending = jobs.copy()
     saved = {}
+    numbers = {}
+    # Split on physical LF before strict decoding so a later bad byte stays on its row.
     with path.open("rb") as report:
         for number, line in enumerate(report, 1):
             try:
-                row = json.loads(line, object_pairs_hook=unique_fields)
+                row = json.loads(line.decode("utf-8"), object_pairs_hook=unique_fields)
                 key = row["case"], row["program"]
                 job = pending.pop(key, None)
             except (KeyError, TypeError, ValueError) as error:
                 case, role = next(iter(pending), ("extra", "row"))
                 raise ValueError(f"{case}/{role} invalid JSONL row {number}: {error}") from error
             if job is None:
-                raise ValueError(f"{key[0]}/{key[1]} duplicate or unexpected row")
+                raise report_error(row, "duplicate or unexpected row", number)
             saved[key] = row
+            numbers[key] = number
     if pending:
         case, role = next(iter(pending))
         raise ValueError(f"{case}/{role} missing row")
     samples = {key: row.get("samples") for key, row in saved.items()}
-    for key, expected in summarize(jobs, samples, repeat).items():
+    for key, expected in summarize(jobs, samples, repeat, numbers=numbers).items():
         row = saved[key]
         if row.keys() != expected.keys():
-            raise ValueError(f"{key[0]}/{key[1]} missing or unexpected report fields")
+            raise report_error(row, "missing or unexpected report fields", numbers[key])
         for field, value in expected.items():
+            if field in ("ms", "peak_MiB", "time_ratio", "rss_ratio") and not valid_measurement(row[field]):
+                raise report_error(row, f"incorrect {field}: expected a finite nonnegative number", numbers[key])
             if not same_value(row[field], value):
-                raise ValueError(f"{key[0]}/{key[1]} incorrect {field}")
+                raise report_error(row, f"incorrect {field}", numbers[key])
 
 
 def make_jobs(args, cases):
@@ -347,7 +416,8 @@ def make_jobs(args, cases):
 
 
 SUITES = {"general": general, "equivalent": equivalent, "defaults": defaults, "group-stats": group_stats,
-          "input-fold": input_fold, "selection": selection, "winners": winners}
+          "input-fold": input_fold, "selection": selection, "winners": winners,
+          "indexed-defaults": indexed_defaults}
 
 
 def summary(root, widths=(128, 256, 512, 1024, 2048)):
@@ -386,8 +456,9 @@ def run(args, root):
                 continue
             name, role = key
             try:
-                pair = measure(job["argv"], cases[name], root, role == "before")
-            except (ValueError, OSError) as error:
+                legacy = role == "before" and job["version"] == "rjaq 0.16.0"
+                pair = measure(job["argv"], cases[name], root, legacy)
+            except (ValueError, OSError, OverflowError) as error:
                 raise ValueError(f"{name}/{role} {shlex.join(job['argv'])}: {error}") from error
             if iteration:
                 samples[key].append(pair)
@@ -395,8 +466,16 @@ def run(args, root):
     if args.check_report:
         check_report(args.check_report, jobs, args.repeat)
         return
-    for row in summarize(jobs, samples, args.repeat).values():
-        print(json.dumps(row))
+    rows = summarize(jobs, samples, args.repeat)
+    # Finish serialization before writing any part of a successful report.
+    lines = []
+    for row in rows.values():
+        try:
+            lines.append(json.dumps(row, allow_nan=False))
+        except ValueError as error:
+            raise report_error(row, str(error)) from error
+    for line in lines:
+        print(line)
 
 
 def projections(root, widths=(16, 32, 33, 64), count=20_000):

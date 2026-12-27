@@ -35,13 +35,13 @@ class UpstreamCaseLogTests(unittest.TestCase):
             suite_dir.mkdir()
             name = Path("jaq-core/tests/smoke.rs")
 
-            def fake_check_output(cmd, cwd=None, text=True):
+            def fake_check_output(cmd, cwd=None):
                 self.assertEqual(cmd[1:], ["--list"])
-                return "".join(f"{t}: test\n" for t in listed_names)
+                return "".join(f"{t}: test\n" for t in listed_names).encode()
 
             def fake_run(cmd, cwd=None, env=None, preexec_fn=None, stdout=None, text=True):
                 log_path = Path(env["RJAQ_LOG"])
-                log_path.write_text(log_payload, encoding="utf-8", newline="\n")
+                log_path.write_bytes(log_payload.encode() if isinstance(log_payload, str) else log_payload)
                 return subprocess.CompletedProcess(cmd, returncode, stdout="stand-in output\n")
 
             with mock.patch.object(upstream_run.subprocess, "check_output", side_effect=fake_check_output), \
@@ -73,6 +73,55 @@ class UpstreamCaseLogTests(unittest.TestCase):
         )
         rows = self._run_with_standin(["normal", "escaped"], payload)
         self.assertEqual(rows, expected)
+
+    def test_raw_test_names(self):
+        for value in (None, False, 0, 1.25, [], {}, "", " \t\u3000"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, r"smoke\.rs line 1: test"):
+                self._run_with_standin(["ok"], json.dumps({"test": value, "passed": True}))
+        with self.assertRaisesRegex(ValueError, r"smoke\.rs line 1: test"):
+            self._run_with_standin(["ok"], '{"passed":true}')
+
+        name = " 雪\u0085\u2028\u2029 "
+        row = {"test": name, "passed": True}
+        payload = json.dumps(row, ensure_ascii=False)
+        self.assertEqual(self._run_with_standin([name], payload + "\r\n\t" + payload), [row, row])
+        with self.assertRaises(RuntimeError):
+            self._run_with_standin([name.strip()], payload)
+
+    def test_invalid_listing(self):
+        for listed in ([], [""], ["\t\u3000"], ["ok", "ok"]):
+            with self.subTest(listed=listed), self.assertRaisesRegex(ValueError, r"smoke\.rs --list"):
+                self._run_with_standin(listed, '{"test":"ok","passed":true}')
+
+    def test_listing_lines(self):
+        suite = Path("jaq-core/tests/manual.rs")
+        self.assertEqual(upstream_run.listed_tests(b"examples: test\r\n\r\n1 test, 0 benchmarks\r\n", suite),
+                         {"examples"})
+        for row in (b"\xff: test", b"wrong", b"2 tests, 0 benchmarks", b"examples: test"):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, r"manual\.rs --list line 2"):
+                upstream_run.listed_tests(b"examples: test\n" + row, suite)
+
+    def test_first_invalid_physical_line(self):
+        first = b'{"test":"x","passed":false,"passed":true}'
+        bad_utf8 = b'{"test":"x","passed":true,"info":"\xff"}'
+        with self.assertRaisesRegex(RuntimeError, r"smoke\.rs line 1: test not in libtest inventory"):
+            self._run_with_standin(["other"], b'{"test":"x","passed":true}\n' + bad_utf8)
+        for size in (0, 8191):
+            for row, error in [(first, "line 1: .*duplicate field"),
+                               (b'{"test":"x","passed":true}', "line 2: .*UTF-8")]:
+                with self.subTest(size=size, error=error), self.assertRaisesRegex(
+                        ValueError, rf"smoke\.rs {error}"):
+                    self._run_with_standin(["x"], row.ljust(size) + b"\n" + bad_utf8)
+
+    def test_finite_numbers_in_failure_details(self):
+        payload = ('{"test":"ok","passed":false,"error":'
+                   '[1.25e2,-1.7976931348623157e308,{"message":"1e999","flag":true}]}')
+        row, = self._run_with_standin(["ok"], payload)
+        self.assertEqual(row["error"], [125.0, -sys.float_info.max, {"message": "1e999", "flag": True}])
+        for token in ("1e999", "-1e999", "1.7976931348623159e308", "-1.7976931348623159e308"):
+            with self.subTest(token=token), self.assertRaisesRegex(
+                    ValueError, r"smoke\.rs line 2: .*non-finite"):
+                self._run_with_standin(["ok"], payload + "\n" + payload.replace("true", token))
 
     def test_rejects_malformed_json_row(self):
         payload = '{"test": "ok", "passed": true}\nnot-valid-json\n'

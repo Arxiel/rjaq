@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
+  edit preserves both entries. A sign directly after `0x`, `0o` or `0b`
+  now keeps a plain YAML scalar as text and causes a TOML input error.
 - XML input and `fromxml` reject duplicate attribute names on one element.
   This prevents an edit from silently keeping only the last value, as jaq
   currently does. Different elements can still reuse an attribute name.
@@ -27,8 +30,14 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Run `--capabilities` alone on a development build to list long options as JSON.
   Combining it with another option or a filter returns 2. See the
   [script example and fallback for older builds](docs/scripting.md).
+- CBOR output encodes malformed raw strings inside map keys as byte strings,
+  preserving distinct keys instead of replacing each invalid sequence with
+  the same text. Valid text and raw strings outside keys are unchanged.
 - XML output writes a literal `<` in attribute values as `&lt;` and keeps
   existing entity references intact. Reading the attribute preserves `&lt;`.
+- `toxml` and `--to xml` reject invalid element and attribute names,
+  including those in nested elements. An edit that would write an invalid
+  name leaves the original file and any existing destination intact.
 - With `--json-errors`, catching an input error now discards its location
   and `invalid_input` code. A later evaluation error with the same message
   keeps its own category.
@@ -48,14 +57,29 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
+  such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
+  while validating the full record. The built-in `empty` also works as a fallback.
+  With 64 MiB of message content, median peak RSS fell from 66.641 to
+  2.469 MiB. The plain path control took 6.07% longer on the same host.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
+- Grouped `add` now reports an incompatible operand as an evaluation
+  error even after staging an array or string prefix. In that case the
+  message uses type names and no longer reports `group_budget_exceeded`.
 - XML round trips preserve quoted `SYSTEM` and `PUBLIC` identifiers.
   The `doctype.external` string now includes the quotes. Supply them in
   [constructed values](docs/guide.md) too. Unquoted identifiers fail on output.
+- XML output rejects comment, CDATA and processing-instruction contents that
+  contain their closing delimiters, preventing edits from changing the node tree.
 - XML reads keep the full `DOCTYPE` internal subset when a comment, processing
   instruction or quoted declaration contains `]` or `]>`. Earlier builds
   could return a truncated first node and fail to read the following root.
+- [Division of very large integers](docs/guide.md) keeps finite fractions
+  even if an operand would overflow binary64. The extra precision costs
+  time for inputs with 309 or more digits. In the [local check](docs/ai-benchmarks.md#wide-integer-division),
+  6,000 wide records took about 42 ms longer. Median peak RSS rose by
+  40 KiB for both small and wide inputs.
 - [Release verification](docs/guide.md) now checks the option counts and
   digests in `upgrade.json` when sealing and repacking later candidates.
   The 0.17.0 archive keeps its original 22 cases.
@@ -64,22 +88,46 @@ where you can download the binaries and checksums. Dates are in UTC.
 - [Installation checks](docs/guide.md) verify the option inventory after a
   direct install, a fresh Homebrew install and each step of an upgrade.
   A failed replay clears the local rehearsal receipt.
+- Release checks read upstream and performance JSONL as UTF-8 without a
+  byte order mark. Only LF ends a record. CRLF and a final record without
+  a trailing newline still work.
+- For syntax errors in imported module headers, `--json-errors` reports
+  the failing module in `file` and its full-source UTF-8 offset in `byte`.
 - New `verification.zip` archives include both languages of the third-party
   notices. Repacking an extracted archive now rejects missing or altered
   license files and notices.
-- For syntax errors in imported module headers, `--json-errors` reports
-  the failing module in `file` and its full-source UTF-8 offset in `byte`.
 - YAML output quotes keys and strings containing U+FEFF so a data character
   cannot be mistaken for a byte order mark or expose a document marker.
 - YAML output now escapes U+0080–U+0084, U+0086–U+009F, U+FFFE and U+FFFF
   in keys and strings, including text that already needs quotes. Other YAML
   readers can now read these values after an export or in-place edit.
+- YAML output now writes `\u0085`, `\u2028` and `\u2029` in double-quoted
+  keys and strings. This changes the exported bytes so readers that treat
+  these characters as line breaks preserve distinct keys and values.
+  Block output also uses an explicit key when its spelling exceeds 1,024
+  UTF-16 units, so readers using those offsets can read long keys with emoji.
 - YAML output with `--indent 0` uses flow style to keep nested mappings
   and sequences intact, including when the output filename selects YAML.
+- With `--seq --stream`, `fromstream(inputs)` and the [row filter](docs/guide.md)
+  drop unfinished values on recovery so fields from damaged records cannot
+  change the next result or its exit status.
 - YAML reads a mapping or sequence following a standalone root anchor as
   a collection. An identity edit now preserves its structure.
+- Multiline plain YAML roots keep continuation text such as `|` or `[x`.
+  Both `!!str` and `!<tag:yaml.org,2002:str>` preserve string values.
+  A second tag is rejected. A root anchor beside the string tag is
+  treated as a property in either order.
+  An invalid first character, a mapping separator on a continuation,
+  extra content after a comment or non-comment text after a document
+  end marker now fails before an edit can replace or create a file.
 - The documentation now uses the rjaq logo. All [benchmark charts](docs/ai-benchmarks.md#stable-releases)
   highlight rjaq in terracotta and label each tool's measurements in light and dark modes.
+- A YAML scalar or flow collection can start farther left than its
+  standalone root anchor, including after a comment or blank line.
+  Explicit string tags preserve the type in either order with a root
+  anchor. Duplicate tags, invalid tagged scalars, misplaced directives, invalid
+  flow members and trailing text after the document end marker stop an
+  edit before it can replace or create a file.
 
 ## [v0.17.0](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0) · 2026-12-25
 

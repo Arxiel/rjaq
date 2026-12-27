@@ -9,11 +9,13 @@ from pathlib import Path
 import select
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
-from discovery import OPTIONS
-from upgrade_events import same
+from discovery import OPTIONS, unique
+from upgrade_events import invalid_constant, same
 
 
 def run(program, args, data=b"", *, cwd=None):
@@ -37,6 +39,29 @@ class AgentCLI(unittest.TestCase):
                 with self.subTest(program=program, query=query):
                     p = run(program, ["-c", query], data)
                     self.assertEqual((p.returncode, p.stdout, p.stderr), (0, want, b""))
+
+    def test_raw_line_endings_and_status(self):
+        for data, line, jq_line, trimmed in [
+            (b"ready\r\n", "ready", "ready\r", True),
+            (b"ready\n", "ready", "ready", True),
+            (b"ready\r", "ready\r", "ready\r", True),
+            (b"a\r\r\n", "a\r", "a\r\r", False),
+        ]:
+            for program, text in [(self.program, line), (self.reference, line), (self.jq, jq_line)]:
+                if not program:
+                    continue
+                ready = text == "ready"
+                for flags, query, status, want in [
+                    ("-Rce", ".", 0, text),
+                    ("-Rce", '. == "ready"', 0 if ready else 1, ready),
+                    ("-Rce", 'select(. == "ready")', 0 if ready else 4, "ready" if ready else None),
+                    ("-Rce", r'rtrimstr("\r") == "ready"', 0 if trimmed else 1, trimmed),
+                    ("-Rsce", ".", 0, data.decode()),
+                ]:
+                    with self.subTest(program=program, data=data, flags=flags, query=query):
+                        p = run(program, [flags, query], data)
+                        output = b"" if want is None else json.dumps(want).encode() + b"\n"
+                        self.assertEqual((p.returncode, p.stdout, p.stderr), (status, output, b""))
 
     def test_stream_membership(self):
         # Uppercase IN is a jq extension to the jaq 3.2.0 surface.
@@ -172,8 +197,10 @@ class AgentCLI(unittest.TestCase):
             if values == [objects]:
                 self.assertEqual(json.loads(p.stdout), objects)
             stats = json.loads(p.stderr)
-            self.assertFalse(stats["materialized"])
+            self.assertIs(stats["materialized"], False)
+            self.assertIs(type(stats["spill_bytes"]), int)
             self.assertGreater(stats["spill_bytes"], 0)
+            self.assertIs(type(stats["output_bytes"]), int)
             self.assertEqual(stats["output_bytes"], len(want))
 
     def test_in_place_output_conflict(self):
@@ -1476,9 +1503,25 @@ class AgentCLI(unittest.TestCase):
                 for flags in ([], ["--json-errors"]):
                     with self.subTest(args=args, flags=flags):
                         normal = run(self.program, [*flags, *args], cwd=tmp)
-                        p = run(self.program, [*flags, "--check", *args], cwd=tmp)
-                        self.assertEqual(normal.returncode, status, normal.stderr)
-                        self.assertEqual((p.returncode, p.stdout, p.stderr), (status, b"", normal.stderr))
+                        preflight = run(self.program, [*flags, "--check", *args], cwd=tmp)
+                        for mode, result in (("normal", normal), ("--check", preflight)):
+                            with self.subTest(mode=mode):
+                                self.assertEqual((result.returncode, result.stdout), (status, b""), result.stderr)
+                                self.assertTrue(result.stderr.strip())
+                                if flags:
+                                    self.assertEqual(len(result.stderr.splitlines()), 1)
+                                    try:
+                                        event = json.loads(result.stderr.decode("utf-8"),
+                                                           object_pairs_hook=unique, parse_constant=invalid_constant)
+                                    except ValueError as error:
+                                        self.fail(f"Invalid diagnostic JSON: {error}")
+                                    self.assertIsInstance(event, dict)
+                                    self.assertEqual(event.get("kind"), "diagnostic")
+                                    self.assertIsInstance(event.get("message"), str)
+                                    self.assertTrue(event["message"].strip())
+                                    self.assertIs(type(event.get("status")), int)
+                                    self.assertEqual(event["status"], status)
+                        self.assertEqual(preflight.stderr, normal.stderr)
             Path(tmp, "--check").write_text(".\n1\n1\n")
             p = run(self.program, ["--run-tests", "--check"], cwd=tmp)
             self.assertEqual((p.returncode, p.stderr), (0, b""))
@@ -1534,6 +1577,10 @@ class AgentCLI(unittest.TestCase):
         for flags, query, plan, streaming, limits in [
             ([], ".[.key]", "records", True, False),
             ([], ".usage.total", "path", True, False),
+            ([], ".messages[0].usage.total_tokens // 0", "path", True, False),
+            ([], ".messages[0].usage.total_tokens // empty", "path", True, False),
+            ([], "def empty: 9; .messages[0] // empty", "records", True, False),
+            ([], ".messages[0] // .tail", "records", True, False),
             ([], "select(.ok) | .n + 1", "fields", True, False),
             ([], "select(.ok) | .n", "direct", True, False),
             ([], "{count: (.rows | length), id}", "summary", True, False),
@@ -1635,6 +1682,51 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(error["message"],
                                      f"{flag} requires -s and a streamable JSON group or distinct count")
 
+    def test_sequence_reconstruction_after_recovery(self):
+        row = "fromstream(1 | truncate_stream(inputs)) | .id"
+        root = "fromstream(inputs)"
+        bad = b'\x1e[{"id":77,}]\n'
+        good = b'\x1e[{"ok":1}]\n'
+        stale = b'\x1e{"stale":1,}\n'
+
+        def message(line, column):
+            return f"Expected another key:value pair at line {line}, column {column} (need RS to resync)"
+
+        def warning(line, column):
+            return f"jq: ignoring parse error: {message(line, column)}\n".encode()
+
+        for query, data, status, output, errors in [
+            (row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (row, bad, 4, b"", warning(1, 12)),
+            (row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
+             1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
+            (row, bad + b"\x1e[]\n" + good, 1, b"\x1enull\n", warning(1, 12)),
+            (root, stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
+            (root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            (root, b'\x1e{"a":1', 4, b"",
+             b"jq: ignoring parse error: Unfinished JSON term at EOF at line 1, column 7\n"),
+            ('fromstream([["a"],1], (inputs | empty), [["b"],2], [["b"]])',
+             bad + good, 0, b'\x1e{"a":1,"b":2}\n', warning(1, 12)),
+        ]:
+            with self.subTest(query=query, data=data):
+                p = run(self.program, ["--seq", "--stream", "-nce", query], data)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (status, output, errors))
+
+        p = run(self.program, ["--json-errors", "--seq", "--stream", "-nce", row], bad + good)
+        self.assertEqual((p.returncode, p.stdout), (1, b"\x1enull\n"))
+        self.assertEqual(json.loads(p.stderr), {
+            "kind": "diagnostic", "recoverable": True, "status": 0, "code": "invalid_input",
+            "line": 1, "column": 12, "path": [0, None], "file": "<stdin>",
+            "category": "input", "message": message(1, 12),
+        })
+
+        prefix = b'\x1e[[0,"id"],77]\n'
+        tail = b'\x1e[[0,"ok"],1]\n\x1e[[0,"ok"]]\n\x1e[[0]]\n'
+        event = f'\x1e["{message(1, 12)}",[0,null]]\n'.encode()
+        for flag, middle, errors in [("--stream", b"", warning(1, 12)), ("--stream-errors", event, b"")]:
+            p = run(self.program, ["--seq", flag, "-nce", "inputs"], bad + good)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, prefix + middle + tail, errors))
+
     def test_sequence_open_pipe(self):
         # Neither a completed root nor a stream error waits for the next RS.
         for flags, query, chunk, output in [
@@ -1642,6 +1734,8 @@ class AgentCLI(unittest.TestCase):
             (["--stream-errors"], ".[1]", b"\x1e[1,]", b"\x1e1\n\x1e[1]\n"),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
              b'\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+            (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
+             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n'),
         ]:
             with self.subTest(query=query), subprocess.Popen(
                 [self.program, "--seq", "-c", *flags, query], stdin=subprocess.PIPE,
@@ -1695,6 +1789,68 @@ class AgentCLI(unittest.TestCase):
         p = run(self.program, args, data)
         self.assertEqual((p.returncode, p.stdout), (5, b""))
         self.assertIn(b"cannot index", p.stderr)
+
+
+class SyntheticAsciiGroupOutputChecks(unittest.TestCase):
+    def _run_case(self, overrides=None, *, jq=None):
+        rows = [{"k": i % 3, "v": "雪🚀\0\n" * 4, "d": {"✨": ["💡"]}} for i in range(100)]
+        sums = ["".join(r["v"] for r in rows if r["k"] == k) for k in range(3)]
+        objects = [{"🚀": s, "雪": rows[0]["d"]} for s in sums]
+        wants = [
+            json.dumps(objects, sort_keys=True, separators=(",", ":")).encode() + b"\n",
+            b"".join(json.dumps(x, sort_keys=True, separators=(",", ":")).encode() for x in sums),
+            b"".join(json.dumps(x, sort_keys=True, separators=(",", ":")).encode() + b"\0" for x in sums),
+        ]
+
+        def fake_run(program, args, data=b"", *, cwd=None):
+            if "-acS" in args:
+                mode = 0
+            elif "-aj" in args:
+                mode = 1
+            elif "--raw-output0" in args:
+                mode = 2
+            else:
+                raise AssertionError(f"unexpected args: {args}")
+            want = wants[mode]
+            if "--group-stats" not in args:
+                return subprocess.CompletedProcess([program, *args], 0, want, b"")
+            stats = {"materialized": False, "spill_bytes": 128, "output_bytes": len(want)}
+            if overrides and mode in overrides:
+                stats.update(overrides[mode](want))
+            return subprocess.CompletedProcess(
+                [program, *args], 0, want, json.dumps(stats).encode(),
+            )
+
+        case = AgentCLI("test_ascii_group_output")
+        case.program = "rjaq"
+        case.reference = None
+        case.jq = jq
+        with mock.patch.object(sys.modules[__name__], "run", side_effect=fake_run):
+            result = unittest.TestResult()
+            case.run(result)
+            return result
+
+    def test_valid_stats_and_jq_pass(self):
+        for jq in (None, "jq"):
+            with self.subTest(jq=jq):
+                result = self._run_case(jq=jq)
+                self.assertTrue(result.wasSuccessful(), result.failures + result.errors)
+
+    def test_single_mode_invalid_stats_fail(self):
+        bad_cases = [
+            ("materialized_zero", lambda _want: {"materialized": 0}),
+            ("materialized_null", lambda _want: {"materialized": None}),
+            ("materialized_empty_list", lambda _want: {"materialized": []}),
+            ("materialized_empty_str", lambda _want: {"materialized": ""}),
+            ("spill_bytes_bool", lambda _want: {"spill_bytes": True}),
+            ("spill_bytes_float", lambda _want: {"spill_bytes": 0.5}),
+            ("output_bytes_float", lambda want: {"output_bytes": float(len(want))}),
+        ]
+        for mode in range(3):
+            for label, make_override in bad_cases:
+                with self.subTest(mode=mode, case=label):
+                    result = self._run_case({mode: make_override})
+                    self.assertFalse(result.wasSuccessful())
 
 
 if __name__ == "__main__":

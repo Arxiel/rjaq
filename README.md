@@ -97,13 +97,21 @@ rjaq -c '{
 # {"model":"demo-planner","messages":7,"tokens":314}
 ```
 
+To read the first message's role and supply a default when it is missing,
+use a [fixed index](docs/guide.md).
+
+```sh
+rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
+# system
+```
+
 ## Built with Rattle
 
 The [interpreter and native tests](src/) are 100% [Rattle](https://github.com/anthropics/rattle).
 The default build checks proofs for memory safety, bounds, arithmetic and function contracts.
 See the [guide](docs/guide.md) for the scope of these checks and the
-[jq and jaq compatibility notes](docs/compatibility.md) for differences that may affect your filters.
+[jq and jaq compatibility guide](docs/compatibility.md) for differences that may affect your filters.
 
-[Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Constantine3/rjaq/issues/new/choose) · [Security](SECURITY.md)
+[Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Constantine3/rjaq/issues/new/choose) · [Report a security issue privately](SECURITY.md)
 
 [MIT license](LICENSE) · [Third-party license notices](THIRD_PARTY_NOTICES.md)

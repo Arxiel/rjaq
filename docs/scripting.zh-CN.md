@@ -4,7 +4,7 @@
 
 [English](scripting.md) | 简体中文
 
-[使用指南](guide.zh-CN.md) · [兼容性](compatibility.md#scripting-options) · [变更记录](../CHANGELOG.zh-CN.md)
+[使用指南](guide.zh-CN.md) · [兼容性](compatibility.zh-CN.md#脚本调用选项) · [变更记录](../CHANGELOG.zh-CN.md)
 
 ## 命令成功也可能写入不同的字节
 
@@ -93,10 +93,10 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
   `kind` 为 `group-stats`。字节计数和溢写量均为实测值。
   参见[命令行测试](../tests/agent_cli.py)中的 `test_diagnostics` 和 `test_files_and_statistics`。
 
-[参考实现对比](compatibility.md#scripting-options)使用 jq 1.8.2 和 jaq 3.2.0。
+[参考实现对比](compatibility.zh-CN.md#脚本调用选项)使用 jq 1.8.2 和 jaq 3.2.0。
 两者均不接受 rjaq 的 `--json-errors`。jq 接受 `--jsonargs` 和 `--unbuffered`，
 jaq 拒绝这两个选项，也拒绝 `--seq`。若脚本依赖坏记录后的恢复行为，
-请先阅读[序列处理差异](compatibility.md#json-text-sequences)。
+请先阅读[序列处理差异](compatibility.zh-CN.md#json-文本序列)。
 
 运行[结构化升级检查](../tests/upgrade.py)可对比事件顺序、字段类型、
 位置和帧格式。[字段规则](../tests/upgrade_events.py)及[失败示例](../tests/upgrade_checks.py)
@@ -162,6 +162,26 @@ rjaq --json-errors --check -cs --max-group-bytes 4096 length
 旧程序可能没有 `code` 和逻辑计数。错误码缺失或无法识别时，依据退出状态和类别判断。
 忽略新增字段，区分计数缺失和数值为零。[命令行测试](../tests/agent_cli.py)还覆盖了输入管道持续打开的情况。
 
+## 为失败选择明确的退出码
+
+在 Linux 上，rjaq 0.17.0 只保留传给 `halt_error` 的 32 位有符号整数的低 8 位。
+请分别运行以下命令，最后一条的退出码为 7。
+
+```sh
+rjaq -nc '"bad" | halt_error(256)'
+rjaq -nce '"bad" | halt_error(-256)'
+rjaq --json-errors -nc '0, ("bad" | halt_error(7))'
+```
+
+三条命令都只向标准错误写入 `bad`，没有换行符，使用 `--json-errors` 时也一样。
+前两条均以 0 退出，标准输出为空。最后一条先输出 `0` 和 LF，再停止运行。
+使用 `-i` 或 `-o` 时，即使退出码为 0，停止执行也会丢弃当前文件的暂存输出。
+
+只有在明确希望返回成功时才用 `halt_error(0)`。如果脚本依赖退出码判断失败，
+请使用经过验证的固定非零值（如 `7`），并把计数写入消息。直接把计数用作退出码时，
+256 的倍数会变成 0。无论是否使用 `-e`，退出码为 0 都不能证明文件已替换。
+参见[选项测试](../tests/flags.py)中的 `test_halt_error_exit_codes`。
+
 ## 在运行脚本前查询选项
 
 支持 `--capabilities` 的开发构建会返回带版本号的选项清单。只读取已知的 `schema` 和
@@ -222,6 +242,31 @@ CBOR 数据被截断仍返回 5，类别为 `input`，错误码为 `invalid_inpu
 
 ```sh
 python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
+```
+
+## 原地编辑时保留 CBOR 输出格式
+
+请在临时副本上操作。用 `--to cbor` 指定输出格式，再读回文件，核对值和数据项数量。
+以下示例写入一个整数，读回时只输出 `1` 和 LF。
+
+```sh
+printf '\001' > n.cbor &&
+rjaq -ic --to cbor . n.cbor &&
+rjaq -c . n.cbor
+```
+
+`--from cbor` 只指定读取格式。每次调用只用一种输出格式，若各文件需要不同的输出格式，
+请分别执行命令。`--check` 无法验证输入字节、实际写入或写入后的数据项。
+这个例子保留了原始字节 `01`，不能据此推断任意 CBOR 数据都能逐字节保留。
+
+**兼容性检查。** 在 0.17.0 中，单用 `-i` 默认写出 JSON。
+如果省略显式输出格式，即使用了 `--from cbor`，上述示例也会写入 `31 0a`。
+按 CBOR 读回仍会成功，却会得到两个整数 `-18` 和 `10`。
+使用 `-o` 时，目标文件的扩展名决定输出格式，显式指定的 `--to` 优先。
+用以下命令对比两个本地构建，报告目录应为新目录。
+
+```sh
+python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --case cbor-edit --output cbor-edit
 ```
 
 ## 用 `//` 选择路径时保护文件

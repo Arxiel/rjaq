@@ -23,7 +23,8 @@
 从[开放的议题](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue+is%3Aopen)中选择任务，
 按[贡献指南](../CONTRIBUTING.zh-CN.md)提交改动。
 最新提交必须通过 [`checks` 和 `core`](../.github/workflows/ci.yml)。
-请遵守[社区行为准则](../CODE_OF_CONDUCT.md)，安全问题请[私下报告](../SECURITY.md)。
+参见[上游测试的覆盖范围和重放方法](../tests/upstream/README.zh-CN.md)。
+请遵守[社区行为准则](../CODE_OF_CONDUCT.zh-CN.md)，安全问题请[私下报告](../SECURITY.zh-CN.md)。
 许可信息见 [MIT 许可证](../LICENSE)和[第三方声明](../THIRD_PARTY_NOTICES.zh-CN.md)。
 
 每次发布都应提供用户可感知的改进及其验证依据。
@@ -36,7 +37,7 @@
 以下目标可在不同的 0.x 版本中独立交付。具体改动有了可验证的验收标准后，再单独开 issue。
 
 - 明确哪些命令行选项、输出格式、退出码、诊断字段和内存限制保持稳定。
-  为每项承诺关联测试或示例，列出扩展功能以及[与指定版本 jaq 和 jq 的差异](compatibility.md)。
+  为每项承诺关联测试或示例，列出扩展功能以及[与指定版本 jaq 和 jq 的差异](compatibility.zh-CN.md)。
 - 用中英双语说明兼容性变更、弃用流程、维护版本、已测试平台、工具链版本和回归问题的报告方式。
 - 为解析器状态、字段选择和聚合补充 Rattle 合约。
   在[使用指南](guide.zh-CN.md)中区分已证明的性质和仅由测试覆盖的行为。

@@ -5,7 +5,7 @@
 **把长日志留在本地，只把答案交给 AI。**
 
 rjaq 是面向 AI 智能体的 JSON 和 JSONL 命令行工具。用熟悉的
-[jq 过滤器](docs/compatibility.md)找出超时的工具调用、统计 token 用量、汇总一次运行的结果，
+[jq 过滤器](docs/compatibility.zh-CN.md)找出超时的工具调用、统计 token 用量、汇总一次运行的结果，
 再把需要的信息交给模型。
 
 [安装](#安装) · [性能对比](#性能对比) · [示例](#智能体工作流) · [使用指南](docs/guide.zh-CN.md) · [脚本升级](docs/scripting.zh-CN.md)
@@ -96,12 +96,19 @@ rjaq -c '{
 # {"model":"demo-planner","messages":7,"tokens":314}
 ```
 
+用[固定下标](docs/guide.zh-CN.md)读取第一条消息的角色，缺失时返回默认值。
+
+```sh
+rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
+# system
+```
+
 ## 用 Rattle 构建
 
 [解释器和原生测试](src/) 100% 使用 [Rattle](https://github.com/anthropics/rattle) 编写。
 默认构建会检查内存安全、边界、算术运算和函数合约的证明。
-[使用指南](docs/guide.zh-CN.md)介绍了验证范围，[jq 和 jaq 兼容性说明](docs/compatibility.md)列出了可能影响查询结果的差异。
+[使用指南](docs/guide.zh-CN.md)介绍了验证范围，[jq 和 jaq 兼容性指南](docs/compatibility.zh-CN.md)列出了可能影响查询结果的差异。
 
-[路线图](docs/roadmap.zh-CN.md) · [变更记录](CHANGELOG.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/Constantine3/rjaq/issues/new/choose) · [安全报告](SECURITY.md)
+[路线图](docs/roadmap.zh-CN.md) · [变更记录](CHANGELOG.zh-CN.md) · [参与贡献](CONTRIBUTING.zh-CN.md) · [反馈问题](https://github.com/Constantine3/rjaq/issues/new/choose) · [私下报告安全问题](SECURITY.zh-CN.md)
 
 [MIT 许可证](LICENSE) · [第三方许可声明](THIRD_PARTY_NOTICES.zh-CN.md)
