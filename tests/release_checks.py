@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import release
 import ci_forward
 import discovery
+import nested_input
 import replay_input_rss
 import stream_scale
 import upgrade
@@ -1835,6 +1836,27 @@ class InputFoldChecks(unittest.TestCase):
             return SimpleNamespace(**dict(result, **changes))
         return run
 
+    def test_nested_growth_is_checked_per_filter(self):
+        def check(peaks):
+            with patch("sys.argv", ["nested_input.py", "rjaq"]), \
+                    patch.object(stream_scale, "INPUT_ROWS", (1, 2)), \
+                    patch.object(stream_scale, "measure", side_effect=[(p, None) for p in peaks]) as measure:
+                nested_input.main()
+                self.assertEqual(measure.call_count, 6)
+
+        small = [3000, 4950, 4100]
+        large = [peak + 2048 for peak in small]
+        check(small + large)
+        for index, name in enumerate(("nested", "flat", "conditional")):
+            peaks = large.copy()
+            peaks[index] += 1
+            with self.subTest(name=name):
+                with self.assertRaises(SystemExit) as failure:
+                    check(small + peaks)
+                self.assertIn(f"rows2.{name},", str(failure.exception))
+                self.assertIn(f"from {small[index]} to {peaks[index]} KiB", str(failure.exception))
+                self.assertIn("growth +2049 KiB, limit 2048 KiB", str(failure.exception))
+
     def test_exact_limits_and_signed_growth(self):
         for small, large, reason in [(2048, 4096, ""), (2048, 4097, "grew by more"),
                                      (8191, 2048, ""), (8192, 6144, "reached 8 MiB"),
@@ -1981,7 +2003,8 @@ class ScaleJobChecks(unittest.TestCase):
         pin = "1028b81393102d1bf1f898051d6f87b562ed7cc03b77ec49756700eb61f3ad64"
         self.assertEqual(script.read_text().count(pin), 1)
         script.write_text(script.read_text().replace(pin, release.sha(self.root / "control")))
-        for name in ("tests/stream_scale.py", "tests/group_response.py", "tests/group_scale.py", "scripts/bench-ai.py"):
+        for name in ("tests/stream_scale.py", "tests/nested_input.py", "tests/group_response.py",
+                     "tests/group_scale.py", "scripts/bench-ai.py"):
             (self.root / name).write_text(r"""
 import os, sys
 from pathlib import Path
@@ -1997,6 +2020,9 @@ with open("calls", "a") as out:
     print(stage, file=out)
 if stage == "stream_scale":
     print(Path("stream").read_text(), end="")
+elif stage == "nested_input":
+    if os.environ["FAIL"] == "nested":
+        sys.exit(18)
 elif stage == "group_response":
     if os.environ["FAIL"] == "driver":
         sys.exit(19)
@@ -2048,7 +2074,7 @@ else:
         self.assertEqual((p.returncode, calls), (0, []), p.stderr)
         p, calls = self.run_core()
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(calls, ["control", "stream_scale", "group_response", "group_scale",
+        self.assertEqual(calls, ["control", "stream_scale", "nested_input", "group_response", "group_scale",
                                  "budgets", "summaries", "traces"])
         self.assertIn("Verified 16 stream scenarios, one response, 60 records and 208 samples", p.stdout)
 
@@ -2064,8 +2090,11 @@ else:
                 self.assertNotIn("Verified ", p.stdout)
 
     def test_scale_failures(self):
+        p, calls = self.run_core(fail="nested")
+        self.assertEqual((p.returncode, calls), (18, ["control", "stream_scale", "nested_input"]))
+        self.assertNotIn("differential", p.stdout)
         p, calls = self.run_core(fail="driver")
-        self.assertEqual((p.returncode, calls), (19, ["control", "stream_scale", "group_response"]))
+        self.assertEqual((p.returncode, calls), (19, ["control", "stream_scale", "nested_input", "group_response"]))
         self.assertNotIn("differential", p.stdout)
         for fail, reason in (("missing", "budgets.jsonl"), ("sample", "expected 3 samples"),
                              ("small", "stream.txt"), ("query", "stream.txt"), ("truncated", "response.txt")):

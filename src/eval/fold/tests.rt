@@ -52,6 +52,8 @@ fn numeric_field_defaults_stream_only_with_null_input() {
         "reduce inputs as $r (0; . + ($r.n // 0))",
         "reduce inputs as $row (-1; . + ($row.tokens // 1.5))",
         r#"reduce inputs as $x (2; . + ($x["a.b"] // -2))"#,
+        "reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))",
+        r#"reduce inputs as $row (-1; . + ($row.a["b.c"].d // 1.5))"#,
     ] {
         assert!(!uses_cursor(code, true), "{}", code);
         assert!(uses_cursor(code, false), "{}", code);
@@ -71,7 +73,12 @@ fn other_branching_updates_keep_the_cursor() {
         r#"reduce inputs as $r (""; . + ($r.n // 0))"#,
         "reduce inputs as $r (0; . + ($other.n // 0))",
         "reduce inputs as $r (0; . + ($r.n? // 0))",
-        "reduce inputs as $r (0; . + ($r.a.n // 0))",
+        "reduce inputs as $r (0; . + ($r.a?.n // 0))",
+        "reduce inputs as $r (0; . + ($r.a.n? // 0))",
+        "reduce inputs as $r (0; . + ($r.a[0].n // 0))",
+        "reduce inputs as $r (0; . + ($r.a[].n // 0))",
+        "reduce inputs as $r (0; . + ($r.a[input] // 0))",
+        "reduce inputs as $r (0; . + ($r.a.n // (1,2)))",
         "reduce inputs as $r (0; . + ($r[0] // 0))",
         "reduce inputs as $r (0; . + ($r[] // 0))",
         "reduce inputs as $r (0; . + ($r[input] // 0))",
