@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 from typing import Optional
@@ -17,6 +18,9 @@ from upgrade_events import validate
 
 PROBE_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
 PROBE_STDIN = b"1\n"
+DISCOVERY_ENTRIES = 16
+DISCOVERY_FILE_BYTES = 4096
+DISCOVERY_TOTAL_BYTES = 16384
 
 
 @dataclass
@@ -29,6 +33,7 @@ class Result:
     stdin_unread: bool = True
     modes: dict = field(default_factory=dict)
     readback: Optional["Result"] = None
+    more_files: bool = False
 
 
 @dataclass
@@ -308,12 +313,53 @@ def compare(case, programs, builds, out, timeout, allow_known):
                     r.status is None or (r.readback is not None and r.readback.status is None) for r in actual])
 
 
+def discovery_files(directory):
+    # Keep only complete small files. A null entry means the name was observed
+    # but its contents were skipped. Never descend into unexpected directories.
+    files = {}
+    remaining = DISCOVERY_TOTAL_BYTES
+
+    def eligible(info):
+        return (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                and info.st_size <= min(DISCOVERY_FILE_BYTES, remaining))
+
+    def opener(name, flags):
+        return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+
+    with os.scandir(directory) as entries:
+        for index, entry in enumerate(entries):
+            if index == DISCOVERY_ENTRIES:
+                return files, True
+            files[entry.name] = None
+            try:
+                if not eligible(entry.stat(follow_symlinks=False)):
+                    continue
+                # Recheck the opened descriptor in case the entry was replaced.
+                with open(entry.name, "rb", buffering=0, opener=opener) as source:
+                    info = os.fstat(source.fileno())
+                    if not eligible(info):
+                        continue
+                    data = source.read(info.st_size)
+                    remaining -= len(data)
+                    if len(data) == info.st_size:
+                        files[entry.name] = data
+            except OSError:
+                # A missing or unreadable file is still a side effect.
+                continue
+    return files, False
+
+
 def probe_discovery(program, required, timeout, *, current=False):
     with tempfile.TemporaryDirectory() as tmp:
-        result, unread = invoke_unread(program, ["--capabilities"], PROBE_STDIN, tmp, timeout)
-        errors = [] if unread else ["stdin"]
-        if any(Path(tmp).iterdir()):
-            errors.append("files")
+        directory = os.open(tmp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            result, unread = invoke_unread(program, ["--capabilities"], PROBE_STDIN, tmp, timeout)
+            files, more_files = discovery_files(directory)
+        finally:
+            os.close(directory)
+    errors = [] if unread else ["stdin"]
+    if files:
+        errors.append("files")
     names = None
     if required:
         errors.extend(differences(result, Result(0, result.stdout)))
@@ -329,6 +375,10 @@ def probe_discovery(program, required, timeout, *, current=False):
     else:
         # A timeout, crash or arbitrary usage error cannot establish legacy behavior.
         errors.extend(differences(result, Result(2, stderr=b"Error: unknown option: capabilities\n")))
+    # Attach the observations after differences() so each label appears once.
+    result.stdin_unread = unread
+    result.files = files
+    result.more_files = more_files
     return result, names, errors
 
 
@@ -351,8 +401,11 @@ def compare_discovery(programs, builds, out, timeout, *, current=False):
     elif required == [False, True] or added:
         outcome = "addition"
     if outcome == "fail" or added:
+        def replay(result):
+            return dict(snapshot(result), stdin_unread=result.stdin_unread, more_files=result.more_files)
+
         write_json(out / "discovery.json", dict(args=["--capabilities"], stdin_hex=PROBE_STDIN.hex(),
-                   before=snapshot(actual[0]), after=snapshot(actual[1]), added=added, removed=removed))
+                   before=replay(actual[0]), after=replay(actual[1]), added=added, removed=removed))
     return dict(id="discovery", outcome=outcome, changed=["inventory"] if before != after else [],
                 before_errors=errors[0], after_errors=errors[1], timed_out=[r.status is None for r in actual],
                 inventories=[discovery.evidence(n) for n in names])
