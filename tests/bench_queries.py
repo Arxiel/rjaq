@@ -38,6 +38,22 @@ class WinnerQueries(unittest.TestCase):
 
 
 class GeneralQueries(unittest.TestCase):
+    def test_indexed_defaults(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cases = bench.SUITES["indexed-defaults"](Path(temp))
+            self.assertEqual(len(cases), 10)
+            field = ".messages[0].usage.total_tokens"
+            for mib, digest in [(8, "bd85b074b4f3a74250d5ed0fc85d7743dde3415f33e13845dc21773221900589"),
+                                (64, "d1ad59189cde5c9ec5e578b88342d7f3c073c957a48fae38e6e1977c233b61b8")]:
+                source = cases[f"messages{mib}.direct"].source
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
+                for name, query in [
+                    ("direct", field), ("zero", field + " // 0"), ("empty", field + " // empty"),
+                    ("piped", field + " | . // 0"), ("records", f"def original: .; original | ({field} // 0)"),
+                ]:
+                    case = cases[f"messages{mib}.{name}"]
+                    self.assertEqual((case.source, case.args, case.expected), (source, ["-c", query], b"314\n"))
+
     def test_group_statistics(self):
         with tempfile.TemporaryDirectory() as temp:
             cases = bench.group_stats(Path(temp))
@@ -56,7 +72,10 @@ class GeneralQueries(unittest.TestCase):
                 stats.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
                 bench.check_stats(json.dumps(stats), on, False)
                 for change in [dict(output_rows=True), dict(group_count=1), dict(limit_bytes=0),
-                               dict(output_bytes=0), dict(spill_bytes=int(route != "spill"))]:
+                               dict(output_bytes=0), dict(spill_bytes=int(route != "spill")),
+                               dict(limit_bytes=float(on.args[2])), dict(output_bytes=float(len(on.expected))),
+                               dict(input_rows=65536.0), dict(spill_bytes=route == "spill"),
+                               dict(peak_bytes=False), dict(merge_passes=int(route != "spill"))]:
                     with self.assertRaises(ValueError):
                         bench.check_stats(json.dumps({**stats, **change}), on, False)
 
@@ -222,6 +241,73 @@ class ReportHarness(Harness):
 
 class GroupStatsHarness(Harness):
     suite = "group-stats"
+
+    def test_live_statistics_by_build(self):
+        before = self.root / "control"
+        extra = ["--before", str(before), "--repeat", "1"]
+        answer = "[" + ",".join(["512"] * 128) + "]\n"
+
+        def install(program, version="0.17.0", change="", route=None):
+            events = {}
+            for limit, spilled in [(16777216, 0), (65536, 1234)]:
+                event = dict(limit_bytes=limit, spill_bytes=spilled, output_bytes=len(answer))
+                if change != "legacy":
+                    event.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
+                if change == "partial":
+                    del event["group_count"]
+                if change == "route":
+                    event["spill_bytes"] = int(not spilled)
+                if change == "boundary" or route:
+                    event.update(peak_bytes=limit, merge_write_bytes=spilled)
+                    if route == ("spill" if spilled else "memory"):
+                        event[change] += 1
+                raw = json.dumps(event)
+                if change == "duplicate":
+                    raw = '{"output_bytes":0,' + raw[1:]
+                if change == "escaped":
+                    raw = r'{"output\u005fbytes":0,' + raw[1:]
+                if change == "malformed":
+                    raw = raw[:-1]
+                if change == "constant":
+                    raw = '{"peak_bytes":NaN,' + raw[1:]
+                events[str(limit)] = raw
+            program.write_text(f"""#!{sys.executable}
+import sys
+if sys.argv[1:] == ["--version"]:
+    print("rjaq {version}")
+else:
+    sys.stdout.write({answer!r})
+    if "--group-stats" in sys.argv or {change == "off"!r}:
+        print({events!r}[sys.argv[3]], file=sys.stderr)
+""")
+            program.chmod(0o755)
+
+        install(self.program)
+        install(before)
+        self.assertEqual(len(self.invoke(*extra)), 8)
+        install(before, "0.16.0", "legacy")
+        self.assertEqual(len(self.invoke(*extra)), 8)
+        install(self.program, change="boundary")
+        install(before, change="boundary")
+        self.assertEqual(len(self.invoke(*extra)), 8)
+        for role, program in [("rjaq", self.program), ("before", before)]:
+            install(self.program)
+            install(before)
+            for route in ("memory", "spill"):
+                for field in ("merge_write_bytes", "peak_bytes"):
+                    with self.subTest(role=role, route=route, field=field):
+                        install(program, change=field, route=route)
+                        with self.assertRaisesRegex(SystemExit, rf"{route}\.on/{role} .*{field}"):
+                            self.invoke(*extra)
+            for change in ("legacy", "partial", "duplicate", "escaped", "malformed", "constant", "route", "off"):
+                with self.subTest(role=role, change=change):
+                    install(program, change=change)
+                    state = "off" if change == "off" else "on"
+                    with self.assertRaisesRegex(SystemExit, rf"(memory|spill)\.{state}/{role} "):
+                        self.invoke(*extra)
+            install(program, "0.16.0", "partial" if role == "before" else "legacy")
+            with self.assertRaisesRegex(SystemExit, rf"\.on/{role} .*counters"):
+                self.invoke(*extra)
 
     def test_boolean_labels(self):
         self.program.write_text("#!/bin/sh\necho test\n")

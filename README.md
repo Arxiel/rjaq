@@ -10,12 +10,23 @@ summarize a run before sending anything to the model.
 
 [Install](#install) · [Benchmarks](#benchmarks) · [Examples](#agent-workflows) · [Guide](docs/guide.md) · [Script upgrades](docs/scripting.md)
 
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/rjaq-demo-narrow.svg">
+  <img src="docs/rjaq-demo.svg" width="100%" alt="rjaq returns only the failed tool call. The weather tool timed out on the first attempt.">
+</picture>
+
+<details>
+<summary>Copy the command</summary>
+
 ```sh
-printf '%s\n' '{"tool":"search","status":"ok"}' \
+printf '%s\n' \
+  '{"tool":"search","status":"ok"}' \
   '{"tool":"weather","status":"error","error":"timeout","attempt":1}' |
   rjaq -c 'select(.status == "error") | {tool, error, attempt}'
 # {"tool":"weather","error":"timeout","attempt":1}
 ```
+
+</details>
 
 - **Trim the model input** to just the fields you need. Use `-c` for one compact JSON line per result.
 - **Process large traces** by streaming records and spilling groups to disk when buffers fill up.
@@ -84,6 +95,14 @@ rjaq -c '{
   tokens: .response.usage.total_tokens
 }' examples/ai/context.json
 # {"model":"demo-planner","messages":7,"tokens":314}
+```
+
+To read the first message's role and supply a default when it is missing,
+use a [fixed index](docs/guide.md).
+
+```sh
+rjaq -r '.request.messages[0].role // "unknown"' examples/ai/context.json
+# system
 ```
 
 ## Built with Rattle
