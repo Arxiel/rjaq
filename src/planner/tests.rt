@@ -406,6 +406,36 @@ fn preflight_rejects_unsupported_folds_with_the_same_reason_as_unmatched_queries
 }
 
 #[test]
+#[unconfined]
+fn event_components_require_literal_integer_indices() {
+    let strategy = |query: &str| {
+        let mut opts = Options::default();
+        opts.stream = true;
+        opts.filter = Some(query.to_string());
+        // Resolve builtins such as null just as the CLI does before planning.
+        let expr = crate::cli_modules::load(&opts, &mut Vec::new()).unwrap();
+        plan(&expr, &opts).strategy()
+    };
+    for query in [
+        r#"select(length == 2 and .[0][0] == "messages" and .[0][-1] == "total_tokens") | .[1]"#,
+        r#"select(.[0][1] == 0 and .[0][-2] == "usage") | .[0]"#,
+        r#"select((.[0] | type) == "string" or .[0][-2] == "usage") | .[1]"#,
+        "select(.[0][-9223372036854775808] == null) | length",
+        "select(.[0][9223372036854775807] == null) | .[0]",
+        "select(.[0][9223372036854775808] == null) | .[1]",
+    ] {
+        assert_eq!(strategy(query), "projected-events");
+    }
+    for query in [
+        "select(.[0][.[1]] == 0)", "select(.[0][0:1] == 0)",
+        "select(.[0][length] == 0)", "select(.[0][input] == 0)",
+        "select(.[0][0.5] == 0)", "select(.[1][0] == 0)", "select(.[0][0] == input)",
+    ] {
+        assert_eq!(strategy(query), "events");
+    }
+}
+
+#[test]
 fn event_projection_respects_framing_slurp_and_null_input() {
     let mut opts = Options::default();
     let value = parse(".[1]").unwrap();

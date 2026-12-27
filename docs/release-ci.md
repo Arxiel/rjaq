@@ -78,7 +78,10 @@ limits without ranking them. Recheck stable releases before updating the pins.
 The controller uses the same workloads for both builds. They include the
 1 GiB prompt, public fixtures, jq-compatible tools and native queries with
 matching inputs. The indexed path suite requires all 10 cases across the
-8 MiB and 64 MiB inputs. The `-s` sum suite requires all four queries
+8 MiB and 64 MiB inputs. At each size, `event-components` requires 6 queries
+covering the first, interior and negative path indices, the last key,
+whole-path equality and forced ordinary evaluation.
+The `-s` sum suite requires all four queries
 on both 8,192 and 65,536 rows. At both sizes the `nested-input` suite
 requires the nested sum, the single-key sum and the explicit `if` control.
 Each measurement has 1 warmup and 5 samples.

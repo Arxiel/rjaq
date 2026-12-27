@@ -13,7 +13,7 @@ enum Test {
     Never,
     Leaf(bool),
     Path(Vec<Value>),
-    Last(Value),
+    Component(i64, Value),
     Logic(bool, Box<Test>, Box<Test>),
 }
 
@@ -52,12 +52,16 @@ fn index(e: &Expr, want: i64) -> bool {
         && matches!(&step.lookup, Lookup::Index(Expr::Literal(Value::Int(i))) if *i == want)
 }
 
-fn last(e: &Expr) -> bool {
-    let Expr::Path(base, steps) = e else { return false; };
-    let [head, tail] = steps.as_slice() else { return false; };
-    matches!(base.as_ref(), Expr::Id) && !head.range && !tail.range
-        && matches!(&head.lookup, Lookup::Index(Expr::Literal(Value::Int(0))))
-        && matches!(&tail.lookup, Lookup::Index(Expr::Literal(Value::Int(-1))))
+fn component(e: &Expr) -> Option<&Value> {
+    let Expr::Path(base, steps) = e else { return None; };
+    let [head, tail] = steps.as_slice() else { return None; };
+    if !matches!(base.as_ref(), Expr::Id) || head.range || tail.range
+        || !matches!(&head.lookup, Lookup::Index(Expr::Literal(Value::Int(0))))
+    {
+        return None;
+    }
+    let Lookup::Index(Expr::Literal(i)) = &tail.lookup else { return None; };
+    Some(i)
 }
 
 fn constant(e: &Expr, vars: &Bindings) -> Option<Value> {
@@ -115,7 +119,15 @@ impl Test {
         {
             return Some(Self::Never);
         }
-        if last(l) { return Some(Self::Last(constant(r, vars)?)); }
+        if let Some(i) = component(l) {
+            let key = constant(r, vars)?;
+            return match i {
+                Value::Int(n) => Some(Self::Component(*n, key)),
+                // Ordinary array lookup always returns null for a big integer.
+                Value::Big(_) => Some(if matches!(key, Value::Null) { Self::All } else { Self::Never }),
+                _ => None,
+            };
+        }
         if !index(l, 0) { return None; }
         let mut path = Vec::new();
         if let Expr::Collect(body) = r.as_ref() {
@@ -134,7 +146,11 @@ impl Test {
             Self::Leaf(b) => *b == leaf,
             Self::Path(keys) => keys.len() == path.len()
                 && keys.iter().zip(path).all(|(a, b)| ops::compare(a, b) == Ordering::Equal),
-            Self::Last(key) => ops::compare(path.last().unwrap_or(&Value::Null), key) == Ordering::Equal,
+            Self::Component(i, key) => {
+                let pos = crate::index::offset(path.len(), *i < 0, i.unsigned_abs() as usize);
+                let value = pos.and_then(|j| path.get(j)).unwrap_or(&Value::Null);
+                ops::compare(value, key) == Ordering::Equal
+            }
             Self::Logic(and, l, r) => {
                 if l.accepts(path, leaf) == *and { r.accepts(path, leaf) } else { !*and }
             }

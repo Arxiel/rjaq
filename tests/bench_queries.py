@@ -120,6 +120,26 @@ class GeneralQueries(unittest.TestCase):
                     case = cases[f"messages{mib}.{name}"]
                     self.assertEqual((case.source, case.args, case.expected), (source, ["-c", query], b"314\n"))
 
+    def test_event_components(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cases = bench.SUITES["event-components"](Path(temp))
+            self.assertEqual(len(cases), 12)
+            for mib, digest in [(8, "32ae01548765b784b2fae489245f890883fe6cc2adec14c68708e47926b6b6f6"),
+                                (64, "c0f793cec4bb7bbd79758da8ad5ccdb77114466cfa9da806bd1fb59e17c4a04e")]:
+                source = cases[f"events{mib}.leading"].source
+                self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
+                for name, selector, expected in [
+                    ("leading", '.[0][0] == "messages"', b"314\n2\n"),
+                    ("interior", ".[0][1] == 0", b"314\n"),
+                    ("negative", '.[0][-2] == "usage"', b"314\n2\n99\n"),
+                    ("suffix", '.[0][-1] == "total_tokens"', b"314\n2\n99\n"),
+                    ("whole", '.[0] == ["messages",0,"usage","total_tokens"]', b"314\n"),
+                    ("ordinary", "def original: .; original |", b"314\n2\n"),
+                ]:
+                    case = cases[f"events{mib}.{name}"]
+                    self.assertEqual((case.source, case.args[:-1], case.expected), (source, ["--stream", "-c"], expected))
+                    self.assertIn(selector, case.args[-1])
+
     def test_group_statistics(self):
         with tempfile.TemporaryDirectory() as temp:
             cases = bench.group_stats(Path(temp))
