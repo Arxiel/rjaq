@@ -109,6 +109,21 @@ fn store(root: &mut Value, keys: &[Value], value: &Value, padding: usize) -> Res
 // Only the live input stream carries parser boundaries. A filter can
 // consume input as a side effect while constructing an unrelated event list.
 fn live_events(source: &Expr, env: &Env) -> bool {
+    live_events_inner(source, env, &mut Vec::new())
+}
+
+fn live_alias(body: &Expr, env: &Env, aliases: &mut Vec<*const Expr>) -> bool {
+    let key = core::ptr::from_ref(body);
+    if aliases.iter().any(|old| core::ptr::eq(*old, key)) {
+        return false;
+    }
+    aliases.push(key);
+    let live = live_events_inner(body, env, aliases);
+    aliases.pop();
+    live
+}
+
+fn live_events_inner(source: &Expr, env: &Env, aliases: &mut Vec<*const Expr>) -> bool {
     let mut producer = source;
     let _ = crate::planner::view::stages(source, &mut |stage| {
         if !matches!(stage, Expr::Id) {
@@ -116,11 +131,24 @@ fn live_events(source: &Expr, env: &Env) -> bool {
         }
         Some(())
     });
+    if let Expr::Def(defs, body) = producer {
+        return live_events_inner(body, &env.push(Binding::Functions(defs)), aliases);
+    }
     let Expr::Call(name, args) = producer else { return false; };
-    if env.shadows(name, args.len()) { return false; }
+    if let Some(alias) = calls::resolve(name, args.len(), env) {
+        if !args.is_empty() {
+            return false;
+        }
+        return match alias {
+            // A forwarded filter is bound in an earlier caller. Its syntax
+            // can recur in separate calls without forming an alias cycle.
+            calls::Resolved::Argument(body, ctx) => live_events(body, ctx),
+            calls::Resolved::Function(def, ctx) => live_alias(&def.body, &ctx, aliases),
+        };
+    }
     match (name.as_str(), args.as_slice()) {
         ("inputs", []) => true,
-        ("truncate_stream", [events]) => live_events(events, env),
+        ("truncate_stream", [events]) => live_events_inner(events, env, aliases),
         _ => false,
     }
 }

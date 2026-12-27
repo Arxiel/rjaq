@@ -829,7 +829,10 @@ After a parse error, `--seq` discards everything up to the next RS.
 discards its unfinished value. With `1 | truncate_stream(inputs)` it
 discards only the unfinished row. One or more identity pipes after either live
 producer, such as `inputs | . | .`, preserve the same recovery boundary.
-Other filters are not assumed to preserve events. With `--stream-errors` the error
+The same applies to zero-argument local aliases that resolve lexically to
+either producer. Recursive aliases, shadowed built-ins and aliases that
+construct or filter events do not carry the boundary.
+With `--stream-errors` the error
 appears as `[message,path]` on stdout. Otherwise, put `--json-errors` first
 to get a JSON diagnostic with `"recoverable":true` and `"status":0` on
 stderr. With `-e` the last result still determines the exit status.

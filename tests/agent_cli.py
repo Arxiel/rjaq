@@ -1791,6 +1791,12 @@ class AgentCLI(unittest.TestCase):
         left_root = "fromstream((inputs | .) | .)"
         constructed = ('fromstream(inputs | if . == [["stale"],1] '
                        'then [["a"],1] else . end | .)')
+        alias_row = "def events: inputs; fromstream(1 | truncate_stream(events)) | .id"
+        combined_row = ('def events: inputs; fromstream(1 | '
+                        'truncate_stream(def copy: events; copy | .) | .) | .id')
+        alias_root = "def events: inputs; fromstream(events)"
+        forwarded = ('def read($n; source): def copy: source; '
+                     'if $n == 0 then fromstream(copy) else read($n - 1; copy) end; ')
         bad = b'\x1e[{"id":77,}]\n'
         good = b'\x1e[{"ok":1}]\n'
         stale = b'\x1e{"stale":1,}\n'
@@ -1806,9 +1812,13 @@ class AgentCLI(unittest.TestCase):
             (wrapped_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (right_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (left_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (alias_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (combined_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (row, bad, 4, b"", warning(1, 12)),
             (wrapped_row, bad, 4, b"", warning(1, 12)),
             (row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
+             1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
+            (alias_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
             (wrapped_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
@@ -1818,22 +1828,49 @@ class AgentCLI(unittest.TestCase):
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
             (row, bad + b"\x1e[]\n" + good, 1, b"\x1enull\n", warning(1, 12)),
             (root, stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
+            (alias_root, stale + b'\x1e{"live":2}\n',
+             0, b'\x1e{"live":2}\n', warning(1, 13)),
             (root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (wrapped_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (right_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (left_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (constructed, stale + b'\x1e{"live":2}\n', 0,
              b'\x1e{"a":1,"live":2}\n', warning(1, 13)),
+            (alias_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            ('def events: empty; fromstream(def events: inputs; events | .)',
+             stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
+            ('def events: inputs; fromstream(def events: [["x"],1], (inputs | empty), '
+             '[["y"],2], [["y"]]; events | .)',
+             stale + b'\x1e{"live":2}\n', 0, b'\x1e{"x":1,"y":2}\n', warning(1, 13)),
+            ('def events: empty | events; fromstream(events | .)', stale, 4, b"", b""),
+            (forwarded + 'read(2; inputs)', stale + b'\x1e{"live":2}\n',
+             0, b'\x1e{"live":2}\n', warning(1, 13)),
+            (forwarded + 'read(2; [["x"],1], (inputs | empty), [["y"],2], [["y"]])',
+             stale + b'\x1e{"live":2}\n', 0, b'\x1e{"x":1,"y":2}\n', warning(1, 13)),
             (root, b'\x1e{"a":1', 4, b"",
              b"jq: ignoring parse error: Unfinished JSON term at EOF at line 1, column 7\n"),
             ('fromstream([["a"],1], (inputs | empty), [["b"],2], [["b"]])',
              bad + good, 0, b'\x1e{"a":1,"b":2}\n', warning(1, 12)),
+            ('def events: [["a"],1], (inputs | empty), [["b"],2], [["b"]]; '
+             'fromstream(events)', bad + good,
+             0, b'\x1e{"a":1,"b":2}\n', warning(1, 12)),
+            ('def inputs: [["x"],1], [["x"]]; fromstream(inputs)',
+             stale, 0, b'\x1e{"x":1}\n', b""),
+            ('def events: inputs, events; first(fromstream(events))',
+             stale + b'\x1e{"live":2}\n',
+             0, b'\x1e{"stale":1,"live":2}\n', warning(1, 13)),
+            ('def src: inputs; def saved: src; def src: '
+             '[["x"],1], (inputs | empty), [["y"],2], [["y"]]; fromstream(saved)',
+             stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
+            ('def src: [["x"],1], (inputs | empty), [["y"],2], [["y"]]; '
+             'def saved: src; def src: inputs; fromstream(saved)',
+             stale + b'\x1e{"live":2}\n', 0, b'\x1e{"x":1,"y":2}\n', warning(1, 13)),
         ]:
             with self.subTest(query=query, data=data):
                 p = run(self.program, ["--seq", "--stream", "-nce", query], data)
                 self.assertEqual((p.returncode, p.stdout, p.stderr), (status, output, errors))
 
-        for query in (row, wrapped_row):
+        for query in (row, wrapped_row, alias_row, combined_row):
             p = run(self.program, ["--json-errors", "--seq", "--stream", "-nce", query],
                     bad + good)
             self.assertEqual((p.returncode, p.stdout), (1, b"\x1enull\n"))
@@ -1869,6 +1906,9 @@ class AgentCLI(unittest.TestCase):
              b'\x1e[{"id":77,}]\n\x1e[{"ok":1},', b'\x1e{"ok":1}\n', recover),
             (["-n", "--stream"], "first(fromstream((1|truncate_stream(inputs))|.))",
              b'\x1e[{"id":77,}]\n\x1e[{"ok":1},', b'\x1e{"ok":1}\n', recover),
+            (["-n", "--stream"],
+             "def events: inputs; first(fromstream(1|truncate_stream(events)))",
+             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n', recover),
         ]:
             with self.subTest(query=query), subprocess.Popen(
                 [self.program, "--seq", "-c", *flags, query], stdin=subprocess.PIPE,
