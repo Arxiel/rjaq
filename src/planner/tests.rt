@@ -216,6 +216,44 @@ fn selection_retains_the_union_of_paths() {
 }
 
 #[test]
+#[unconfined]
+fn only_an_independent_flag_can_share_a_sparse_index() {
+    let mut opts = Options::default();
+    let data = br#"{"messages":[0,{"usage":{"n":3,"body":"skip"},"content":"skip"}],"ok":true}"#;
+    for (code, accepted) in [
+        ("select(.ok) | .messages[1].usage.n", true),
+        ("select(.ok == false) | .messages[1].usage.n", false),
+    ] {
+        opts.filter = Some(code.to_string());
+        // Resolve the boolean builtin before compiling the predicate.
+        let expr = crate::cli_modules::load(&opts, &mut Vec::new()).unwrap();
+        let Plan::Direct { fields, select } = plan(&expr, &opts) else { panic!("expected selection"); };
+        assert!(matches!(fields.as_slice(), [(_, aggregate::Node::Whole), (_, aggregate::Node::Indexed(_))]));
+        let mut stream = crate::json::Stream::new(BufReader::with_capacity(1, Cursor::new(data.to_vec())));
+        let row = stream.read_projected(&fields).unwrap().unwrap();
+        let messages = crate::eval::fixed_path(&row, &[Value::Str("messages".to_string())]).unwrap();
+        let Value::Map(entries) = messages else { panic!("expected a sparse index"); };
+        assert!(matches!(entries.as_slice(), [(Value::Int(1), _)]));
+        let result = select.read(&row).unwrap();
+        if accepted {
+            assert!(matches!(result, Some(Value::Int(3))));
+        } else {
+            assert!(result.is_none());
+        }
+    }
+    for code in [
+        "select(.messages) | .messages[0]",
+        "select(.ok) | {row:.messages,one:.messages[0]}",
+        "select(.ok) | .messages[0][1]",
+        "select(.ok) | .messages[0] // 1",
+    ] {
+        let expr = parse(code).unwrap();
+        let Plan::Direct { fields, .. } = plan(&expr, &opts) else { panic!("expected selection"); };
+        assert!(fields.iter().any(|(k, n)| k == "messages" && matches!(n, aggregate::Node::Whole)), "{}", code);
+    }
+}
+
+#[test]
 fn empty_item_paths_keep_rows_while_empty_field_lists_skip_them() {
     use crate::json::ArraySink;
     let fold = |code: &str| aggregate::plan(&parse(code).unwrap(), &Vec::new()).unwrap().1;

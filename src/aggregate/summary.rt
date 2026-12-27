@@ -53,6 +53,7 @@ impl ArraySink for Batch {
 #[derive(Drop)]
 pub(crate) enum Node {
     Whole,
+    Indexed(Vec<Value>),
     Branch(Vec<(String, Node)>),
     Folds(Batch),
 }
@@ -84,7 +85,7 @@ impl<'a, F: FnMut() + Drop + std::marker::Unconditional> Slots<'a, F> {
 
     fn collect(&mut self, node: &'a mut Node, width: usize) -> Result<(), Failure> {
         match node {
-            Node::Whole => {}
+            Node::Whole | Node::Indexed(_) => {}
             Node::Branch(nodes) => {
                 for (_, child) in nodes { self.collect(child, width)?; }
             }
@@ -151,7 +152,7 @@ impl Node {
 
     fn has_folds(&self) -> bool {
         match self {
-            Self::Whole => false,
+            Self::Whole | Self::Indexed(_) => false,
             Self::Folds(_) => true,
             Self::Branch(nodes) => nodes.iter().any(|(_, n)| n.has_folds()),
         }
@@ -160,7 +161,7 @@ impl Node {
     // A later duplicate ancestor replaces even a subtree that failed.
     pub(crate) fn reset(&mut self) {
         match self {
-            Self::Whole => {}
+            Self::Whole | Self::Indexed(_) => {}
             Self::Folds(batch) => batch.reset(),
             Self::Branch(nodes) => {
                 for (_, n) in nodes { n.reset(); }
