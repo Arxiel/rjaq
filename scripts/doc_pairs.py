@@ -140,7 +140,7 @@ def discover(report_pending):
         if root == ".":
             # Git metadata and local build/test output are not documentation.
             directories[:] = [d for d in directories if d not in {".git", "out", ".rattle"}]
-        paths.update(str(Path(root) / name) for name in files if name.endswith(".md"))
+        paths.update((Path(root) / name).as_posix() for name in files if name.endswith(".md"))
     pairs = {}
     for en in [*required, *pending]:
         if not en.endswith(".md") or en.endswith(".zh-CN.md"):
@@ -224,7 +224,7 @@ def resolve(source, target, label, pairs, destinations):
             if localized.exists():
                 if chinese != (image == localized):
                     raise ValueError(f"{error} has the wrong image language")
-                name = str(image.with_name(base + image.suffix))
+                name = image.with_name(base + image.suffix).as_posix()
     return name, url.query, fragment
 
 
