@@ -5,8 +5,9 @@
     "CHANGELOG.md",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
-    "SECURITY.md",
     "README.md",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md",
     "docs/compatibility.md",
     "docs/guide.md",
     "docs/release-ci.md",
@@ -16,7 +17,6 @@
     "tests/upstream/README.md"
   ],
   "pending": {
-    "THIRD_PARTY_NOTICES.md": 383,
     "docs/ai-benchmarks.md": 342
   }
 }

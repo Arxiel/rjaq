@@ -157,6 +157,25 @@ def input_fold(root):
     return cases
 
 
+def slurp_add(root):
+    """The two JSONL files from #414, including the unrelated 1 KiB payload."""
+    cases = {}
+    row = compact({"n": 1, "usage": {"total_tokens": 1}, "body": "x" * 1024})
+    for rows in (8192, 65536):
+        path = root / f"{rows}.jsonl"
+        with path.open("wb") as out:
+            for _ in range(rows):
+                out.write(row)
+        for name, query in [
+            ("plain", "map(.usage.total_tokens // 0) | add"),
+            ("default", "map(.usage.total_tokens // 0) | add // 0"),
+            ("field", "map(.n) | add // 0"),
+            ("reduce", "reduce .[] as $r (0; . + ($r.usage.total_tokens // 0))"),
+        ]:
+            cases[f"rows{rows}.{name}"] = Case(path, ["-cs", query], compact(rows))
+    return cases
+
+
 def path_document():
     return {"usage": {"prompt": "x" * (1 << 25), "total": 314}, "tail": {"num": 42}}
 
@@ -417,7 +436,7 @@ def make_jobs(args, cases):
 
 SUITES = {"general": general, "equivalent": equivalent, "defaults": defaults, "group-stats": group_stats,
           "input-fold": input_fold, "selection": selection, "winners": winners,
-          "indexed-defaults": indexed_defaults}
+          "indexed-defaults": indexed_defaults, "slurp-add": slurp_add}
 
 
 def summary(root, widths=(128, 256, 512, 1024, 2048)):

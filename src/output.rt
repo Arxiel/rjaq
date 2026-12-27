@@ -60,7 +60,14 @@ fn yaml_escape(ch: char) -> bool {
     matches!(ch, '\u{80}'..='\u{9f}' | '\u{2028}' | '\u{2029}' | '\u{fffe}' | '\u{ffff}')
 }
 
-fn yaml_string(out: &mut Vec<u8>, text: &str, ascii: bool) {
+#[derive(Clone, Copy, PartialEq, Drop)]
+enum YamlPosition {
+    Root,
+    Block,
+    Flow,
+}
+
+fn yaml_string(out: &mut Vec<u8>, text: &str, ascii: bool, pos: YamlPosition) {
     // Leave ordinary multilingual text readable alongside escapes.
     if !text.is_ascii() && text.chars().any(yaml_escape) {
         out.push(b'"');
@@ -69,7 +76,7 @@ fn yaml_string(out: &mut Vec<u8>, text: &str, ascii: bool) {
             json::string_body(out, ch.encode_utf8(&mut buf), ascii || yaml_escape(ch));
         }
         out.push(b'"');
-    } else if yaml_plain(text) {
+    } else if yaml_plain(text, pos) {
         out.extend_from_slice(text.as_bytes());
     } else {
         json::append_string(out, text, ascii);
@@ -91,7 +98,7 @@ fn yaml_explicit_key(key: &[u8], compact: bool) -> bool {
     false
 }
 
-fn yaml_plain(text: &str) -> bool {
+fn yaml_plain(text: &str, pos: YamlPosition) -> bool {
     let marker = (text.starts_with("---") || text.starts_with("..."))
         && matches!(text.as_bytes().get(3), None | Some(b' ' | b'\t'));
     // An unquoted U+FEFF at a line boundary can be read as a document BOM.
@@ -118,8 +125,7 @@ fn yaml_plain(text: &str) -> bool {
         || (first == b'-' && bytes.get(1).is_some_and(|b| b.is_ascii_digit()))
         || positive_radix
         || ((first == b'+' || unsigned.starts_with('.')) && text.parse::<f64>().is_ok())
-        // Older readers reject a leading colon inside a flow collection.
-        || b",[]{}#&*!|>'\"%@:".contains(&first)
+        || b",[]{}#&*!|>'\"%@".contains(&first)
         || first == 96
     {
         return false;
@@ -128,15 +134,16 @@ fn yaml_plain(text: &str) -> bool {
         return false;
     }
     for (i, &byte) in bytes.iter().enumerate() {
-        if (byte.is_ascii_control() && byte != b'\t')
-            // YAML 1.1 readers may treat a question mark as a mapping key
-            // indicator inside a flow collection. Quote it for portability.
-            || byte == b'?'
+        // Some readers reject literal tabs or interpret ?x as a key x.
+        // In flow collections even a colon inside a URL can end a scalar.
+        // Keep plain root strings compatible with jaq.
+        if byte.is_ascii_control()
+            || (pos != YamlPosition::Root && byte == b'?')
             || b",[]{}".contains(&byte)
             || (byte == b':'
-                && (bytes
-                    .get(i.saturating_add(1))
-                    .is_none_or(|b| b.is_ascii_whitespace())))
+                && (pos == YamlPosition::Flow
+                    || (pos == YamlPosition::Block && i == 0)
+                    || bytes.get(i.saturating_add(1)).is_none_or(|b| b.is_ascii_whitespace())))
             || (byte == b'#'
                 && bytes
                     .get(i.saturating_sub(1))
@@ -276,6 +283,7 @@ impl Printer {
 
     fn value(&self, v: &Value, out: &mut Vec<u8>, depth: usize, compact: bool) {
         let yaml = self.format.as_str() == "yaml";
+        let member = if compact { YamlPosition::Flow } else { YamlPosition::Block };
         match v {
             Value::Array(items) => {
                 if compact || !yaml || items.is_empty() {
@@ -300,7 +308,7 @@ impl Printer {
                     let start = out.len();
                     let colored = self.start_style(out, 7) || self.start_style(out, 4);
                     if yaml {
-                        yaml_string(out, key, self.ascii);
+                        yaml_string(out, key, self.ascii, member);
                     } else {
                         json::append_string(out, key, self.ascii);
                     }
@@ -328,8 +336,10 @@ impl Printer {
                     self.start_item(out, depth, compact, i);
                     let start = out.len();
                     let colored = self.start_style(out, 7);
+                    // In block mappings only collection keys need flow style.
+                    let flow_key = compact || (yaml && nested(key));
                     plain.as_ref().unwrap_or(self).value(
-                        key, out, depth.saturating_add(1), compact || yaml,
+                        key, out, depth.saturating_add(1), flow_key,
                     );
                     if colored {
                         out.extend_from_slice(b"\x1b[0m");
@@ -356,7 +366,8 @@ impl Printer {
             }
             Value::Str(s) if yaml => {
                 let colored = self.start_style(out, 4);
-                yaml_string(out, s, self.ascii);
+                let pos = if depth == 0 { YamlPosition::Root } else { member };
+                yaml_string(out, s, self.ascii, pos);
                 if colored { out.extend_from_slice(b"\x1b[0m"); }
             }
             Value::Decimal(s) if yaml => self.token(out, 3, json::unpadded_decimal(s).as_bytes()),

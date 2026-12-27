@@ -1759,6 +1759,191 @@ python3 tests/flags.py ./bazel-bin/rjaq
 python3 tests/stream_scale.py ./bazel-bin/rjaq
 ```
 
+## Streaming slurped add with a default
+
+For [#414](https://github.com/Constantine3/rjaq/issues/414), adding the last
+`// 0` to a token total made `-s` retain an entire JSONL file. On 2026-12-27,
+the candidate kept median peak RSS at **2.672 MiB** on 65,536 records in
+both runs, down from about 114 MiB. The two runs took 30.57% and 24.82%
+less time. Every timed total printed the decimal row count and a newline,
+exited 0 and left stderr empty.
+
+The [development build record](benchmarks/slurp-add-builds-2e3571a-1cf0ebc.json)
+pins the two revisions, executable digests, Rattle toolchain, host and
+`--explain` results. Both executables matched their Rattle verdicts.
+The record pairs each locally measured candidate with a public commit
+that has the same Git tree.
+The [generator](../scripts/bench-queries.py) writes the same bytes as the
+issue, including a 1 KiB unused `body` per row. Each filter runs with `-cs`.
+
+- **plain** uses `map(.usage.total_tokens // 0) | add`.
+- **default** appends ` // 0` to plain.
+- **field** uses `map(.n) | add // 0`.
+- **reduce** uses `reduce .[] as $r (0; . + ($r.usage.total_tokens // 0))`
+  as a numeric control.
+
+Only default and field changed from `records` to streaming `aggregate`.
+The mapper must read a fixed, non-optional string-key path. The inner zero
+is optional. The last zero applies only if `add` succeeds with `null` or
+`false`, including on empty input. The accumulator still starts at `null`. Strings,
+arrays and objects can grow with the result. The numeric reduction has
+different semantics for those values.
+
+[Native tests](../src/planner/tests/reference.rt) compare exact output,
+diagnostics and exit status with whole-record evaluation. A later map error
+wins over a failed addition and invalid JSON wins over both. The
+[CLI regression](../tests/agent_cli.py) checks the complete `usage`
+diagnostic for `--max-group-bytes` before reading input. Recognizing this
+as an ordinary fold before limit checks would change the category to `io`.
+
+### Development builds and controls
+
+Cells give median elapsed ms / median peak MiB. Time changes use unrounded
+medians within each run. The two shuffled runs used seeds 414 and 617.
+The raw [first run](benchmarks/slurp-add-414-2e3571a-1cf0ebc.jsonl) and
+[repeat](benchmarks/slurp-add-617-2e3571a-1cf0ebc.jsonl) include every measured
+sample, argument vector, input and output digest, and round position.
+
+| Rows · filter | rjaq before (seed 414) | rjaq candidate (seed 414) | Time | rjaq before (seed 617) | rjaq candidate (seed 617) | Time |
+|---|---:|---:|---:|---:|---:|---:|
+| 8,192 · plain | 12.357 / 2.676 | 12.422 / 2.676 | +0.53% | 11.959 / 2.676 | 11.805 / 2.672 | -1.28% |
+| 8,192 · default | 25.664 / 18.422 | 12.324 / 2.676 | -51.98% | 16.903 / 18.422 | 12.559 / 2.613 | -25.70% |
+| 8,192 · field | 21.744 / 18.418 | 14.814 / 2.613 | -31.87% | 15.834 / 18.426 | 10.841 / 2.676 | -31.53% |
+| 8,192 · reduce | 14.490 / 2.551 | 13.752 / 2.609 | -5.09% | 12.729 / 2.613 | 11.918 / 2.609 | -6.37% |
+| 65,536 · plain | 99.277 / 2.672 | 90.168 / 2.672 | -9.18% | 79.673 / 2.672 | 83.613 / 2.676 | +4.95% |
+| 65,536 · default | 139.735 / 113.766 | 97.021 / 2.672 | -30.57% | 115.273 / 113.703 | 86.668 / 2.672 | -24.82% |
+| 65,536 · field | 145.180 / 113.789 | 92.079 / 2.672 | -36.58% | 101.618 / 113.789 | 82.896 / 2.676 | -18.42% |
+| 65,536 · reduce | 89.281 / 2.609 | 83.373 / 2.613 | -6.62% | 88.019 / 2.613 | 79.593 / 2.613 | -9.57% |
+
+The same runner checked six [general controls](benchmarks/slurp-add-general-414-2e3571a-1cf0ebc.jsonl)
+and [repeated them](benchmarks/slurp-add-general-617-2e3571a-1cf0ebc.jsonl).
+
+| Control | rjaq before (seed 414) | rjaq candidate (seed 414) | Time | rjaq before (seed 617) | rjaq candidate (seed 617) | Time |
+|---|---:|---:|---:|---:|---:|---:|
+| copy | 287.625 / 2.484 | 287.282 / 2.484 | -0.12% | 301.210 / 2.418 | 287.699 / 2.543 | -4.49% |
+| dynamic | 333.870 / 2.566 | 342.448 / 2.508 | +2.57% | 334.090 / 2.566 | 337.099 / 2.566 | +0.90% |
+| update | 408.245 / 2.559 | 401.935 / 2.559 | -1.55% | 399.030 / 2.559 | 410.235 / 2.559 | +2.81% |
+| sort | 146.423 / 84.969 | 154.999 / 84.969 | +5.86% | 152.089 / 84.969 | 158.123 / 84.906 | +3.97% |
+| input | 158.604 / 2.691 | 161.372 / 2.691 | +1.75% | 160.047 / 2.746 | 162.453 / 2.691 | +1.50% |
+| int | 21.181 / 2.672 | 21.420 / 2.672 | +1.13% | 21.664 / 2.676 | 21.481 / 2.672 | -0.84% |
+
+Sorting took 5.86% and 3.97% longer. Dynamic access and input reduction
+also slowed in both runs. Plain took 4.95% longer on the larger file in the
+repeat. The largest RSS increase was 0.125 MiB for copy. A separate
+[alternating-order check](benchmarks/slurp-add-controls-2e3571a-1cf0ebc.jsonl)
+measured sort at 215.354 / 84.969 before and 196.801 / 84.910 after
+(−8.62%), and input at 178.667 / 2.688 and 182.445 / 2.691 (+2.11%).
+Both controls used `records` on both builds. Run-to-run variation on this
+shared host limits conclusions about their speed.
+
+An [earlier development build](benchmarks/slurp-add-preliminary-2e3571a-51a9fc9.jsonl)
+stored a flag on every aggregate plan. Its alternating check showed
++10.61% for sort and +4.47% for input. The candidate keeps the default
+specific to `add`. The build record identifies this intermediate revision
+separately. Its samples are excluded from the tables.
+
+### Published tools on the same JSONL task
+
+The 2026-12-27 [survey](benchmarks/slurp-add-survey-2e3571a-1cf0ebc.json) records
+release URLs, source revisions, binary hashes, probe bytes and expected
+answers. We checked the published rjaq asset against the formula. The
+[per-command results](benchmarks/slurp-add-peers-2e3571a-1cf0ebc.jsonl) contain
+arguments, status, stdout, diagnostic references and raw timings. These
+published builds ran separately from the development pair.
+
+We tested empty input, signed counters, missing fields, `false`, `null`,
+zero, mixed types and a malformed last row. The three `add` filters also
+had to concatenate strings and arrays and merge objects. Valid input
+required exact bytes, status 0 and empty stderr. Errors required positive
+status, no stdout and a diagnostic. Error wording can differ across tools.
+Of 44 command/filter pairs and 442 probes, 20 pairs qualified for timing
+at both sizes. All used the identical `-cs` argument and filter.
+
+| Published tool | Rows | Plain | Default | Field | Reduce |
+|---|---:|---:|---:|---:|---:|
+| [rjaq stable](https://github.com/Constantine3/rjaq) | 8,192 | 11.162 / 2.699 | 17.134 / 18.457 | 15.066 / 18.383 | 11.918 / 2.637 |
+| [rjaq stable](https://github.com/Constantine3/rjaq) | 65,536 | 77.545 / 2.641 | 112.182 / 113.672 | 95.236 / 113.746 | 75.831 / 2.637 |
+| [jq](https://github.com/jqlang/jq) | 8,192 | 99.884 / 19.223 | 101.281 / 19.242 | 96.905 / 19.242 | 97.839 / 18.852 |
+| [jq](https://github.com/jqlang/jq) | 65,536 | 841.236 / 139.559 | 874.716 / 139.559 | 784.793 / 139.559 | 801.649 / 136.961 |
+| [jaq](https://github.com/01mf02/jaq) | 8,192 | 59.099 / 28.227 | 56.631 / 28.277 | 55.080 / 26.203 | 56.527 / 28.180 |
+| [jaq](https://github.com/01mf02/jaq) | 65,536 | 443.003 / 132.195 | 424.896 / 132.199 | 412.331 / 134.238 | 428.171 / 130.199 |
+| [gojq](https://github.com/itchyny/gojq) | 8,192 | 60.973 / 23.309 | 59.855 / 23.379 | 61.010 / 23.355 | 60.564 / 22.891 |
+| [gojq](https://github.com/itchyny/gojq) | 65,536 | 455.988 / 138.090 | 470.531 / 139.551 | 444.199 / 139.152 | 480.521 / 132.262 |
+| [qj](https://github.com/6/qj) | 8,192 | 16.739 / 28.684 | 16.679 / 28.586 | 14.038 / 28.641 | 15.581 / 28.664 |
+| [qj](https://github.com/6/qj) | 65,536 | 103.812 / 114.340 | 100.910 / 115.020 | 77.098 / 115.102 | 98.267 / 112.871 |
+
+All five published readers above passed the probes. Keep the shared filter
+syntax and exact output. The published rjaq build still retains the input
+for default and field. These other identical invocations failed checks.
+
+- [sjq](https://github.com/simdjson/sjq) and [zq](https://github.com/Enriquefft/zq)
+  emitted a partial total on malformed input. zq also returned zero for a
+  failed mixed addition with the final default and for a reduction expecting 3.
+  Keep validating skipped input and propagate errors before defaulting.
+- [qq](https://github.com/JFryy/qq) sent failures to stdout. Keep diagnostics
+  on stderr. [jj](https://github.com/tidwall/jj) rejected `-c`. Its key-path
+  interface needs external aggregation for this task.
+
+Native commands used their own syntax. None qualified for timing.
+
+- [yq](https://mikefarah.gitbook.io/yq/operators/reduce) used `eval-all`
+  and `ireduce` on all four filters. It combined a number and a string
+  into `"1x"`. Keep the mixed-type error.
+- The remaining native checks covered only the numeric reduction. They
+  have no direct equivalent of the full polymorphic `add` in this survey.
+  [fx](https://fx.wtf/input-formats) returned `1x` for mixed values.
+  [Miller](https://miller.readthedocs.io/en/latest/reference-dsl-introduction/)
+  printed `(error)` with status 0 and emitted a partial total on malformed
+  input. Both behaviors could pass an incorrect value to the next process.
+- [DuckDB](https://duckdb.org/docs/stable/data/json/loading_json) accepted
+  the trailing comma and printed 2. Keep strict JSON validation.
+  [qsv](https://github.com/dathere/qsv/blob/master/src/cmd/sqlp.rs) failed
+  on a pipe. With regular file stdin, the JSONL command printed a named
+  object instead of the scalar and rejected empty input. Preserve unframed
+  scalar output on both pipes and files.
+
+### Reproduce the slurped add measurements
+
+Build each recorded development revision with `RJAQ_PREBUILT=1 ./scripts/setup.sh`
+and run `cmp bazel-bin/rjaq bazel-bin/rjaq.verdict`. Copy the binaries into
+`out/issue-414` in the candidate checkout, naming them `before` and
+`candidate`. The measurements used Linux x86-64, one process at a time
+on logical CPU 31 of an AMD EPYC 7K83, Python and GNU time. Choose an
+available CPU. Timings include process launch. Peak RSS uses GNU time's
+`%M` in KiB divided by 1024. There was no group spill.
+
+```sh
+set -eu
+export PATH="$PWD/out/issue-414:$PATH" LC_ALL=C.UTF-8 TZ=UTC
+for seed in 414 617
+do
+  for suite in slurp-add general
+  do
+    set -- --suite "$suite" --rjaq candidate --before before --repeat 11 --seed "$seed"
+    report="out/issue-414/$suite-$seed.jsonl"
+    taskset -c 31 python3 scripts/bench-queries.py "$@" > "$report"
+    python3 scripts/bench-queries.py "$@" --check-report "$report"
+  done
+done
+```
+
+Each suite shuffles one warm-up round and eleven measured rounds with
+regular files for stdin and stdout. The separate control check calls
+`measure` from the same script on `general`, first sort then input.
+For each case, call the builds A (before) and B (candidate). Warm up in
+ABBA order, then repeat BAAB followed by ABBA six times, giving 24
+measured samples per build. The preliminary file concatenates the two
+seeds and suites, then these four control rows.
+
+For peers, use the survey's release assets and loader settings. Feed
+each listed input to the corresponding `argv` and check the contract above.
+For each eligible pair use both `slurp_add` files as stdin and capture
+stdout and stderr through pipes. The survey lists the initial task order.
+Use one Python `random.Random(414)` to shuffle a fresh copy of the jobs
+before each round. Run one warm-up and five measured rounds, checking
+the same exact result every time. The `order` array includes the warm-up
+at index zero. Survey tools are separate from required CI.
+
 ## Indexed paths with defaults
 
 For [#268](https://github.com/Constantine3/rjaq/issues/268), each record has
