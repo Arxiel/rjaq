@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,86 @@ from upstream import inventory
 
 # Independent fixture for the sorted long names, joined by LF without a trailing LF.
 OPTIONS = dict(count=43, sha256="068fafad87b73a1287ee5d854daaba432e36cab27423dd26d78608cea374c71a")
+
+
+def check_download_example(path, heading, tag):
+    """Check the published recipe as text. Never run commands from a guide."""
+    def require(ok, fact):
+        release.require(ok, f"{path}: direct download {fact}")
+
+    # A shell output comment such as "# rjaq 1.2.3" is not a Markdown heading.
+    sections = []
+    depth, fence, commented = 0, "", False
+    raw_html = ""
+    # Only LF and CRLF end command lines. Python's splitlines and unrestricted
+    # strip would also accept separators that the shell reads as data.
+    text = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        if not fence and not commented:
+            # In raw HTML blocks even a fenced recipe is literal text.
+            if not raw_html and (opening := re.match(r" {0,3}<(pre|script|style|textarea)(?=[ \t>]|$)", line, re.I)):
+                raw_html = opening[1].lower()
+            if raw_html:
+                if f"</{raw_html}>" in line.lower():
+                    raw_html = ""
+                continue
+            # A second visible recipe can use a Setext heading. These
+            # guides require a single hash-prefixed heading for the recipe.
+            if index + 1 < len(lines) and re.fullmatch(r" {0,3}" + re.escape(heading) + r"[ \t]*", line):
+                require(not re.fullmatch(r" {0,3}(?:=+|-+)[ \t]*", lines[index + 1]),
+                        "needs one section with a hash-prefixed heading, found an underlined title")
+        if not fence and (commented or "<!--" in line):
+            require(not depth, "instructions must be visible outside HTML comments")
+            if "-->" in line or "<!--" in line:
+                commented = line.rfind("<!--") > line.rfind("-->")
+            continue
+        if marker := re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line):
+            run, suffix = marker.groups()
+            if fence:
+                if run.startswith(fence) and not suffix.strip(" \t"):
+                    fence = ""
+            elif run[0] == "~" or "`" not in suffix:
+                fence = run
+        if not fence and (title := re.fullmatch(r" {0,3}(#{1,6})(?:[ \t]+(.*))?", line)):
+            # A separated run of closing hashes is decoration in an ATX heading.
+            name = re.sub(r"[ \t]+#+[ \t]*$", "", title[2] or "").rstrip(" \t")
+            if name == heading:
+                depth = len(title[1])
+                sections.append([])
+            elif len(title[1]) <= depth:
+                depth = 0
+        elif depth:
+            sections[-1].append(line)
+    require(len(sections) == 1, "needs one section")
+    section = sections[0]
+    fences = [i for i, line in enumerate(section) if line.lstrip(" \t").startswith(("```", "~~~"))]
+    require([section[i] for i in fences] == ["```sh", "```"], "needs one shell example")
+    start, end = fences
+    version = release.version(tag)
+    link = f"[rjaq {version}]({release.DOWNLOAD.removesuffix('/download')}/tag/{tag})"
+    prose = "\n".join(section[:start] + section[end + 1:])
+    # Four spaces or a tab at the start of a paragraph make an indented code block.
+    first = next((line for line in section[:start] if line.strip(" \t")), "")
+    require(re.match(r" {0,3}" + re.escape(link), first) and prose.count("/releases/") == 1,
+            f"release link must be {link}")
+
+    # Check the complete chain in order, including the status guards. A correct
+    # filename in a comment or an unused assignment cannot validate a command.
+    recipe = [
+        ("URL", f"url={release.DOWNLOAD}/{tag}"),
+        ("binary download", f'curl -fLO "$url/{release.ASSET}" &&'),
+        ("checksum download", 'curl -fLO "$url/SHA256SUMS" &&'),
+        ("checksum verification", "sha256sum -c SHA256SUMS &&"),
+        ("installed binary", f'install -Dm755 {release.ASSET} "$HOME/.local/bin/rjaq" &&'),
+        ("PATH", 'export PATH="$HOME/.local/bin:$PATH" &&'),
+        ("version command", "rjaq --version"),
+        ("version output", f"# rjaq {version}"),
+    ]
+    lines = [line.strip(" \t") for line in section[start + 1:end] if line.strip(" \t")]
+    for i, (fact, expected) in enumerate(recipe):
+        require(i < len(lines) and lines[i] == expected, f"{fact} must be {expected}")
+    require(len(lines) == len(recipe), "has extra commands or output")
 
 
 def upstream_rows(digest):
@@ -134,12 +215,136 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertEqual((len(suites), sum(tests), sum(cases)), totals)
 
     def test_repository_versions(self):
-        formula = (ROOT / release.FORMULA).read_text()
+        self.check_repository_versions(ROOT)
+
+    def check_repository_versions(self, root):
+        formula = (root / release.FORMULA).read_text()
         fields = release.formula_fields(formula)
         tag = "v" + fields["version"]
         release.check_formula(formula, tag, fields["sha256"])
         self.assertRegex(fields["sha256"], r"^[a-f0-9]{64}$")
-        self.assertIn(f'println!("rjaq {tag[1:]}")', (ROOT / "src/main.rt").read_text())
+        source = (root / "src/main.rt").read_text()
+        self.assertEqual(re.findall(r'^\s*println!\("rjaq ([0-9.]+)"\);', source, re.M),
+                         [fields["version"]], "src/main.rt must match the formula version")
+        for name, heading in [("guide.md", "Direct download"), ("guide.zh-CN.md", "直接下载")]:
+            check_download_example(root / "docs" / name, heading, tag)
+
+    def test_download_guide_drift(self):
+        current = release.formula_fields((ROOT / release.FORMULA).read_text())["version"]
+        later = "999.1.2"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guides = [Path("docs/guide.md"), Path("docs/guide.zh-CN.md")]
+            for path in [release.FORMULA, Path("src/main.rt"), *guides]:
+                (root / path).parent.mkdir(exist_ok=True)
+                (root / path).write_text((ROOT / path).read_text().replace(current, later))
+            self.check_repository_versions(root)
+            originals = {path: (root / path).read_text() for path in guides}
+            stale = f"[Linux x86-64]({release.DOWNLOAD}/v{current}/{release.ASSET})"
+            for path, text in originals.items():
+                spaced = text.replace("\n  sha256sum", "\n\tsha256sum")
+                history = f"\n## History\n{stale}\n"
+                (root / path).write_bytes((spaced + history).replace("\n", "\r\n").encode())
+            self.check_repository_versions(root)
+
+            for targets in (guides[:1], guides[1:], guides):
+                for markup in ("---", "===", "<pre>", '  <PRE class="example">'):
+                    with self.subTest(targets=targets, markup=markup):
+                        for path, text in originals.items():
+                            if path in targets:
+                                title = "Direct download" if path == guides[0] else "直接下载"
+                                heading = "### " + title
+                                start = text.index(heading)
+                                end = text.index("\n##", start)
+                                recipe = text[start:end]
+                                if "<" in markup:
+                                    recipe = f"{markup}\n{recipe}\n</pre>\n"
+                                else:
+                                    stale_copy = recipe.replace(heading, title + "\n" + markup, 1)
+                                    recipe = stale_copy.replace(later, current) + "\n" + recipe
+                                text = text[:start] + recipe + text[end:]
+                            (root / path).write_text(text)
+                        with self.assertRaisesRegex(ValueError, rf"{targets[0]}: direct download needs one section"):
+                            self.check_repository_versions(root)
+                for original, wrong, fact in [
+                    (f"[rjaq {later}]", f"[rjaq {current}]", "release link"),
+                    (f"[rjaq {later}]", f"    [rjaq {later}]", "release link"),
+                    (f"[rjaq {later}]", f"\t[rjaq {later}]", "release link"),
+                    (f"/tag/v{later}", f"/tag/v{current}", "release link"),
+                    (f"/download/v{later}", f"/download/v{current}", "URL"),
+                    (f"$url/{release.ASSET}", "$url/other", "binary download"),
+                    ("$url/SHA256SUMS", "$url/SHA256SUM", "checksum download"),
+                    ("sha256sum -c SHA256SUMS", "sha256sum -c other", "checksum verification"),
+                    ("SHA256SUMS &&", "SHA256SUMS ||", "checksum verification"),
+                    ("\n  sha256sum", "\n\u00a0 sha256sum", "checksum verification"),
+                    ("\n  sha256sum", "\u2028  sha256sum", "checksum download"),
+                    ("\n  sha256sum", "\r  sha256sum", "checksum download"),
+                    ("```sh\nurl=", f"{stale}\n```sh\nurl=", "release link"),
+                    (f"install -Dm755 {release.ASSET}", "install -Dm755 other", "installed binary"),
+                    (f"# rjaq {later}", f"# rjaq {current}", "version output"),
+                    (f"# rjaq {later}", "", "version output"),
+                    ("url=https:", "url=https:\nurl=https:", "URL"),
+                    ("```sh\nurl=", "```text\nurl=", "one shell example"),
+                    ("```sh\nurl=", "```sh\n```\n```sh\nurl=", "one shell example"),
+                ]:
+                    with self.subTest(targets=targets, fact=fact, original=original):
+                        for path, text in originals.items():
+                            if path in targets:
+                                text = text.replace(original, wrong, 1)
+                            (root / path).write_text(text)
+                        with self.assertRaisesRegex(ValueError, rf"{targets[0]}: direct download .*{fact}"):
+                            self.check_repository_versions(root)
+
+            for path, text in originals.items():
+                (root / path).write_text(text)
+            for path, text in originals.items():
+                hidden = text.replace("```sh\nurl=", "<!--\n```sh\nurl=", 1)
+                end = f"# rjaq {later}\n```"
+                (root / path).write_text(hidden.replace(end, end + "\n-->", 1))
+                with self.assertRaisesRegex(ValueError, rf"{path}: direct download .*visible"):
+                    self.check_repository_versions(root)
+                heading = "### Direct download" if path == guides[0] else "### 直接下载"
+                start = text.index(heading)
+                stop = text.index("\n##", start)
+                copy = text[start:stop].replace(later, current)
+                duplicate = text[:stop] + "\n" + copy.replace(heading, heading + " ###", 1) + text[stop:]
+                for ambiguous in ("", text + "\n" + text, duplicate):
+                    (root / path).write_text(ambiguous)
+                    with self.assertRaisesRegex(ValueError, rf"{path}: direct download needs one section"):
+                        self.check_repository_versions(root)
+                visible = text.replace(heading, "   " + heading + "\t## ", 1)
+                (root / path).write_text(visible.replace(f"[rjaq {later}]", f"   [rjaq {later}]", 1))
+                self.check_repository_versions(root)
+                (root / path).write_text(text)
+
+    def test_download_section_visibility(self):
+        tag = "v" + release.formula_fields((ROOT / release.FORMULA).read_text())["version"]
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, title in [("guide.md", "Direct download"), ("guide.zh-CN.md", "直接下载")]:
+                path = Path(tmp) / name
+                text = (ROOT / "docs" / name).read_text()
+                heading = f"### {title}"
+                start = text.index(heading)
+                end = text.index("\n##", start)
+                sample = f"<pre>\n{heading}\n{title}\n===\n</pre>\n\n"
+                path.write_text(text[:start] + sample + text[start:])
+                check_download_example(path, title, tag)
+                for opening, body, closing in [("~~~", "", "~~~"), ("   ~~~~md", "```\n", "  ~~~~~\t"),
+                                               (" ````md", "```\n", "   ````")]:
+                    with self.subTest(guide=name, opening=opening):
+                        path.write_text(text[:start] + opening + "\n" + text[start:])
+                        with self.assertRaisesRegex(ValueError, "needs one section"):
+                            check_download_example(path, title, tag)
+                    with self.subTest(guide=name, sample=opening):
+                        sample = f"{opening}\n{body}{heading}\n{title}\n---\n<pre>\n{closing}\n"
+                        path.write_text(text[:start] + sample + text[start:])
+                        check_download_example(path, title, tag)
+                for depth in (1, 2, 4, 5, 6):
+                    with self.subTest(guide=name, depth=depth):
+                        copy = text[start:end].replace(heading, "#" * depth + " " + title, 1)
+                        path.write_text(text[:end] + "\n" + copy.replace(tag, "v0.0.0") + text[end:])
+                        with self.assertRaisesRegex(ValueError, "needs one section"):
+                            check_download_example(path, title, tag)
 
     def test_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -587,13 +792,22 @@ class UpstreamJobChecks(unittest.TestCase):
 set -eu
 test "$1" = --run-tests
 test "$(cat "$2")" = current
-echo manual
+cat replay
 printf '%s' "$SUMMARY"
 if [ "$FAIL" = manual ]; then exit 23; fi
 """)
         program.chmod(0o755)
         program.with_suffix(".verdict").write_bytes(program.read_bytes())
         self.rows = upstream_rows(release.sha(program))
+        self.filters = []
+        for row in self.rows:
+            if row["suite"] == "docs/jq-tests.jq":
+                # A legitimate repeat, significant whitespace and a Unicode
+                # line separator inside a single physical output line.
+                n = row["case"]
+                query = ' \t"雪\u2028山"  ' if n in (1, 3) else f". + {n}"
+                row["filter"] = query
+                self.filters.append(query)
         driver = self.work / "scripts/test-upstream.sh"
         driver.write_text("""#!/bin/sh
 set -eu
@@ -608,16 +822,19 @@ if [ "$FAIL" != examples ]; then echo current > "$9/manual.tests"; fi
 """)
         driver.chmod(0o755)
 
-    def run_job(self, rows, fail="", summary="579 out of 579 tests passed\n"):
+    def run_job(self, rows, fail="", summary="579 out of 579 tests passed\n", filters=None):
         (self.work / "rows").write_bytes(jsonl(rows))
+        entries = self.filters if filters is None else filters
+        (self.work / "replay").write_text("".join(f"Testing {query}\n" for query in entries))
         return subprocess.run([sys.executable, ROOT / "scripts/ci-upstream.py"],
                               cwd=self.work, env=dict(os.environ, FAIL=fail, SUMMARY=summary),
                               capture_output=True, text=True, timeout=10)
 
     def test_fresh_report_and_manual(self):
-        p = self.run_job(self.rows)
+        # The verified case numbers determine replay order, even for a shuffled report.
+        p = self.run_job(list(reversed(self.rows)))
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("manual\n", p.stdout)
+        self.assertEqual(p.stdout.count("Testing "), len(self.filters))
         self.assertTrue(p.stdout.endswith("579 out of 579 tests passed\n"))
         stale = self.work / "out/upstream"
         stale.mkdir(parents=True)
@@ -627,7 +844,7 @@ if [ "$FAIL" != examples ]; then echo current > "$9/manual.tests"; fi
             with self.subTest(fail=fail):
                 p = self.run_job(self.rows, fail)
                 self.assertNotEqual(p.returncode, 0)
-                self.assertEqual("manual\n" in p.stdout, fail == "manual")
+                self.assertEqual("Testing " in p.stdout, fail == "manual")
 
     def test_example_shell_preserves_logfmt_escapes(self):
         with patch.object(sys, "path", [str(ROOT / "tests/upstream"), *sys.path]):
@@ -643,6 +860,66 @@ if [ "$FAIL" != examples ]; then echo current > "$9/manual.tests"; fi
         example_shell(private)
         self.assertEqual(subprocess.check_output(command, env=env), b'foo="line\\nbreak"\n')
 
+    def test_raw_case_log_rejects_lossy_rows_before_aggregation(self):
+        with patch.object(sys, "path", [str(ROOT / "tests/upstream"), *sys.path]):
+            from upstream.run import run_suite
+
+        suite = Path("jaq/tests/raw.rs")
+        (self.work / suite.parts[0]).mkdir(exist_ok=True)
+        producer = self.work / "raw producer"
+        producer.write_text(f"""#!{sys.executable}
+import os
+from pathlib import Path
+import sys
+if sys.argv[1:] == ["--list"]:
+    print("same: test")
+    raise SystemExit(0)
+Path(os.environ["RJAQ_LOG"]).write_bytes(Path(os.environ["CASE_LOG"]).read_bytes())
+print(os.environ.get("CASE_OUTPUT", ""), end="")
+raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
+""")
+        producer.chmod(0o755)
+        source = self.work / "raw cases.jsonl"
+        candidate = self.work / "candidate"
+        candidate.write_text("stand-in")
+
+        def run(data, **env):
+            source.write_bytes(data)
+            with patch.dict(os.environ, {"CASE_LOG": str(source), **env}, clear=False):
+                return run_suite(self.work, candidate, 1, suite, producer)
+
+        detail = {"message": "quoted \\\"text\\\" and Unicode 雪", "nested": {"ok": True}}
+        rows = run((json.dumps({"test": "same", "passed": False, "detail": detail},
+                               ensure_ascii=False) + "\n" +
+                    json.dumps({"test": "same", "passed": True}) + "\n").encode())
+        self.assertEqual([row["passed"] for row in rows], [False, True])
+        self.assertEqual(rows[0]["detail"], detail)
+
+        prefix = b'{"test":"same","passed":true}\n'
+        invalid = [
+            (b'{"test":"same","passed":false,"passed":true}\n', "duplicate field"),
+            (b'{"test":"same","passed":true,"passed":false}\n', "duplicate field"),
+            (b'{"test":"same","passed":true,"detail":{"x":1,"\\u0078":2}}\n',
+             "duplicate field"),
+            *[(f'{{"test":"same","passed":{value}}}\n'.encode(), "JSON boolean")
+              for value in (0, 1, 2)],
+            *[(f'{{"test":"same","passed":true,"detail":{value}}}\n'.encode(),
+               "invalid numeric constant") for value in ("NaN", "Infinity", "-Infinity")],
+        ]
+        for row, reason in invalid:
+            with self.subTest(row=row):
+                with self.assertRaisesRegex(ValueError, rf"jaq/tests/raw.rs line 2.*{reason}"):
+                    run(prefix + row)
+
+        output = io.StringIO()
+        with self.assertRaises(subprocess.CalledProcessError), \
+                patch.dict(os.environ, {"CASE_LOG": str(source), "CASE_STATUS": "23",
+                                        "CASE_OUTPUT": "producer diagnostic\n"}, clear=False), \
+                patch("sys.stdout", output):
+            source.write_bytes(prefix)
+            run_suite(self.work, candidate, 1, suite, producer)
+        self.assertEqual(output.getvalue(), "producer diagnostic\n\n")
+
     def test_manual_replay_counts(self):
         good = "579 out of 579 tests passed\n"
         short = "1 out of 1 tests passed\n"
@@ -652,16 +929,40 @@ if [ "$FAIL" != examples ]; then echo current > "$9/manual.tests"; fi
                 p = self.run_job(self.rows, summary=summary)
                 self.assertNotEqual(p.returncode, 0)
                 self.assertIn("manual replay summary", p.stderr)
-                self.assertTrue(p.stdout.endswith("manual\n" + summary))
+                self.assertTrue(p.stdout.endswith(f"Testing {self.filters[-1]}\n" + summary))
+
+    def test_manual_replay_entries(self):
+        first, second, *tail = self.filters
+        for name, entries, position in [
+            ("missing", [], 1),
+            ("short", self.filters[:-1], 579),
+            ("extra", self.filters + [first], 580),
+            ("swapped", [second, first, *tail], 1),
+            ("duplicate", [first, first, *tail], 2),
+            ("last", [*self.filters[:-1], first], 579),
+            ("spacing", [first.rstrip(), second, *tail], 1),
+            ("line break", [first.replace("\u2028", "\n"), second, *tail], 1),
+        ]:
+            with self.subTest(name=name):
+                p = self.run_job(self.rows, filters=entries)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(f"manual replay case {position}:", p.stderr)
+                self.assertTrue(p.stdout.endswith("579 out of 579 tests passed\n"))
 
     def test_bad_evidence(self):
+        manual = next(r for r in self.rows if r["suite"] == "docs/jq-tests.jq")
+        for invalid in (None, 3, " \t", "one\ntwo", "one\rtwo"):
+            with self.subTest(invalid=invalid), patch.dict(manual, filter=invalid):
+                p = self.run_job(self.rows)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn("invalid manual filter for case 1", p.stderr)
         for rows, reason in [(self.rows[:-1], "missing case"),
                              (upstream_rows("0" * 64), "binary_sha256 mismatch")]:
             with self.subTest(reason=reason):
                 p = self.run_job(rows)
                 self.assertNotEqual(p.returncode, 0)
                 self.assertIn(reason, p.stderr)
-                self.assertNotIn("manual\n", p.stdout)
+                self.assertNotIn("Testing ", p.stdout)
         (self.work / "bazel-bin/rjaq.verdict").write_bytes(b"wrong build")
         p = self.run_job(self.rows)
         self.assertNotEqual(p.returncode, 0)

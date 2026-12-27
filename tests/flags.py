@@ -47,6 +47,16 @@ class Flags(unittest.TestCase):
                  '(if .<78 then .+1 else (.,input) end)), [inputs]]')
         self.check(["-nc", query], b"11 22 33", b"[78,[11,22,33]]\n")
 
+    def test_delpaths_array_index_order(self):
+        data = b"[[0,1,2,3,4,5,6,7,8,9]]\n"
+        for query, expected in [
+            ("delpaths([[0,4],[0,6]])", b"[[0,1,2,3,5,6,8,9]]\n"),
+            ("delpaths([[0,6],[0,4]])", b"[[0,1,2,3,5,7,8,9]]\n"),
+            ("delpaths([[0,4],[0,4]])", b"[[0,1,2,3,6,7,8,9]]\n"),
+        ]:
+            self.check(["-c", query], data, expected)
+            self.check(["-c", f". as $saved | {query} | ., $saved"], data, expected + data)
+
     def test_getpath_interleaves_paths_and_replacements(self):
         self.check(["-nc", '{} | [getpath([1,2][] | [input][]) |= input, [inputs]]'],
                    b'["a"] 2 ["b"] 4', b'[{"a":2,"b":4},[]]\n')
@@ -1452,10 +1462,18 @@ class Flags(unittest.TestCase):
             src.chmod(0o640)
             dst.write_bytes(b'old')
             dst.chmod(0o644)
+
+            def check_source():
+                self.assertEqual(src.read_bytes(), b'1\n')
+                self.assertEqual(src.stat().st_mode & 0o7777, 0o640)
+                self.assertEqual(set(src.parent.iterdir()), {src, dst})
+
             self.check(["--output", dst, '.,error("stop")', src], status=5)
+            check_source()
             self.assertEqual(dst.read_bytes(), b'old')
             self.assertEqual(dst.stat().st_mode & 0o777, 0o644)
             self.check(["-o", dst, ".+1", src])
+            check_source()
             self.assertEqual(dst.read_bytes(), b'2\n')
             self.assertEqual(dst.stat().st_mode & 0o777, 0o600)
             self.check(["-io", dst, ".+2", src])

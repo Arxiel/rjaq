@@ -37,9 +37,14 @@ where you can download the binaries and checksums. Dates are in UTC.
 - Compare option inventories across builds with the same version using
   [`tests/upgrade.py --discovery`](docs/scripting.md). The first inventory
   counts as one addition. Losing an option fails the comparison.
+- The pinned upstream runner now rejects duplicate JSON fields, non-standard
+  numeric constants and non-boolean pass flags in its raw per-case log before
+  aggregating results, so a failed case cannot be overwritten as successful.
 - Record read failures now return 2 with category `io` for CSV, TSV, logfmt,
   CBOR and reads through `input` or `inputs`. Malformed records still return 5.
   See the [upgrade check](docs/scripting.md).
+- When a write to `-o` fails during evaluation, `--json-errors` now names
+  the output path exactly as supplied. Plain error messages are unchanged.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).

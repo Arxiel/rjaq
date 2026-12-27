@@ -4,8 +4,10 @@ import hashlib
 import json
 import os
 import re
+import resource
 from pathlib import Path
 import select
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -385,12 +387,65 @@ class AgentCLI(unittest.TestCase):
             check("./out", ["bad.json"], query="try input catch empty")
             check("missing/out", ["a.json"])
             check("keep.json", ["a.json", "missing.json"], failed_input="missing.json")
+            check("keep.json", ["a.json", "out"], failed_input="out")
             check("keep.json", ["a.json", "bad.json"], failed_input="bad.json",
                   category="input", code=5, line=2, byte=3)
             check("keep.json", [], data=files["bad.json"], failed_input="<stdin>",
                   category="input", code=5, line=2, byte=3)
             check("keep.json", ["a.json", "b.json"], query='if . == 2 then error("stop") else . end',
                   failed_input="b.json", category="evaluation", code=5)
+
+    def test_output_write_diagnostics(self):
+        program = os.path.abspath(self.program) if os.path.dirname(self.program) else self.program
+        dest = "./out.json"
+        expected = b"1\n123456\n"
+
+        def check(query, records, stdin, exists, limit):
+            def limited():
+                # Only the child writing the staged file gets the byte limit.
+                signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+                resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+
+            files = {} if stdin else dict(zip(("a.json", "b.json"), records))
+            args = ["-c", "-o", dest, query, *files]
+            if exists:
+                files["out.json"] = b"KEEP\n"
+            if limit == len(expected):
+                after = {**files, "out.json": expected}
+            else:
+                after = files
+            for flags in ([], ["--json-errors"]):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    for name, data in files.items():
+                        (root / name).write_bytes(data)
+                    p = subprocess.run([program, *flags, *args], cwd=tmp, preexec_fn=limited,
+                                       input=b"".join(records) if stdin else b"",
+                                       capture_output=True, timeout=10)
+                    self.assertEqual({f.name: f.read_bytes() for f in root.iterdir()}, after)
+                    self.assertEqual(p.stdout, b"")
+                    if limit == len(expected):
+                        self.assertEqual((p.returncode, p.stderr), (0, b""))
+                        continue
+                    self.assertEqual(p.returncode, 2)
+                    self.assertEqual(len(p.stderr.splitlines()), 1)
+                    if not flags:
+                        plain = p.stderr
+                        continue
+                    event = json.loads(p.stderr)
+                    message = event.pop("message")
+                    self.assertTrue(message)
+                    self.assertIs(type(event["status"]), int)
+                    self.assertEqual(event, dict(kind="diagnostic", category="io", status=2, file=dest))
+                    prefix = "" if stdin else ("a.json: " if limit == 0 else "b.json: ")
+                    self.assertEqual(plain, f"Error: {prefix}{message}\n".encode())
+
+        for query, records in [(".a", (b'{"a":1}\n', b'{"a":123456}\n')), (".", (b"1\n", b"123456\n"))]:
+            for stdin in (False, True):
+                for exists in (False, True):
+                    for limit in (0, 7, len(expected)):
+                        with self.subTest(query=query, stdin=stdin, exists=exists, limit=limit):
+                            check(query, records, stdin, exists, limit)
 
     def test_sequence_file_replacement(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -588,6 +643,20 @@ class AgentCLI(unittest.TestCase):
                 path.mkdir()
                 (path / "probe.jq").write_text("def value: 42;")
                 check(["-nc", "--library-path", name, 'import "probe" as p; p::value'], b"42\n")
+
+    def test_standalone_help_and_version(self):
+        # Appending --version in the inventory check masks standalone help.
+        def output(flag):
+            p = self.run_unread([flag], b"1\n")
+            self.assertEqual((p.returncode, p.stderr), (0, b""), flag)
+            return p.stdout
+
+        help_text = output("--help")
+        self.assertIn(b"Usage: rjaq", help_text)
+        self.assertEqual(output("-h"), help_text)
+        version = output("--version")
+        self.assertRegex(version, rb"^rjaq \d+\.\d+\.\d+\n\Z")
+        self.assertEqual(output("-V"), version)
 
     def test_version_precedes_help(self):
         version = self.run_unread(["--version"], b"1\n")
@@ -1141,6 +1210,21 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual((result.returncode, result.stdout, result.stderr),
                              (0, b"[true,true,false]\n", b""))
 
+    def assert_group_counts(self, stats, counts, size):
+        for key, expected in zip(("input_rows", "group_count", "output_rows", "output_bytes"), (*counts, size)):
+            self.assertIn(key, stats)
+            self.assertTrue(same(stats[key], expected), f"{key}: expected {expected!r}, got {stats[key]!r}")
+
+    def test_group_count_types(self):
+        for n in (0, 1):
+            counts = (n, n, n)
+            stats = dict(input_rows=n, group_count=n, output_rows=n, output_bytes=n)
+            self.assert_group_counts(stats, counts, n)
+            for key in stats:
+                for value in (bool(n), float(n)):
+                    with self.subTest(key=key, value=value), self.assertRaisesRegex(AssertionError, key):
+                        self.assert_group_counts({**stats, key: value}, counts, n)
+
     def test_logical_group_counts(self):
         group = "group_by(.) | map(length)"
         for data, tail, extra, output, counts, status in [
@@ -1148,6 +1232,7 @@ class AgentCLI(unittest.TestCase):
             (b"", " | .[]", ["-e"], b"", (0, 0, 0), 4),
             (b"1 2 1", "", [], b"[2,1]\n", (3, 2, 1), 0),
             (b"1 2 1", " | .[]", ["-j"], b"21", (3, 2, 2), 0),
+            (b"1 " * 10 + b"2", " | .[]", ["-j"], b"101", (11, 2, 2), 0),
             (b"1 2 3 1", " | " + group, [], b"[2,1]\n", (4, 3, 1), 0),
             (b"1 2 1", " | reverse | .[], false", ["-e"], b"1\n2\nfalse\n", (3, 2, 3), 1),
         ]:
@@ -1160,8 +1245,7 @@ class AgentCLI(unittest.TestCase):
                 stats = json.loads(p.stderr)
                 self.assertEqual((stats["kind"], stats["file"], stats["plan"]),
                                  ("group-stats", "<stdin>", "aggregate"))
-                self.assertEqual((stats["input_rows"], stats["group_count"], stats["output_rows"]), counts)
-                self.assertEqual(stats["output_bytes"], len(output))
+                self.assert_group_counts(stats, counts, len(output))
 
     def assert_plain_statistics_error(self, stderr, path, message):
         # The filename in the final diagnostic contains a literal newline.
@@ -1204,13 +1288,18 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual((new.returncode, new.stdout), (5, b"[2,1]\n[2]\n"))
             self.assertEqual((old.returncode, old.stdout), (5, new.stdout))
             first, second, error = map(json.loads, new.stderr.splitlines())
-            for i, (stats, path, rows, groups) in enumerate([(first, good, 3, 2), (second, other, 2, 1)]):
+            # Each file's byte count includes its own terminating LF.
+            for i, (stats, path, counts, size) in enumerate([
+                (first, good, (3, 2, 1), 6),
+                (second, other, (2, 1, 1), 4),
+            ]):
                 self.assertEqual(stats.pop("kind"), "group-stats")
                 self.assertNotIn("code", stats)
-                self.assertEqual(stats, json.loads(old.stderr.splitlines()[i]))
+                plain = json.loads(old.stderr.splitlines()[i])
+                self.assertEqual(stats, plain)
                 self.assertEqual((stats["file"], stats["plan"]), (str(path), "aggregate"))
-                self.assertEqual((stats["input_rows"], stats["group_count"], stats["output_rows"]),
-                                 (rows, groups, 1))
+                self.assert_group_counts(plain, counts, size)
+                self.assert_group_counts(stats, counts, size)
             self.assertEqual(error["code"], "invalid_input")
             self.assertEqual((error["kind"], error["category"], error["file"], error["line"]),
                              ("diagnostic", "input", str(bad), 2))
