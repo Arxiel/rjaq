@@ -108,15 +108,23 @@ fn store(root: &mut Value, keys: &[Value], value: &Value, padding: usize) -> Res
 
 // Only the live input stream carries parser boundaries. A filter can
 // consume input as a side effect while constructing an unrelated event list.
+fn identity_pipe(expr: &Expr) -> bool {
+    match expr {
+        Expr::Id => true,
+        Expr::Pipe(left, right) => identity_pipe(left) && identity_pipe(right),
+        _ => false,
+    }
+}
+
 fn live_events(source: &Expr, env: &Env) -> bool {
-    let producer = match source {
-        Expr::Pipe(left, right) if matches!(&**right, Expr::Id) => {
-            return live_events(left, env);
-        }
-        Expr::Pipe(_, right) => &**right,
-        _ => source,
-    };
-    let Expr::Call(name, args) = producer else { return false; };
+    if let Expr::Pipe(left, right) = source {
+        return if identity_pipe(right) {
+            live_events(left, env)
+        } else {
+            live_events(right, env)
+        };
+    }
+    let Expr::Call(name, args) = source else { return false; };
     if env.shadows(name, args.len()) { return false; }
     match (name.as_str(), args.as_slice()) {
         ("inputs", []) => true,

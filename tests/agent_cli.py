@@ -1783,8 +1783,12 @@ class AgentCLI(unittest.TestCase):
     def test_sequence_reconstruction_after_recovery(self):
         row = "fromstream(1 | truncate_stream(inputs)) | .id"
         wrapped_row = "fromstream(1 | truncate_stream(inputs | .)) | .id"
+        right_row = "fromstream(1 | truncate_stream(inputs) | .) | .id"
+        left_row = "fromstream((1 | truncate_stream(inputs)) | .) | .id"
         root = "fromstream(inputs)"
         wrapped_root = "fromstream(inputs | .)"
+        right_root = "fromstream(inputs | . | .)"
+        left_root = "fromstream((inputs | .) | .)"
         bad = b'\x1e[{"id":77,}]\n'
         good = b'\x1e[{"ok":1}]\n'
         stale = b'\x1e{"stale":1,}\n'
@@ -1798,16 +1802,24 @@ class AgentCLI(unittest.TestCase):
         for query, data, status, output, errors in [
             (row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (wrapped_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (right_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
+            (left_row, bad + good, 1, b"\x1enull\n", warning(1, 12)),
             (row, bad, 4, b"", warning(1, 12)),
             (wrapped_row, bad, 4, b"", warning(1, 12)),
             (row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
             (wrapped_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
              1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
+            (right_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
+             1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
+            (left_row, b'\x1e[{"id":3},{"id":77,}]\n' + bad + good,
+             1, b"\x1e3\n\x1enull\n", warning(1, 21) + warning(2, 12)),
             (row, bad + b"\x1e[]\n" + good, 1, b"\x1enull\n", warning(1, 12)),
             (root, stale + b'\x1e{"live":2}\n', 0, b'\x1e{"live":2}\n', warning(1, 13)),
             (root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (wrapped_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            (right_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
+            (left_root, stale + b"\x1e[2]\n", 0, b"\x1e[2]\n", warning(1, 13)),
             (root, b'\x1e{"a":1', 4, b"",
              b"jq: ignoring parse error: Unfinished JSON term at EOF at line 1, column 7\n"),
             ('fromstream([["a"],1], (inputs | empty), [["b"],2], [["b"]])',
@@ -1836,17 +1848,23 @@ class AgentCLI(unittest.TestCase):
 
     def test_sequence_open_pipe(self):
         # Neither a completed root nor a stream error waits for the next RS.
-        for flags, query, chunk, output in [
-            ([], ".", b"\x1e1\n", b"\x1e1\n"),
-            (["--stream-errors"], ".[1]", b"\x1e[1,]", b"\x1e1\n\x1e[1]\n"),
+        recover = (b"jq: ignoring parse error: Expected another key:value pair at line 1, "
+                   b"column 12 (need RS to resync)\n")
+        for flags, query, chunk, output, errors in [
+            ([], ".", b"\x1e1\n", b"\x1e1\n", b""),
+            (["--stream-errors"], ".[1]", b"\x1e[1,]", b"\x1e1\n\x1e[1]\n", b""),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
-             b'\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+             b'\x1e[{"n":1},', b'\x1e{"n":1}\n', b""),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)))",
-             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n', recover),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs|.)))",
-             b'\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+             b'\x1e[{"n":1},', b'\x1e{"n":1}\n', b""),
             (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs|.)))",
-             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n'),
+             b'\x1e[{"id":77,}]\n\x1e[{"n":1},', b'\x1e{"n":1}\n', recover),
+            (["-n", "--stream"], "first(fromstream(1|truncate_stream(inputs)|.))",
+             b'\x1e[{"id":77,}]\n\x1e[{"ok":1},', b'\x1e{"ok":1}\n', recover),
+            (["-n", "--stream"], "first(fromstream((1|truncate_stream(inputs))|.))",
+             b'\x1e[{"id":77,}]\n\x1e[{"ok":1},', b'\x1e{"ok":1}\n', recover),
         ]:
             with self.subTest(query=query), subprocess.Popen(
                 [self.program, "--seq", "-c", *flags, query], stdin=subprocess.PIPE,
@@ -1863,8 +1881,10 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(result, output)
                     if "-n" in flags:
                         self.assertEqual(p.wait(timeout=5), 0)
+                        self.assertEqual(p.stderr.read(), errors)
                     else:
-                        self.assertEqual(p.communicate(b"\x1e2\n", timeout=5), (b"\x1e2\n", b""))
+                        self.assertEqual(p.communicate(b"\x1e2\n", timeout=5),
+                                         (b"\x1e2\n", errors))
                         self.assertEqual(p.returncode, 0)
                 finally:
                     if p.poll() is None:
