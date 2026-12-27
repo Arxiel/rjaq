@@ -571,6 +571,31 @@ class Flags(unittest.TestCase):
         self.check(["--to", "yaml"], source, yaml)
         self.check(["--from", "yaml", "-c"], yaml, source + b"\n")
 
+    def test_yaml_tabs_in_strings(self):
+        data = b'{"a\\tb":"x\\ty","a b":"space","nested":["m\\tn"]}'
+        block = b'---\n"a\\tb": "x\\ty"\na b: space\nnested:\n  - "m\\tn"\n...\n'
+        compact = b'{"a\\tb": "x\\ty", a b: space, nested: ["m\\tn"]}'
+        flow = b"---\n" + compact + b"\n...\n"
+
+        self.check(["-c", "."], data, data + b"\n")
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["-c", "--to", "yaml", "."], data, flow)
+        self.check(["-j", "toyaml"], data, compact)
+        self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+        for doc in (block, flow):
+            self.assertNotIn(b"\t", doc)
+            self.check(["-c", "--from", "yaml", "."], doc, data + b"\n")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "source.json")
+            output = Path(tmp, "output.yaml")
+            source.write_bytes(data + b"\n")
+            self.check(["--from", "json", "--to", "yaml", "-o", output, ".", source])
+            self.assertEqual(output.read_bytes(), block)
+            self.check(["--from", "json", "--to", "yaml", "-i", ".", source])
+            self.assertEqual(source.read_bytes(), block)
+            self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
+
     def test_yaml_document_errors_follow_completed_documents(self):
         for bad in (b"*previous", b"[", b'"unterminated'):
             stream = b"--- &previous 1\n--- " + bad
