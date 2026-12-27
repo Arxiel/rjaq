@@ -1,5 +1,6 @@
 """Exercise the PR job in an isolated tree with deliberately broken inputs."""
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -379,6 +380,34 @@ def check_compiler_mismatch(work):
                 raise AssertionError("installed an unverified compiler")
             compiler.write_bytes(b"corrupt")
             compiler.chmod(0o755)
+
+
+def verify_gnu_time():
+    """Exercise the benchmark command before dispatching any offline suite."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        bench = importlib.import_module("bench-queries")
+    finally:
+        sys.path.pop(0)
+    with tempfile.TemporaryDirectory() as tmp:
+        rss = Path(tmp) / "rss"
+        cmd = bench.time_command(rss, [sys.executable, "-c", "pass"])
+        try:
+            result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=5)
+            if (result.returncode == 0 and not result.stderr
+                    and re.fullmatch(rb"[0-9]+\n?", rss.read_bytes())):
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    print("Install GNU time at /usr/bin/time with support for -o FILE -f %M. "
+          "The shell built-in time cannot be used. Retry with python3 tests/ci_checks.py.",
+          file=sys.stderr)
+    raise SystemExit(2)
+
+
+# Check the measurement tool before any offline suite starts.
+if __name__ == "__main__":
+    verify_gnu_time()
 
 
 def check_differential_failure(work):
