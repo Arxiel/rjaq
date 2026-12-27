@@ -106,6 +106,11 @@ where you can download the binaries and checksums. Dates are in UTC.
   Both were slightly faster in the repeat.
 - If the first `input` in `reduce` or `foreach` fails, an empty initializer
   no longer hides the error. This protects files edited with `-i` or `-o`.
+- [Grouped sums with one key and a fixed object path](docs/ai-benchmarks.md#grouped-sums-with-a-fixed-object-path)
+  skip unrelated fields before charging the group budget. All three
+  layouts peaked at 942 of 4,096 bytes. A tight `--no-spill` budget can
+  now report `spill_disabled` when individual rows fit but the buffer fills.
+  The short case took 1.10% longer in one run and 6.60% less in the other.
 - Grouped `add` now reports an incompatible operand as an evaluation
   error even after staging an array or string prefix. In that case the
   message uses type names and no longer reports `group_budget_exceeded`.

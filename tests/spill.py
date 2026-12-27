@@ -206,6 +206,42 @@ def measured(rows, query, limit, *flags, root=None, error=False):
     return stats
 
 
+def grouped_sum_projection(root):
+    query = "group_by(.run) | map(map(.response.usage.total_tokens) | add)"
+    blob = "x" * 8192
+
+    def row(n, depth):
+        usage = {"total_tokens": n}
+        response = {"usage": usage}
+        record = {"run": 1, "response": response}
+        (record, response, usage)[depth]["body"] = blob
+        return record
+
+    duplicate = (br'{"run":2,"run":1,"response":true,"respon\u0073e":{"usage":0,"usage":'
+                 br'{"total_tokens":1,"total_tokens":2}}}' + b"\n")
+    for extra in ([], ["--no-spill"]):
+        flags = ["--json-errors", "--max-group-bytes", "4096", "--group-stats", *extra]
+        if not extra:
+            flags.extend(["--spill-dir", str(root)])
+        for depth in range(3):
+            rows = wire([row(2, depth), row(3, depth)])
+            code, output, err = run(rows, query, *flags)
+            assert (code, output) == (0, b"[5]\n"), err
+            stats = json.loads(err)
+            assert (stats["input_rows"], stats["group_count"], stats["spill_bytes"]) == (2, 1, 0)
+            assert stats["limit_bytes"] == 4096 and 0 < stats["peak_bytes"] <= 4096
+        assert run(duplicate + wire([row(3, 2)]), query, *flags)[:2] == (0, b"[5]\n")
+        for data in [wire([{"run": blob}]), wire([row(blob, 0)])]:
+            code, output, err = run(data, query, *flags)
+            assert (code, output, json.loads(err)["code"]) == (5, b"", "group_budget_exceeded")
+        bad = b'{"run":1,"response":{"usage":true}}\n'
+        failed(run(bad, query, *flags), 5, b"cannot index")
+        for data in [br'{"response":{"usage":{"body":"\q"}}}', bad + b'{"run":[1,]}']:
+            code, output, err = run(data, query, *flags)
+            assert (code, output, json.loads(err)["code"]) == (5, b"", "invalid_input")
+    assert not list(root.iterdir())
+
+
 def staged_add_errors(root):
     query = "group_by(.k) | map(map(.v) | add)"
 
@@ -625,6 +661,7 @@ with tempfile.TemporaryDirectory(prefix="rjaq-spill-") as temp:
     shared_budget(Path(temp))
     ordering(Path(temp))
     winner_transitions(Path(temp))
+    grouped_sum_projection(Path(temp))
     staged_add_errors(Path(temp))
     accounting(Path(temp))
     downstream_summaries(Path(temp))
