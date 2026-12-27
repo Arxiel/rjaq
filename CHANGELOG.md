@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- JSON sequence recovery now follows zero-argument local aliases that resolve
+  lexically to the live `inputs` event producer, including through
+  `truncate_stream`. Recursive aliases, shadowed built-ins and constructed
+  event streams keep their previous behavior.
 - YAML collections now quote strings containing a question mark or starting
   with a colon. Flow collections also quote internal colons, including those
   in URLs, so readers preserve the original keys and values. Root strings
