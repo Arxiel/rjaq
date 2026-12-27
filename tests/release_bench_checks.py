@@ -41,7 +41,7 @@ class Checks(unittest.TestCase):
                 self.assertRegex(digest, "^[a-f0-9]{64}$")
         with patch.object(bench.queries, "SUITES", {}), self.assertRaisesRegex(ValueError, "suite"):
             bench.main(self.cli)
-        for suite in ("nested-input", "event-components"):
+        for suite in ("nested-input", "event-components", "event-subtrees"):
             missing = dict(bench.queries.SUITES)
             del missing[suite]
             with self.subTest(suite=suite):
@@ -50,7 +50,7 @@ class Checks(unittest.TestCase):
                     bench.main(self.cli)
                 prepare.assert_not_called()
         for suite, count in (("general", 5), ("indexed-defaults", 9), ("slurp-add", 7), ("nested-input", 5),
-                             ("event-components", 11)):
+                             ("event-components", 11), ("event-subtrees", 5)):
             cases = {str(i): self.case for i in range(count)}
             with (patch.dict(bench.queries.SUITES, {suite: lambda _: cases}),
                   self.assertRaisesRegex(ValueError, "incomplete")):
@@ -83,6 +83,11 @@ class Checks(unittest.TestCase):
                  for mib in (8, 64) for name in names}
         self.assert_case_coverage("event-components", cases, "events64.leading", "events64.suffix")
 
+    def test_event_subtrees_cannot_replace_each_other(self):
+        suite = "event-subtrees"
+        cases = bench.queries.SUITES[suite](self.root, count=3)
+        self.assert_case_coverage(suite, cases, "split", "fixed")
+
     def assert_case_coverage(self, suite, cases, target, other):
         for path in {case.source for case in cases.values()}:
             path.write_bytes(path.name.encode())
@@ -97,9 +102,11 @@ class Checks(unittest.TestCase):
             actual = [(str(cmd[0]), tuple(cmd[1:]), c.source, c.expected, c.labels)
                       for cmd, c, _ in (call.args for call in measure.call_args_list)]
             self.assertCountEqual(actual, expected)
-            cases["other"] = cases.pop(target)
-            with self.assertRaisesRegex(ValueError, "incomplete"):
-                bench.cases_for(suite, self.root, None)
+            for name in tuple(cases):
+                cases["other"] = cases.pop(name)
+                with self.subTest(renamed=name), self.assertRaisesRegex(ValueError, "incomplete"):
+                    bench.cases_for(suite, self.root, None)
+                cases[name] = cases.pop("other")
             cases[target] = cases[other]
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 bench.cases_for(suite, self.root, None)

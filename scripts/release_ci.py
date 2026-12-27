@@ -222,8 +222,8 @@ def check_matrix(release, root, candidate, previous, driver):
     # A driver can add workloads, but cannot redefine coverage via its manifest.
     minimum = {"general": 6, "equivalent": 14, "defaults": 10, "group-stats": 4, "input-fold": 6,
                "selection": 18, "winners": 15, "indexed-defaults": 10, "slurp-add": 8,
-               "nested-input": 6, "event-components": 12, "summary": 15, "projections": 8,
-               "ai": 35, "large-prompt": 3, "public": 3}
+               "nested-input": 6, "event-components": 12, "event-subtrees": 6,
+               "summary": 15, "projections": 8, "ai": 35, "large-prompt": 3, "public": 3}
     cli = {"jq", "jaq", "gojq", "qj", "sjq", "zq"}
     native = {"polars", "duckdb", "qsv", "mlr", "jg", "jp", "jj", "jql", "dasel", "fx", "qq", "yq"}
     manifest = root / "manifest.json"
@@ -300,6 +300,9 @@ def check_matrix(release, root, candidate, previous, driver):
             required = {f"events{mib}.{name}" for mib in (8, 64)
                         for name in ("leading", "interior", "negative", "suffix", "whole", "ordinary")}
             require(required <= cases, "incomplete event component coverage")
+        if suite == "event-subtrees":
+            required = {"fixed", "union", "suffix", "ordinary", "dense", "split"}
+            require(required <= cases, "incomplete event subtree coverage")
         if suite == "slurp-add":
             required = {f"rows{rows}.{name}" for rows in (8192, 65536)
                         for name in ("plain", "default", "field", "reduce")}

@@ -40,8 +40,8 @@ PAIR = ("rjaq", "before")
 # Floor for the existing drivers. Newly registered query suites run automatically.
 MINIMUM = {"general": 6, "equivalent": 14, "defaults": 10, "group-stats": 4, "input-fold": 6,
            "selection": 18, "winners": 15, "indexed-defaults": 10, "slurp-add": 8,
-           "nested-input": 6, "event-components": 12, "summary": 15, "projections": 8,
-           "ai": 35, "large-prompt": 3, "public": 3}
+           "nested-input": 6, "event-components": 12, "event-subtrees": 6,
+           "summary": 15, "projections": 8, "ai": 35, "large-prompt": 3, "public": 3}
 # GitHub repository@release/asset, archive SHA-256, executable SHA-256 if packaged.
 PINS = {
     "jq": ("jqlang/jq@jq-1.8.2/jq-linux-amd64",
@@ -165,10 +165,12 @@ def cases_for(suite, root, public):
         raise ValueError("unexpected large prompt fixtures")
     if len(cases) < MINIMUM.get(suite, 1):
         raise ValueError(f"{suite}: incomplete workload inventory")
-    if suite in ("indexed-defaults", "slurp-add", "nested-input", "event-components"):
+    if suite in ("indexed-defaults", "slurp-add", "nested-input", "event-components", "event-subtrees"):
         if suite == "indexed-defaults":
             required = {f"messages{mib}.{name}" for mib in (8, 64)
                         for name in ("direct", "zero", "empty", "piped", "records")}
+        elif suite == "event-subtrees":
+            required = {"fixed", "union", "suffix", "ordinary", "dense", "split"}
         elif suite == "event-components":
             required = {f"events{mib}.{name}" for mib in (8, 64)
                         for name in ("leading", "interior", "negative", "suffix", "whole", "ordinary")}
