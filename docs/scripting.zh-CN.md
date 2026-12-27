@@ -62,7 +62,8 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
 - **退出状态。** 使用 `-e` 时，最后一个结果为假或空值时返回 1，没有结果返回 4，
   其他结果返回 0。先前的结果仍保留在标准输出中。
   参见[选项测试](../tests/flags.py)中的 `test_exit_status_across_files`。
-- **文件。** 整批读取按文件分别进行。预期按参数顺序分两行输出 `[1,2]` 和 `[3]`。
+- **文件。** `-n` 和 `-s` 都按文件分别处理。对于 JSON，预期按参数顺序分两行输出
+  `[1,2]` 和 `[3]`。对于 TOML，`-s` 会保留文档对象。用 `[.]` 可得到单元素数组。
   第二条记录格式错误时退出码为 5，`keep.json` 仍为 `9` 后接 LF。
   使用 `-i` 时，后续文件失败可能保留先前已完成的替换。
   请让 `-o` 目标与所有 `-i` 输入分开。同名时，0.14.0 可能清空输入文件，
@@ -85,6 +86,46 @@ jaq 拒绝这两个选项，也拒绝 `--seq`。若脚本依赖坏记录后的�
 运行[结构化升级检查](../tests/upgrade.py)可对比事件顺序、字段类型、
 位置和帧格式。[字段规则](../tests/upgrade_events.py)及[失败示例](../tests/upgrade_checks.py)
 覆盖带标签和不带标签的统计、序列恢复和终止诊断。
+
+## 带 BOM 或 NUL 的 JSON 输入
+
+用捕获的输出替换文件前，先检查退出码。读取出错时，之前的记录可能已经写入标准输出。
+下面的 Linux 示例单独保存标准错误，并用十六进制显示标准输出。
+
+```sh
+(
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -f "$d/a" "$d/b" "$d/raw" "$d/escaped" "$d/out" "$d/err" && rmdir "$d"' EXIT
+  printf '1\n' > "$d/a"
+  printf '\357\273\2772\n' > "$d/b"
+  printf '1\000 2\n' > "$d/raw"
+  printf '%s\n' '"\u0000"' > "$d/escaped"
+  show_json_bytes() {
+    status=0
+    "$tool" -c . "$@" > "$d/out" 2> "$d/err" || status=$?
+    printf '%s exit %s\n' "$tool" "$status"
+    od -An -tx1 "$d/out"
+  }
+  for tool in rjaq jq; do
+    show_json_bytes "$d/b"
+    show_json_bytes "$d/a" "$d/b"
+    show_json_bytes "$d/raw"
+    show_json_bytes "$d/escaped"
+  done
+)
+```
+
+表中每格依次列出退出码和标准输出字节，包含末尾的 LF（`0a`）。
+破折号表示标准输出为空。UTF-8 BOM 的字节是 `ef bb bf`。原始零字节（`00`）与 JSON 字符串中
+合法的转义序列 `\u0000` 含义不同。
+
+| 输入 | rjaq 0.17.0 | jq 1.8.2 |
+| --- | --- | --- |
+| 2 前有 BOM | 5, — | 0, `32 0a` |
+| 先读 1，再读带 BOM 的文件中的 2 | 5, `31 0a` | 5, `31 0a` |
+| 1 后有原始 NUL | 5, `31 0a` | 0, `31 0a 32 0a` |
+| 字符串中有转义的 NUL | 0, `22 5c 75 30 30 30 30 22 0a` | 0, `22 5c 75 30 30 30 30 22 0a` |
 
 ## 0.17.0 起的预检和诊断
 
@@ -110,12 +151,18 @@ rjaq --json-errors --check -cs --max-group-bytes 4096 length
 
 支持 `--capabilities` 的开发构建会返回带版本号的选项清单。只读取已知的 `schema` 和
 `options` 字段，忽略新增字段。以下示例查询 `--ascii-output`，清单中有该选项时输出
-`true`，缺少时输出 `false`。如果命令失败或不认识清单格式，就用一段模拟数据检查转义行为。
+`true`，缺少时输出 `false`。用 `-s` 检查返回结果中是否恰好有一份清单。
+将 `schema` 的 JSON 表示与 `1` 比较，避免误接受舍入后与该整数相等的小数。
+如果命令失败、清单格式未知或有条目不符合长选项的命名规则，就用模拟数据检查转义行为。
 
 ```sh
-query='select(.schema == 1 and (.options | type == "array")) | .options | any(. == "--ascii-output")'
+query='select(length == 1) | .[0]
+  | select(type == "object" and (.schema | tojson == "1") and (.options | type == "array"))
+  | .options
+  | select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$")))
+  | any(. == "--ascii-output")'
 if info=$(rjaq --capabilities </dev/null 2>/dev/null) &&
-   found=$(printf '%s\n' "$info" | rjaq -c "$query") &&
+   found=$(printf '%s\n' "$info" | rjaq -sc "$query" 2>/dev/null) &&
    [ -n "$found" ]; then
     printf '%s\n' "$found"
 elif escaped=$(rjaq --ascii-output -nc '"雪"' </dev/null 2>/dev/null) &&

@@ -36,7 +36,11 @@ class VerifyChecks(unittest.TestCase):
             path = tool("bazel-bin/" + name, "echo rjaq")
             shutil.copy(path, path.with_suffix(".verdict"))
         tool(".rattle/rattle/build/rattle", "exit 0")
-        tool("bazel-testlogs/rjaq_test/test.log", "exit 0")
+        shutil.copy(ROOT / "tests/native.py", tests)
+        (self.work / "bazel-bin/rjaq.tests.test-list").write_text("0123456789abcdef rjaq::one\n")
+        log = self.work / "bazel-testlogs/rjaq_test/test.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("ok rjaq::one\n1 passed, 0 failed\n")
         self.pin = tool("target dir/debug/jaq", "echo pinned")
         self.explicit = tool("local jaq", "echo explicit")
         self.calls = self.work / "calls"
@@ -56,10 +60,17 @@ def export(source, work):
     assert source == Path(os.environ['JAQ_SOURCE'])
     (work / 'source').touch()
 
+actual_generate = driver.generate_examples
+
 def generate(work, args):
     assert args.manual and args.shell and args.units
-    if not args.reference:
-        args.reference = Path(os.environ['CARGO_TARGET_DIR']) / 'debug/jaq'
+    docs = work / 'docs'
+    docs.mkdir()
+    (docs / 'Makefile').write_text('FILES=header.html')
+    (docs / 'header.html').touch()
+    # Let the real generator select the reference. Skip only the example suites.
+    actual_generate(work, args)
+    args.manual_tests = args.shell_tests = None
 
 def inventory(candidate, work):
     if os.environ['FAIL'] == 'inventory':

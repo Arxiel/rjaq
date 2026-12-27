@@ -64,8 +64,10 @@ printf '1\n[1,]\n' | rjaq --json-errors -c .
 - **Status.** With `-e`, a final false or null gives 1, no result gives 4
   and any other final value gives 0. Earlier results remain on stdout.
   See `test_exit_status_across_files` in the [flag tests](../tests/flags.py).
-- **Files.** Slurp is per file. Expect `[1,2]` and `[3]` on separate lines
-  in argument order. The malformed second record exits 5 and leaves
+- **Files.** Both `-n` and `-s` work per file. For JSON, expect `[1,2]` and
+  `[3]` on separate lines in argument order. With TOML, `-s` keeps the
+  document as an object. Use `[.]` for a one-element array.
+  The malformed second record exits 5 and leaves
   `keep.json` at `9` plus LF. With `-i`, an earlier successful replacement
   can survive a later failure. Keep `-o` separate from every `-i` input.
   The same name can truncate an input on 0.14.0. From 0.15.0 it exits 2
@@ -91,6 +93,48 @@ Run the [structured upgrade checks](../tests/upgrade.py) to compare
 event order, field types, locations and framing. The [field rules](../tests/upgrade_events.py)
 and [failure examples](../tests/upgrade_checks.py) cover both tagged and
 untagged statistics, sequence recovery and terminal diagnostics.
+
+## JSON input with a BOM or NUL
+
+Check the exit status before replacing a file with captured output.
+An earlier record can reach stdout before a read error. This Linux
+example captures stderr separately and prints stdout in hex.
+
+```sh
+(
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -f "$d/a" "$d/b" "$d/raw" "$d/escaped" "$d/out" "$d/err" && rmdir "$d"' EXIT
+  printf '1\n' > "$d/a"
+  printf '\357\273\2772\n' > "$d/b"
+  printf '1\000 2\n' > "$d/raw"
+  printf '%s\n' '"\u0000"' > "$d/escaped"
+  show_json_bytes() {
+    status=0
+    "$tool" -c . "$@" > "$d/out" 2> "$d/err" || status=$?
+    printf '%s exit %s\n' "$tool" "$status"
+    od -An -tx1 "$d/out"
+  }
+  for tool in rjaq jq; do
+    show_json_bytes "$d/b"
+    show_json_bytes "$d/a" "$d/b"
+    show_json_bytes "$d/raw"
+    show_json_bytes "$d/escaped"
+  done
+)
+```
+
+Each cell gives the exit status and stdout bytes, including the final LF
+(`0a`). A dash means empty stdout. The UTF-8 BOM is `ef bb bf`.
+A literal zero byte (`00`) differs
+from the valid JSON escape `\u0000` inside a string.
+
+| Input | rjaq 0.17.0 | jq 1.8.2 |
+| --- | --- | --- |
+| BOM before 2 | 5, — | 0, `32 0a` |
+| 1, then a file with a BOM before 2 | 5, `31 0a` | 5, `31 0a` |
+| Raw NUL after 1 | 5, `31 0a` | 0, `31 0a 32 0a` |
+| Escaped NUL in a string | 0, `22 5c 75 30 30 30 30 22 0a` | 0, `22 5c 75 30 30 30 30 22 0a` |
 
 ## Preflight and diagnostics from 0.17.0
 
@@ -122,13 +166,20 @@ also exercise an open input pipe.
 Development builds with `--capabilities` return a versioned inventory. Read
 only the known `schema` and `options` fields and ignore extra fields. This
 example prints `true` if the list includes `--ascii-output` and `false` if
-it does not. If discovery fails or the schema is unfamiliar, the fallback
-checks escaping with a synthetic value.
+it does not. Use `-s` to check that the reply contains exactly one inventory.
+Compare the JSON spelling of `schema` with `1` so a decimal rounded to
+the same value cannot pass. If discovery fails, the schema is unfamiliar
+or any entry is not a long option name, the fallback checks escaping with
+a synthetic value.
 
 ```sh
-query='select(.schema == 1 and (.options | type == "array")) | .options | any(. == "--ascii-output")'
+query='select(length == 1) | .[0]
+  | select(type == "object" and (.schema | tojson == "1") and (.options | type == "array"))
+  | .options
+  | select(all(.[]; type == "string" and test("^--[a-z][a-z0-9]*(-[a-z0-9]+)*$")))
+  | any(. == "--ascii-output")'
 if info=$(rjaq --capabilities </dev/null 2>/dev/null) &&
-   found=$(printf '%s\n' "$info" | rjaq -c "$query") &&
+   found=$(printf '%s\n' "$info" | rjaq -sc "$query" 2>/dev/null) &&
    [ -n "$found" ]; then
     printf '%s\n' "$found"
 elif escaped=$(rjaq --ascii-output -nc '"雪"' </dev/null 2>/dev/null) &&

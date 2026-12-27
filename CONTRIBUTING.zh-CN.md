@@ -7,6 +7,19 @@
 你可以精简出错的查询、测试发行版、翻译示例或改进解释器。请遵守[行为准则](CODE_OF_CONDUCT.md)，
 并确保你有权按 [MIT 许可证](LICENSE)分享所提交的内容。
 
+## 挑选待办任务
+
+可以从 [good first issue](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22)
+或 [help wanted](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22help%20wanted%22) 开始。
+这两项搜索只显示尚未关闭且未分配的问题，不含 PR。即使没有指定负责人，也可能有人正在处理。
+请先阅读前置条件和评论，检查关联的 PR，再看看[开放的 PR](https://github.com/Constantine3/rjaq/pulls)。
+
+如果决定动手，可以留一条简短评论说明计划。提交解决该问题的 PR 时，可以在描述中用
+`Closes #NNN` 关联问题，将 `NNN` 换成问题编号。
+
+例如，翻译一个命令行示例并运行[离线检查](#准备改动)就无需编译 Rattle。
+如果改动了解释器，请参阅[解释器测试](#测试解释器改动)。
+
 ## 无需编译 Rattle 即可复现问题
 
 在 Linux x86-64 上[安装发行版二进制文件](docs/guide.zh-CN.md)，用两条模拟日志尝试下面的查询。
@@ -17,6 +30,25 @@ printf '%s\n' '{"status":"ok"}' '{"status":"error"}' |
   rjaq -cs 'map(select(.status == "error")) | length'
 # 1
 ```
+
+做小规模回归测试时，依次写下过滤器、一个输入和各个预期输出，每项占一行，
+用空行结束每个用例。这里 `.[]` 输出两个值，`empty` 没有输出。
+
+```sh
+(
+  d=$(mktemp -d) || exit 1
+  trap 'rm -f "$d/quick.tests" "$d/log" && rmdir "$d"' EXIT
+  printf '%s\n' '.[]' '[1,2]' '1' '2' '' 'empty' 'null' '' > "$d/quick.tests" || exit 1
+  rjaq --run-tests "$d/quick.tests" > "$d/log" || exit $?
+  summary=$(tail -n 1 "$d/log") || exit 1
+  printf '%s\n' "$summary"
+  test "$summary" = '2 out of 2 tests passed'
+)
+```
+
+先检查命令的退出码，再读取最后一行。把预期值 `2` 改为 `3` 后，
+`--run-tests` 返回 1。空文件会返回 0 并报告 `0 out of 0 tests passed`，
+检查用例数就能发现这种情况。完整测试见[使用指南](docs/guide.zh-CN.md)的“测试”一节。
 
 先查阅[变更记录](CHANGELOG.zh-CN.md)和[已有问题](https://github.com/Constantine3/rjaq/issues)。
 [提交问题](https://github.com/Constantine3/rjaq/issues/new/choose)时，请注明版本、运行平台、

@@ -16,6 +16,10 @@ fi
 
 # The jaq release and the pinned development build have the same version string but
 # different filters. Select the inventory explicitly and show both controls.
+if [[ $# == 1 && $1 == --check-native ]]; then
+    # Replay the just-completed native run without rebuilding or rerunning it.
+    exec python3 tests/native.py bazel-bin/rjaq.tests.test-list bazel-testlogs/rjaq_test/test.log
+fi
 if [[ ${1:-} == --stable ]]; then
     if (( $# != 3 )); then
         echo "Usage: $0 --stable /path/to/jq /path/to/jaq" >&2

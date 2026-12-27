@@ -123,6 +123,10 @@ with the official [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2)
 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) releases.
 The [upstream suite](../tests/upstream/README.md) uses a later jaq development snapshot.
 
+For rjaq 0.17.0 and jq 1.8.2, compare exit codes and partial output with
+a UTF-8 BOM, a raw NUL or a JSON escape in the scripting notes
+([English](scripting.md#json-input-with-a-bom-or-nul) · [简体中文](scripting.zh-CN.md#带-bom-或-nul-的-json-输入)).
+
 The [rjaq v0.14.0 release](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0)
 rejects `trimstr` and `totype` and writes CSV for `-o .csv`.
 In 0.15.0, [#20](https://github.com/Constantine3/rjaq/pull/20) adds both
@@ -154,6 +158,14 @@ python3 tests/agent_cli.py ./bazel-bin/rjaq --jq jq --reference jaq
   mid-command. Both exit with status 2 for truncated or multiple positional
   values. rjaq accepts the same XJON extensions as its named JSON reader,
   including `+3`. The existing invalid `--argjson` status remains 5.
+- When `--arg`, `--rawfile`, `--slurpfile` and `--argjson` bind the same
+  name, rjaq 0.17.0 and jaq 3.2.0 apply them in that fixed order, so
+  `--argjson` wins even when it appears first, and repeating one option
+  keeps its last value. jq 1.8.2 differed in 10 of the 16 ordered pairs
+  checked for this note, keeping the earlier `--arg` value in cases such
+  as `--arg x alpha --argjson x 2`. Use distinct names and choose in the
+  filter for portable scripts. See the [guide](guide.md#scripting-options)
+  for examples covering `$x` and `$ARGS.named.x`.
 - jq and rjaq support `--unbuffered` and emit results while stdin stays open.
   rjaq also flushes at record boundaries by default. Its budgeted grouping
   plans retain the existing all-or-nothing output rule.
