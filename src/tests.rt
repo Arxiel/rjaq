@@ -372,6 +372,28 @@ fn xml_name_ranges_and_processing_instruction_text() {
 
 #[test]
 #[unconfined]
+fn xml_processing_instruction_targets_and_doctype_names() {
+    for node in [
+        r#"{"pi":{"target":"xml-stylesheet","content":"ok"}}"#,
+        r#"{"pi":{"target":"π","content":"ok"}}"#,
+        r#"{"doctype":{"name":"xml"}}"#,
+        r#"{"doctype":{"name":"雪","internal":""}}"#,
+    ] {
+        check("toxml | fromxml", node, &[node]);
+    }
+    for node in [
+        r#"{"pi":{"target":"sync now","content":"ok"}}"#,
+        r#"{"pi":{"target":"7day"}}"#,
+        r#"{"pi":{"target":"XmL"}}"#,
+        r#"{"doctype":{"name":"7day"}}"#,
+        r#"{"doctype":{"name":"r []"}}"#,
+    ] {
+        check("try toxml catch false", node, &["false"]);
+    }
+}
+
+#[test]
+#[unconfined]
 fn xml_wide_attributes_keep_order_and_independent_updates() {
     check(
         r#"[range(65) | " k\(.)='\(.)'"] | join("") |

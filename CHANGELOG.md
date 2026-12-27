@@ -40,6 +40,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 - `toxml` and `--to xml` reject invalid element and attribute names,
   including those in nested elements. An edit that would write an invalid
   name leaves the original file and any existing destination intact.
+- XML output checks the full processing instruction target and `DOCTYPE`
+  name before writing. This keeps part of a name from becoming content or
+  an internal subset. Only processing instruction targets reject the exact
+  name `xml` in any ASCII case.
 - With `--json-errors`, catching an input error now discards its location
   and `invalid_input` code. A later evaluation error with the same message
   keeps its own category.
