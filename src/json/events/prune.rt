@@ -1,0 +1,73 @@
+//! Validate an entire rejected container without constructing keys or
+//! walking event paths. Probe only borrowed bytes. On failure the live
+//! reader still points at the opener, so it can report the exact error path.
+use super::{Reader, Source, MAX_DEPTH};
+use crate::json::Syntax;
+
+impl<S: Source> Reader<S> {
+    pub(super) fn skip_subtree(&mut self, depth: usize) -> bool {
+        let Some(bytes) = self.text.buffer().get(self.pos..) else { return false; };
+        let mut probe = Reader::new(bytes, 0, Syntax::Input);
+        // Bound speculative recursion and repeated work on partial trees.
+        // A large array can still benefit one buffered child at a time.
+        if probe.container(MAX_DEPTH.saturating_sub(depth).min(8)).is_none() {
+            return false;
+        }
+        if probe.line > 1 {
+            self.line = self.line.saturating_add(probe.line.saturating_sub(1));
+            self.line_start = self.base.saturating_add(self.pos).saturating_add(probe.line_start);
+        }
+        let width = probe.pos;
+        self.advance(width);
+        true
+    }
+}
+
+impl Reader<&[u8]> {
+    fn container(&mut self, budget: usize) -> Option<()> {
+        let remaining = budget.checked_sub(1)?;
+        let end = match self.peek()? {
+            b'[' => b']',
+            b'{' => b'}',
+            _ => return None,
+        };
+        self.advance(1);
+        self.skip_space(false);
+        if self.take(end) { return Some(()); }
+        loop {
+            // Event mode requires quoted keys and excludes XJON byte
+            // literals and comments. Reuse the shared scalar decoders.
+            if end == b'}' {
+                if self.peek()? != b'"' { return None; }
+                self.string(false).ok()?;
+                self.skip_space(false);
+                if !self.take(b':') { return None; }
+                self.skip_space(false);
+            }
+            match self.peek()? {
+                b'[' | b'{' => self.container(remaining)?,
+                b'b' => return None,
+                _ => { self.scalar(false).ok()?; }
+            }
+            self.skip_space(false);
+            if self.take(end) { return Some(()); }
+            if !self.take(b',') { return None; }
+            self.skip_space(false);
+        }
+    }
+}
+
+#[test]
+fn commit_only_complete_event_containers() {
+    let data: &[u8] = b" {\n \"x\":[-1.5e2,{},\"\\u2603\"]}\n0";
+    let mut r = Reader::new(data, 1, Syntax::Input);
+    assert!(!r.skip_subtree(MAX_DEPTH.saturating_sub(1)));
+    assert_eq!((r.pos, r.line, r.line_start), (1, 1, 0));
+    assert!(r.skip_subtree(MAX_DEPTH.saturating_sub(3)));
+    assert_eq!((r.pos, r.line, r.line_start), (data.len().saturating_sub(2), 2, 3));
+    for bad in [r#"[{"x":1}"#, r#"{null:2}"#, r#"[b"x"]"#, "[1,]", "[#x\n0]", r#"["\q"]"#] {
+        let mut r = Reader::new(bad.as_bytes(), 0, Syntax::Input);
+        assert!(!r.skip_subtree(0));
+        assert_eq!((r.pos, r.line, r.line_start), (0, 1, 0));
+    }
+}

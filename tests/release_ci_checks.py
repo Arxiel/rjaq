@@ -204,6 +204,7 @@ class Evidence(unittest.TestCase):
                                                for name in ("nested", "flat", "conditional")]
             components = ("leading", "interior", "negative", "suffix", "whole", "ordinary")
             events = cases["event-components"] = [f"events{size}.{name}" for size in (8, 64) for name in components]
+            subtrees = cases["event-subtrees"] = ["fixed", "union", "suffix", "ordinary", "dense", "split"]
             cases["defaults"][0] = "prompt8.direct"
             cases["public"][0] = "BFCL turns"
             for suite, names in cases.items():
@@ -261,7 +262,8 @@ class Evidence(unittest.TestCase):
             for suite, required, target in (("indexed-defaults", indexed, "messages64.records"),
                                              ("slurp-add", slurp, "rows65536.default"),
                                              ("nested-input", nested, "rows65536.nested"),
-                                             ("event-components", events, "events64.leading")):
+                                             ("event-components", events, "events64.leading"),
+                                             ("event-subtrees", subtrees, "union")):
                 archive(suite, [*required, "extra"])
                 self.assertEqual(verify(), fake.sha(manifest))
                 del data["suites"][suite]
@@ -271,7 +273,7 @@ class Evidence(unittest.TestCase):
                     (root / name).unlink()
                 with self.assertRaisesRegex(ValueError, "schedule"):
                     verify()
-                for dropped in (required[-1], target):
+                for dropped in required:
                     missing = [name for name in required if name != dropped]
                     for names in (missing, [*missing, "renamed"]):
                         archive(suite, names)
