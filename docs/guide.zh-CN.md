@@ -27,19 +27,19 @@ rjaq --version
 
 ### 直接下载
 
-[rjaq 0.17.0](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0) 提供静态链接的
+[rjaq 0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) 提供静态链接的
 Linux x86-64 二进制文件和 SHA-256 校验文件。请在空目录执行以下命令。
 运行时无需编译 Rattle。源码构建步骤见下文。
 
 ```sh
-url=https://github.com/Constantine3/rjaq/releases/download/v0.17.0
+url=https://github.com/Constantine3/rjaq/releases/download/v0.18.0
 curl -fLO "$url/rjaq-linux-x86_64" &&
   curl -fLO "$url/SHA256SUMS" &&
   sha256sum -c SHA256SUMS &&
   install -Dm755 rjaq-linux-x86_64 "$HOME/.local/bin/rjaq" &&
   export PATH="$HOME/.local/bin:$PATH" &&
   rjaq --version
-# rjaq 0.17.0
+# rjaq 0.18.0
 ```
 
 ## 快速开始
@@ -58,7 +58,7 @@ echo '{"prices":[2,3,5]}' | rjaq -c '.prices[] *= 2'
 
 ## 构建
 
-检出 `v0.17.0` 后，在仓库根目录运行以下命令。
+检出 `v0.18.0` 后，在仓库根目录运行以下命令。
 请使用支持 AVX2 的 x86-64 Linux 系统。安装 Git、GCC、
 [rustup](https://rustup.rs/) 和 [Bazelisk](https://github.com/bazelbuild/bazelisk)，
 并确保可以通过 `bazel` 命令调用 Bazelisk。
@@ -71,7 +71,7 @@ echo '{"prices":[2,3,5]}' | rjaq -c '.prices[] *= 2'
 ./scripts/setup.sh
 export PATH="$PWD/bazel-bin:$PATH"
 rjaq --version
-# rjaq 0.17.0
+# rjaq 0.18.0
 rjaq --help
 ```
 
@@ -114,7 +114,7 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 XML、TOML 和 YAML。十进制字面量经过恒等过滤器后会保留原始写法。
 整数加、减、乘和取余运算可自动提升到任意精度。浮点运算使用 binary64。
 
-在开发版中，两个整数相除时，只要其中一个至少有 309 位十进制数字且除数非零，
+从 0.18.0 起，两个整数相除时，只要其中一个至少有 309 位十进制数字且除数非零，
 就把精确的商一次舍入到最接近的 binary64 值，恰在中点时取偶数。
 例如，5 和 4 同时乘以 `10^400` 后相除，仍得到 1.25。非正规数结果会保留，
 真正的下溢可能得到带符号的零，溢出可能得到无穷大。两个整数均较小、
@@ -149,7 +149,7 @@ printf '%s\n' "$row" | rjaq -c 'tocsv | ., (fromcsv | [., map(type)])'
 
 ### 构造 XML 文档类型声明
 
-在开发版中，`doctype.external` 会保留每个标识符两边的引号，例如
+从 0.18.0 起，`doctype.external` 会保留每个标识符两边的引号，例如
 `SYSTEM "example.dtd"`。可以使用单引号或双引号。读取器不会打开 DTD 文件，
 也不会展开实体引用。
 
@@ -167,7 +167,7 @@ printf '%s\n' '{"doctype":{"name":"x","external":"PUBLIC \"One two\" \"three.dtd
 
 ### 查询可执行文件支持的选项
 
-在支持此功能的开发构建上单独运行以下命令。0.17.0 发行版尚不支持该选项。
+从 0.18.0 起，可单独运行以下命令查询长选项。0.17.0 发行版不支持该选项。
 版本号相同的构建可能支持不同的选项，旧版处理方式见[脚本升级指南](scripting.zh-CN.md)。
 
 ```sh
@@ -185,7 +185,7 @@ rjaq --capabilities
 
 ### 发送数据前检查查询
 
-0.17.0 发布版的二进制文件支持 `--check`。直接下载或通过 Homebrew 安装后，
+从 0.17.0 起，发行版支持 `--check`。直接下载或通过 Homebrew 安装后，
 在仓库根目录运行以下命令。
 即使上游程序一直保持标准输入打开，两条命令也都以状态码 0 退出，标准输出和标准错误均为空。
 
@@ -529,7 +529,7 @@ printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
 最前面，就能捕获后续选项的解析错误。每个未捕获的命令行错误占一行 JSON。
 `kind` 为 `diagnostic`，`category` 取值为 `usage`、`compile`、`io`、`input`
 或 `evaluation`，另有错误消息 `message` 和数值退出码 `status`。
-能确定文件时，`file` 标明出错的输入文件或过滤器文件。开发版中，若 `--rawfile`
+能确定文件时，`file` 标明出错的输入文件或过滤器文件。从 0.18.0 起，若 `--rawfile`
 或 `--slurpfile` 绑定失败，`io` 诊断的 `file` 会原样保留指定路径。
 这也适用于后者读取的 JSON 无效的情况。如果创建、刷新或重命名
 `-o` 的临时文件失败，rjaq 0.15.0 会在 `file` 中原样保留命令行指定的
@@ -557,7 +557,7 @@ printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
 
 定位过滤器语法错误时，请使用 `file` 和从零开始的 UTF-8 字节偏移 `byte`。
 偏移从完整源码的开头算起，包括注释和声明。从 0.15.0 起，通过 `import` 或
-`include` 引入的模块正文有语法错误时，会报告解析后的模块路径。开发版还可定位
+`include` 引入的模块正文有语法错误时，会报告解析后的模块路径。从 0.18.0 起，还可定位
 模块头中的错误，包括元数据和导入别名。多层嵌套时，位置指向实际存在语法错误的文件。
 `message` 中的偏移量可能从所解析的正文或元数据开头算起。
 
@@ -656,7 +656,7 @@ rjaq 会自动跳过无关值，仍会校验整条记录。支持带引号的键
 如果字段缺失或值为 `null` 或 `false`，`.usage.total_tokens // 0` 返回零。
 用 `.usage.total_tokens // empty` 可以跳过这些结果。当 `//` 位于最外层、
 路径只含非可选对象键，且右侧是标量字面量或内置的 `empty` 时，
-rjaq 0.15.0 可以跳过无关数据。开发版的这类路径还可以包含[固定的非负数组下标](ai-benchmarks.md#indexed-paths-with-defaults)。
+rjaq 0.15.0 可以跳过无关数据。从 0.18.0 起，这类路径还可以包含[固定的非负数组下标](ai-benchmarks.md#indexed-paths-with-defaults)。
 例如，`.messages[0].usage.total_tokens // 0` 会跳过消息正文，仍会检查它的语法。
 负下标、可选查找、动态下标和切片不适用这条规则。
 如果右侧是 `.tail.num` 这类能访问原记录的表达式，读取器会保留整条记录。
@@ -841,7 +841,7 @@ printf '%s\n' '{"tokens":2}' '{}' '{"tokens":false}' '{"tokens":3}' |
 ```
 
 [单层字段求和](ai-benchmarks.md#summing-optional-counters)只需保留当前记录和累加器。
-开发版也可以用同样的方式处理[嵌套计数器](ai-benchmarks.md#summing-nested-counters)。
+从 0.18.0 起，也可以用同样的方式处理[嵌套计数器](ai-benchmarks.md#summing-nested-counters)。
 
 ```sh
 printf '%s\n' '{"usage":{"total_tokens":2}}' '{}' '{"usage":{"total_tokens":0}}' |
@@ -1377,9 +1377,9 @@ python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
 
 发布前，在支持 AVX2、负载较低的 Linux x86-64 机器上检出可信提交，保持工作区干净。
 准备好[构建环境](#构建)、上述测试工具、GNU time 和 curl，在 `TMPDIR` 下为大文件和溢写
-预留空间。如果开发分支仍输出上一发布版的版本号，请分别运行以下检查。
+预留空间。要单独检查升级到 0.18.0 时的变化，请分别运行以下命令。
 把 `BEFORE` 设为已经核验的 0.17.0 发行版，并使用全新的输出目录。两端都支持预检，
-只有开发构建能列出选项。这些检查不会封存验证包。
+只有 0.18.0 能列出选项。这些检查不会封存验证包。
 
 ```sh
 ./scripts/ci.sh verify

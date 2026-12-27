@@ -202,7 +202,7 @@ cannot confirm that an edit was committed. See `test_halt_error_exit_codes` in t
 
 ## Discover an option before running a script
 
-Development builds with `--capabilities` return a versioned inventory. Read
+Starting with 0.18.0, `--capabilities` returns a versioned inventory. Read
 only the known `schema` and `options` fields and ignore extra fields. This
 example prints `true` if the list includes `--ascii-output` and `false` if
 it does not. Use `-s` to check that the reply contains exactly one inventory.
@@ -234,13 +234,13 @@ The 0.16.0 and 0.17.0 releases lack discovery but the escape probe gives
 cannot establish that an option is absent. Keep the [upgrade tests](../tests/upgrade.py)
 for actual behavior.
 
-From the repository root, compare the verified 0.17.0 download (`stable`)
-with a development build (`dev`) that prints the same version. Use fresh
+From the repository root, compare the verified 0.17.0 download (`previous`)
+with 0.18.0 (`current`). Use fresh
 directories. The second command replays just the inventory check.
 
 ```sh
-python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --discovery after --output forward
-python3 tests/upgrade.py --before "$stable" --after "$dev" --discovery after --case discovery --output replay
+python3 tests/upgrade.py --before "$previous" --after "$current" --agent-cli both --discovery after --output forward
+python3 tests/upgrade.py --before "$previous" --after "$current" --discovery after --case discovery --output replay
 ```
 
 Pin `--discovery` independently of `--agent-cli`. Use `neither` for
@@ -250,25 +250,30 @@ response. The first inventory counts as one `addition`. With two inventories,
 extra names are additions and removals or renames fail. Omit the flag to keep
 the original 22 cases. Share only `report.json`, which gives counts and digests.
 Keep `discovery.json` local to inspect failures or changed names.
+It can include unexpected file names, contents in `files_hex` and the
+`stdin_unread` flag. Each side records up to 16 entries. Only complete
+regular files of at most 4 KiB each and 16 KiB in total are retained.
+A `null` value means content was skipped. `more_files` indicates further entries.
 Use `--discovery both --current-inventory` only when both sides must match
 the current source list exactly. A previous release can have fewer names.
 
 ## Distinguish a failed read from malformed data
 
-Development builds return 2 for a record read failure, including CSV, TSV,
+Since 0.18.0, record read failures return 2. This includes CSV, TSV,
 logfmt, CBOR and reads through `input` or `inputs`. With `--json-errors`,
 expect category `io`, the failing file and no `invalid_input` code. Earlier
 results can already be on stdout. Malformed JSON and truncated CBOR still
 return 5 with category `input` and code `invalid_input`.
 
 The 0.17.0 release can report 5 with category `input` or `evaluation` for
-the same read failure. On Linux, run this separate upgrade check with two
-builds that should have the fix. It reads one CSV row and then a directory.
+the same read failure. On Linux, run this separate check with 0.18.0 (`current`)
+and another build expected to have the fix (`candidate`). It reads one CSV row
+and then a directory.
 Using the published 0.17.0 as either side should fail that side's check.
 The default release cases stay unchanged.
 
 ```sh
-python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
+python3 tests/upgrade.py --before "$current" --after "$candidate" --case record-io --output record-io
 ```
 
 ## Keep CBOR output when editing a file
@@ -296,7 +301,7 @@ Reading those bytes as CBOR succeeds and yields two integers, `-18` and
 `--to` overrides it. Compare two local builds in a fresh report directory.
 
 ```sh
-python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --case cbor-edit --output cbor-edit
+python3 tests/upgrade.py --before "$previous" --after "$current" --agent-cli both --case cbor-edit --output cbor-edit
 ```
 
 ## Protect edits that select a path with `//`
@@ -306,7 +311,7 @@ the left branch. A retry sees end of input. With `-n`, the command can
 exit 0 and replace an existing `-i` or `-o` file with zero bytes.
 Use disposable copies to check an older binary.
 
-Development builds propagate uncaught reads from `input` and `inputs`
+Since 0.18.0, rjaq propagates uncaught read errors from `input` and `inputs`
 through `path`, `=` and `|=`. Malformed data returns 5 and a failed read
 returns 2. The affected input or output file keeps its original bytes,
 and a new destination stays absent. Earlier stdout can still be visible.

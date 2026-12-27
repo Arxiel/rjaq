@@ -28,20 +28,20 @@ To upgrade, run `brew update` and `brew upgrade constantine3/rjaq/rjaq`.
 
 ### Direct download
 
-[rjaq 0.17.0](https://github.com/Constantine3/rjaq/releases/tag/v0.17.0)
+[rjaq 0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0)
 includes a statically linked Linux x86-64 binary and a SHA-256 checksum.
 Run these commands in an empty directory. The executable runs without
 building Rattle. Source build instructions follow the examples.
 
 ```sh
-url=https://github.com/Constantine3/rjaq/releases/download/v0.17.0
+url=https://github.com/Constantine3/rjaq/releases/download/v0.18.0
 curl -fLO "$url/rjaq-linux-x86_64" &&
   curl -fLO "$url/SHA256SUMS" &&
   sha256sum -c SHA256SUMS &&
   install -Dm755 rjaq-linux-x86_64 "$HOME/.local/bin/rjaq" &&
   export PATH="$HOME/.local/bin:$PATH" &&
   rjaq --version
-# rjaq 0.17.0
+# rjaq 0.18.0
 ```
 
 ## Quick start
@@ -60,7 +60,7 @@ echo '{"prices":[2,3,5]}' | rjaq -c '.prices[] *= 2'
 
 ## Build
 
-Run the commands below from the root of a `v0.17.0` checkout.
+Run the commands below from the root of a `v0.18.0` checkout.
 Use x86-64 Linux with AVX2. Install Git, GCC, [rustup](https://rustup.rs/)
 and [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. The
 [upstream bootstrap](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
@@ -72,7 +72,7 @@ machine. Rattle is a research preview and is unsuitable for production deploymen
 ./scripts/setup.sh
 export PATH="$PWD/bazel-bin:$PATH"
 rjaq --version
-# rjaq 0.17.0
+# rjaq 0.18.0
 rjaq --help
 ```
 
@@ -124,7 +124,7 @@ spelling through identity filters. Integer addition, subtraction,
 multiplication and remainder promote to arbitrary precision. Floating-point
 operations use binary64.
 
-On development builds, when two integers are divided and either has at
+Since 0.18.0, when two integers are divided and either has at
 least 309 decimal digits, a nonzero divisor gives the exact ratio rounded
 once to binary64 (nearest, ties to even). For example, scaling both 5 and
 4 by `10^400` still gives 1.25. Subnormal results are retained. A true
@@ -162,7 +162,7 @@ keeps `"-042"` as text. Both writers produce the same TSV bytes.
 
 ### Construct an XML doctype
 
-In development builds, `doctype.external` keeps the quotes around each
+Since 0.18.0, `doctype.external` keeps the quotes around each
 identifier, as in `SYSTEM "example.dtd"`. Use single or double quotes.
 The reader never opens a DTD or expands entity references.
 
@@ -181,7 +181,7 @@ printf '%s\n' '{"doctype":{"name":"x","external":"PUBLIC \"One two\" \"three.dtd
 
 ### Discover options on an executable
 
-Run this command alone on a development build with discovery support.
+Starting with 0.18.0, run this command alone to list long options.
 The 0.17.0 release lacks this option. Builds with identical version strings
 can differ. See the [scripting guide](scripting.md) for a fallback.
 
@@ -204,7 +204,7 @@ The same spelling after `--` or as an option value remains data.
 
 ### Check a query before sending data
 
-The 0.17.0 release binary supports `--check`. After a direct download or
+Releases since 0.17.0 support `--check`. After a direct download or
 Homebrew installation, run these commands from the repository root. Both
 exit 0 with empty stdout and stderr even if the producer keeps stdin open.
 
@@ -584,7 +584,7 @@ Place `--json-errors` first so it is active if a later option fails. Each
 uncaught CLI error produces a single JSON line with `kind` set to `diagnostic`,
 a `category` of `usage`, `compile`, `io`, `input` or `evaluation`, a `message`
 and numeric exit `status`. When available, `file` identifies the input or
-filter that failed. In development builds an `io` diagnostic for a failed
+filter that failed. Since 0.18.0, an `io` diagnostic for a failed
 `--rawfile` or `--slurpfile` binding includes the supplied path in `file`,
 even for invalid JSON in a slurp file. If rjaq cannot create, flush or rename
 the temporary file for `-o`, rjaq 0.15.0 reports the destination in `file`
@@ -616,8 +616,8 @@ User errors from `error(...)` and statistics never receive these codes.
 For filter syntax errors, use `file` and the zero-based UTF-8 `byte` to
 locate the error in the full source, including comments and declarations.
 Since 0.15.0, a syntax error in the body of a module loaded with `import`
-or `include` identifies the resolved module path. Development builds also
-locate errors in that module's header, including metadata and import aliases.
+or `include` identifies the resolved module path. Starting with 0.18.0, rjaq also
+locates errors in that module's header, including metadata and import aliases.
 For nested modules the location points to the file with the syntax error.
 An offset in `message` can be relative to the parsed body or metadata.
 
@@ -726,7 +726,7 @@ With [fixed fields and defaults](ai-benchmarks.md#fixed-fields-with-defaults),
 Use `.usage.total_tokens // empty` to skip those results. For a top-level
 `//`, rjaq 0.15.0 can skip unrelated data when the path uses only
 mandatory object keys and the fallback is a scalar literal or the built-in
-`empty`. Development builds also support [fixed nonnegative array indexes](ai-benchmarks.md#indexed-paths-with-defaults)
+`empty`. Starting with 0.18.0, rjaq also supports [fixed nonnegative array indexes](ai-benchmarks.md#indexed-paths-with-defaults)
 in these paths. For example, `.messages[0].usage.total_tokens // 0` skips the
 message content while still checking its syntax. Negative, optional, dynamic
 and sliced lookups stay outside this rule. A fallback such as `.tail.num`
@@ -930,8 +930,8 @@ printf '%s\n' '{"tokens":2}' '{}' '{"tokens":false}' '{"tokens":3}' |
 ```
 
 The [single-field sum](ai-benchmarks.md#summing-optional-counters) keeps
-only the current record and accumulator. The development build also does
-this for [nested counters](ai-benchmarks.md#summing-nested-counters).
+only the current record and accumulator. Since 0.18.0, the same applies
+to [nested counters](ai-benchmarks.md#summing-nested-counters).
 
 ```sh
 printf '%s\n' '{"usage":{"total_tokens":2}}' '{}' '{"usage":{"total_tokens":0}}' |
@@ -1582,10 +1582,10 @@ cannot identify the execution plan.
 Before a release, use a clean, trusted checkout on a quiet Linux x86-64
 machine with AVX2, the [build prerequisites](#build), the test tools above,
 GNU time and curl. Allow space under `TMPDIR` for large inputs and spill
-files. On a development checkout that still prints the last release
-version, run the checks independently. Set `BEFORE` to the verified 0.17.0
-release and use a fresh output directory. Both programs support preflight.
-Only the development build lists options. These checks do not seal an archive.
+files. To check the upgrade to 0.18.0 separately, run these commands.
+Set `BEFORE` to the verified 0.17.0 release and use a fresh output directory.
+Both programs support preflight.
+Only 0.18.0 lists options. These checks do not seal an archive.
 
 ```sh
 ./scripts/ci.sh verify

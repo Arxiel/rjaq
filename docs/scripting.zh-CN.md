@@ -184,7 +184,7 @@ rjaq --json-errors -nc '0, ("bad" | halt_error(7))'
 
 ## 在运行脚本前查询选项
 
-支持 `--capabilities` 的开发构建会返回带版本号的选项清单。只读取已知的 `schema` 和
+从 0.18.0 起，`--capabilities` 会返回带版本号的选项清单。只读取已知的 `schema` 和
 `options` 字段，忽略新增字段。以下示例查询 `--ascii-output`，清单中有该选项时输出
 `true`，缺少时输出 `false`。用 `-s` 检查返回结果中是否恰好有一份清单。
 将 `schema` 的 JSON 表示与 `1` 比较，避免误接受舍入后与该整数相等的小数。
@@ -212,12 +212,12 @@ fi
 在 0.15.1 上示例输出 `unknown`。命令失败可能有多种原因，不能据此断言选项不存在。
 仍需用[升级测试](../tests/upgrade.py)检查实际行为。
 
-在仓库根目录对比校验过的 0.17.0 发行版（`stable`）和版本号相同的开发构建（`dev`）。
+在仓库根目录对比校验过的 0.17.0 发行版（`previous`）和 0.18.0（`current`）。
 每次使用新目录。第二条命令只重跑清单检查。
 
 ```sh
-python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --discovery after --output forward
-python3 tests/upgrade.py --before "$stable" --after "$dev" --discovery after --case discovery --output replay
+python3 tests/upgrade.py --before "$previous" --after "$current" --agent-cli both --discovery after --output forward
+python3 tests/upgrade.py --before "$previous" --after "$current" --discovery after --case discovery --output replay
 ```
 
 `--discovery` 与 `--agent-cli` 分别指定。两端均为旧版用 `neither`，只有新版提供清单用
@@ -225,23 +225,26 @@ python3 tests/upgrade.py --before "$stable" --after "$dev" --discovery after --c
 “未知选项”响应。首次提供清单只记为一项 `addition`。两端都有清单时，新增选项记为新增，
 移除或改名会导致失败。省略该参数可保留原有的 22 项检查。只分享记录数量和摘要的
 `report.json`。失败详情或变动的选项名可在本地 `discovery.json` 中查看。
+其中可能包含意外生成的文件名、`files_hex` 中的文件内容和 `stdin_unread` 标志。
+每端最多记录 16 个条目，只保留完整的普通文件内容，每个文件不超过 4 KiB，合计不超过 16 KiB。
+值为 `null` 表示跳过了内容，`more_files` 表示还有更多条目。
 只有两端都必须与当前源码清单完全一致时，才使用 `--discovery both --current-inventory`。
 上一发行版的选项可能更少。
 
 ## 区分读取失败和数据格式错误
 
-开发版在读取记录失败时返回 2，覆盖 CSV、TSV、logfmt、CBOR 以及通过 `input` 或
+从 0.18.0 起，读取记录失败时返回 2，覆盖 CSV、TSV、logfmt、CBOR 以及通过 `input` 或
 `inputs` 读取的情况。使用 `--json-errors` 时，诊断类别为 `io`，包含读取失败的文件名，
 不带 `invalid_input` 错误码。此时标准输出中可能已有先前的结果。JSON 格式错误或
 CBOR 数据被截断仍返回 5，类别为 `input`，错误码为 `invalid_input`。
 
 同样的读取失败在 0.17.0 发行版上可能返回 5，类别为 `input` 或 `evaluation`。
-在 Linux 上，可用两个应当已修复的构建单独运行以下升级检查。它先读取一行 CSV，
+在 Linux 上，用 0.18.0（`current`）和另一个应已修复的构建（`candidate`）单独运行以下检查。它先读取一行 CSV，
 再尝试读取目录。如果任一端使用 0.17.0 发行版，该端的检查应当失败。
 默认的发布检查用例保持不变。
 
 ```sh
-python3 tests/upgrade.py --before "$dev" --after "$candidate" --case record-io --output record-io
+python3 tests/upgrade.py --before "$current" --after "$candidate" --case record-io --output record-io
 ```
 
 ## 原地编辑时保留 CBOR 输出格式
@@ -266,7 +269,7 @@ rjaq -c . n.cbor
 用以下命令对比两个本地构建，报告目录应为新目录。
 
 ```sh
-python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --case cbor-edit --output cbor-edit
+python3 tests/upgrade.py --before "$previous" --after "$current" --agent-cli both --case cbor-edit --output cbor-edit
 ```
 
 ## 用 `//` 选择路径时保护文件
@@ -275,7 +278,7 @@ python3 tests/upgrade.py --before "$stable" --after "$dev" --agent-cli both --ca
 重试时只看到输入结束。使用 `-n` 时，命令可能返回 0，并将已有的 `-i` 或 `-o`
 文件替换成空文件。测试旧版时请使用临时副本。
 
-在开发版中，`path`、`=` 和 `|=` 都会传递 `input` 和 `inputs` 未被捕获的错误。
+从 0.18.0 起，`path`、`=` 和 `|=` 都会传递 `input` 和 `inputs` 未被捕获的错误。
 数据格式错误返回 5，读取失败返回 2。受影响的输入或输出文件保留原有字节，
 原本不存在的目标文件不会被创建。先前的结果可能已写入标准输出。
 仍然可以用 `try … catch` 显式处理错误。值为假或空值时仍会选择右侧分支。
