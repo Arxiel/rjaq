@@ -100,8 +100,8 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 运行 `rjaq [options] [FILTER] [FILE ...]`。默认过滤器是 `.`。
 未指定文件时，rjaq 从标准输入读取数据。默认输出带缩进的 JSON。
-用 `-c` 紧凑输出每条记录，用 `-r` 直接输出字符串内容，用 `-n` 将单个 null
-作为输入。使用 `--help` 查看全部选项。
+用 `-c` 紧凑输出每条记录，用 `-r` 直接输出字符串内容，用 `-n` 对每个文件以 null
+为输入运行一次（从标准输入读取时只运行一次）。使用 `--help` 查看全部选项。
 
 求值器支持流、递归定义、过滤器参数、词法作用域变量、解构、标签、条件表达式、
 路径表达式、更新、折叠和字符串插值。用 `-L`、`include` 和 `import` 指定模块搜索路径并加载模块。
@@ -286,6 +286,37 @@ XJON 和字节字符串沿用静态形式的规则。例如，`base64d` 可保�
 即使输入是 Unicode JSON，rjaq 的 `html`、`sh` 和 `csv` 也会保留嵌入的 NUL 字符。
 jq 1.8.2 会把每个 NUL 替换为反斜杠和数字 0（`\0`）。
 
+### 逐个处理文件或合并求值
+
+使用 `-n` 时，每个文件都会重新开始求值。在 rjaq 0.17.0 中，下面第一条求和命令会分别
+输出每个文件的总和。对于这些以换行符结尾的记录，jq 1.8.2 只输出一个 `33`。
+要用 rjaq 计算总和，可以先将每个 JSON 值单独输出为一行，再对整个输入流求和。
+这样即使文件末尾没有换行符，相邻记录也能正确分开。
+
+请在临时目录中运行。
+
+```sh
+printf '11\n' > first.json
+printf '22\n' > second.json
+rjaq -nc 'reduce inputs as $n (0; . + $n)' first.json second.json
+# 11
+# 22
+rjaq -c . first.json second.json | rjaq -nc 'reduce inputs as $n (0; . + $n)'
+# 33
+```
+
+`-s` 按文件收集输入值。单个 YAML 文档会被放入数组。无论通过 `.toml` 文件名推断格式，
+还是用 `--from toml` 指定格式，TOML 文档都保留为对象。用 `[.]` 可将它放入单元素数组。
+
+```sh
+printf 'a: 1\n' | rjaq -cs --from yaml .
+# [{"a":1}]
+printf 'a = 1\n' | rjaq -cs --from toml .
+# {"a":1}
+printf 'a = 1\n' | rjaq -cs --from toml '[.]'
+# [{"a":1}]
+```
+
 ### 输出文件与退出码
 
 用 `-o FILE` 或 `--output FILE` 把结果写入文件。未使用 `-i` 时，目标也可以是输入文件之一。
@@ -360,7 +391,9 @@ printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
 最前面，就能捕获后续选项的解析错误。每个未捕获的命令行错误占一行 JSON。
 `kind` 为 `diagnostic`，`category` 取值为 `usage`、`compile`、`io`、`input`
 或 `evaluation`，另有错误消息 `message` 和数值退出码 `status`。
-能确定文件时，`file` 标明出错的输入文件或过滤器文件。如果创建、刷新或重命名
+能确定文件时，`file` 标明出错的输入文件或过滤器文件。开发版中，若 `--rawfile`
+或 `--slurpfile` 绑定失败，`io` 诊断的 `file` 会原样保留指定路径。
+这也适用于后者读取的 JSON 无效的情况。如果创建、刷新或重命名
 `-o` 的临时文件失败，rjaq 0.15.0 会在 `file` 中原样保留命令行指定的
 输出目标。`-i` 和 `-o` 冲突时只输出一条 `usage` 诊断，也会标明该目标。
 
@@ -384,10 +417,11 @@ printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
 已恢复的记录仍将 `recoverable` 设为 `true`，将 `status` 设为 `0`。
 用户通过 `error(...)` 产生的错误和统计记录都不会带有这些错误码。
 
-过滤器语法错误的 `byte` 是从源码起始处算起的字节偏移，从零开始。
-如果通过 `import` 或 `include` 引入的过滤器正文有语法错误，rjaq 0.15.0 会在
-`file` 中给出解析后的模块路径。请用 `byte` 在该文件中定位错误，文件开头的注释
-和模块声明也计入偏移量。`message` 中若有偏移量，则从正文开头算起。
+定位过滤器语法错误时，请使用 `file` 和从零开始的 UTF-8 字节偏移 `byte`。
+偏移从完整源码的开头算起，包括注释和声明。从 0.15.0 起，通过 `import` 或
+`include` 引入的模块正文有语法错误时，会报告解析后的模块路径。开发版还可定位
+模块头中的错误，包括元数据和导入别名。多层嵌套时，位置指向实际存在语法错误的文件。
+`message` 中的偏移量可能从所解析的正文或元数据开头算起。
 
 对于 JSON 记录，`line` 是记录的起始行号，
 从 1 开始，字节偏移从该行开头起算。流式解析错误包含读取器报告的行号、列号
@@ -1028,7 +1062,10 @@ GitHub Actions 通过 `RJAQ_CI_FORWARD=1` 额外检查从固定 Linux x86-64 发
 列出当前选项。每次运行都检查新生成的报告，要求 22 项通过，另有一项新增的选项发现能力。
 
 用本地编译器时运行 `./scripts/ci.sh core`。计划器不一致时，`out/core/planner/failure.json`
-会保存用例和两条命令，输入保存在 `out/core/planner/input.jsonl`。
+会保存用例，输入保存在 `out/core/planner/input.jsonl`。通常需要重放 `ordinary` 和
+`optimized` 两条命令。分组限制检查只重放 `direct`，因为整批读取的对照命令无法执行该限制。
+将保存的参数传给 `program` 并送入保存的输入。把报告中的退出状态及同目录下的标准输出、
+标准错误文件与预期结果对比。
 升级检查失败时会输出用例、报告目录和重放命令。请填入用例名并指定新目录。
 发布验证会对比上一发布版和候选版的两个可执行文件，生成新的 `upgrade.json`，
 并检查上游测试套件和性能。
@@ -1115,6 +1152,13 @@ python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
 python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
 ```
 
+GitHub Actions 在必需的 `core` 任务中启用 `RJAQ_CI_SCALE=1`。如需单独重放规模检查，
+请在仓库根目录运行 `./scripts/ci.sh core` 后执行 `python3 scripts/ci_scale.py`。
+它复用通过验证的命令行程序和 `bench` 的全部负载，在使用前核验固定的 0.10.0 对照程序，
+结束后删除临时报告。请在 `TMPDIR` 下为大文件和溢写预留空间。日志记录耗时，
+每秒采样一次临时目录所在文件系统的整体可用空间，读数也会受其他进程影响。
+CI 不生成发布验证凭据，也不发布性能测量结果。
+
 仅在候选版本号和配方均已提交且工作区干净时执行发布验证。候选版本必须高于从该提交的
 父提交回溯找到的上一版标签。例如，[0.16.0 发布提交](https://github.com/Constantine3/rjaq/commit/9a192ca4336db0fefc0c5d82cd9c221c36441012)
 对应的上一版为 `v0.15.1`。之后仍输出 0.16.0 的提交，其历史中已包含 `v0.16.0`，
@@ -1150,6 +1194,8 @@ python3 scripts/release.py verify "$tag"
 解压报告后，在解压目录根部运行 `sha256sum -c verified.sha256` 即可校验文件。
 
 ## Linux 发布演练
+
+请参阅[冻结分支和运行发布 CI](release-ci.zh-CN.md)，在验证期间继续推进主分支开发。
 
 准备包含上一版标签的完整仓库、可用的指定版本编译器和已装好依赖的 Linux Homebrew
 专用目录。在 `TMPDIR` 下为一次干净的 Bazel 构建和 Homebrew 目录副本预留空间。
