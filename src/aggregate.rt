@@ -74,6 +74,7 @@ pub(crate) fn select_rows(filter: &Expr, items: &[Value]) -> Option<Result<Value
 enum Kind {
     Count,
     Add,
+    AddOrZero,
     Sum,
     Maximum,
     Reduce(Op, Value),
@@ -177,7 +178,7 @@ impl Spec {
     fn start(&self) -> Progress {
         let state = match &self.kind {
             Kind::Count => State::Count(0),
-            Kind::Add => State::Add(ops::Accumulator::new(Value::Null)),
+            Kind::Add | Kind::AddOrZero => State::Add(ops::Accumulator::new(Value::Null)),
             Kind::Sum => State::Total(Value::Int(0)),
             Kind::Maximum => State::Total(Value::Null),
             Kind::Reduce(_, seed) => State::Total(seed.clone()),
@@ -266,7 +267,6 @@ impl Spec {
 #[derive(Drop)]
 pub(crate) struct Plan {
     spec: Spec,
-    default_zero: bool,
     fields: Needs,
     selection: Option<Box<Node>>,
     progress: Option<Progress>,
@@ -283,13 +283,16 @@ impl Plan {
             Kind::Groups(g) => g.selection().map(Box::new),
             _ => None,
         };
-        Self { spec, default_zero: false, fields, selection, progress: None }
+        Self { spec, fields, selection, progress: None }
     }
 
     pub(crate) fn finish(&mut self) -> Result<Option<Value>, Failure> {
         let Some(progress) = self.progress.take() else { return Ok(None); };
         let value = progress.finish_checked()?;
-        Ok(Some(if self.default_zero && !eval::truthy(&value) { Value::Int(0) } else { value }))
+        if matches!(self.spec.kind, Kind::AddOrZero) && !eval::truthy(&value) {
+            return Ok(Some(Value::Int(0)));
+        }
+        Ok(Some(value))
     }
 
     // Only the first table of a recognized slurp pipeline takes the CLI limit.
@@ -530,9 +533,7 @@ pub(crate) fn slurp_add_zero(expr: &Expr) -> Option<Plan> {
         || field.path.is_empty() || !field.path.iter().all(|k| matches!(k, Value::Str(_))) {
         return None;
     }
-    let mut plan = Plan::new(Spec { kind: Kind::Add, field, test: None, eager_map: true });
-    plan.default_zero = true;
-    Some(plan)
+    Some(Plan::new(Spec { kind: Kind::AddOrZero, field, test: None, eager_map: true }))
 }
 
 // Match one identity in an entire slurped count. Keep the original splits
