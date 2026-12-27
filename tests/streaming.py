@@ -45,6 +45,19 @@ def cases():
                      b'[{"k":true,"n":1},{"k":true,"n":"x"},{"k":false,"n":{}}]', b'null', b'{}']:
             yield query, data, False
 
+    for predicate in [".ok", ".ok == false", "true == .ok"]:
+        query = f"map(select({predicate}) | .response.usage.total_tokens) | add"
+        for data in [
+            br'{"ok":true,"response":{"usage":true},"\u006fk":false}',
+            br'{"ok":true,"response":0,"respon\u0073e":{"usage":{"total_tokens":3}}}',
+            b'{"response":{"usage":false,"usage":{"total_tokens":1,"total_tokens":2}},"ok":true}',
+            b'{"ok":true,"response":{"usage":[3]}}', b'{"ok":true,"response":null}',
+            br'{"ok":false,"response":{"usage":{},"content":"\q"}}',
+            b'{"ok":true,"response":{"usage":false}}\n{"response":{"body":[1,]}}',
+        ]:
+            yield query, data, True
+            yield query, b"[" + data.replace(b"\n", b",") + b"]", False
+
     doc = b'{"messages":[' + b','.join(raw) + b'],"usage":{"total":55}}'
     for query in [
         '{n:(.messages|length),total:.usage.total,first:.messages[0].n,last:.messages[513].n}',

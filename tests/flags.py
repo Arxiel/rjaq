@@ -155,6 +155,20 @@ class Flags(unittest.TestCase):
                                        capture_output=True, timeout=10)
                     self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", (error + "\n").encode()))
 
+    def test_filtered_nested_sum_error_order(self):
+        query = "map(select(.ok) | .response.usage.total_tokens) | add"
+        self.check(["-cs", query], b"", b"null\n")
+        last = b'{"response":{"usage":true},"ok":false}\n'
+        self.check(["-cs", query], last, b"null\n")
+        # A later mapper error precedes addition only when its flag passes.
+        prefix = (b'{"ok":true,"response":{"usage":{"total_tokens":1}}}\n'
+                  b'{"ok":true,"response":{"usage":{"total_tokens":"abc"}}}\n')
+        for row, message in [(last, b'cannot calculate 1 + "abc"'),
+                             (last.replace(b"false", b"true"), b'cannot index true with "total_tokens"')]:
+            for code in (query, "def original: .; original | (" + query + ")"):
+                p = subprocess.run([self.program, "-cs", code], input=prefix + row, capture_output=True, timeout=10)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", b"Error: " + message + b"\n"))
+
     def test_nested_input_sum_defaults_and_error_order(self):
         data = (b'{}\n{"usage":null}\n{"usage":{}}\n{"usage":{"total_tokens":null}}\n'
                 b'{"usage":{"total_tokens":false}}\n{"usage":{"total_tokens":0}}\n{"usage":{"total_tokens":2}}\n')

@@ -94,6 +94,21 @@ impl Test {
         }
     }
 
+    // Keep a single flag in full. More complex predicates still use include.
+    pub(super) fn flag(&self) -> Option<&[Value]> {
+        let field = match self {
+            Self::Truth(f) => f,
+            Self::Compare(Op::Eq | Op::Ne, f, v) if matches!(v.literal, Some(Value::Bool(_))) => f,
+            Self::Compare(Op::Eq | Op::Ne, v, f) if matches!(v.literal, Some(Value::Bool(_))) => f,
+            _ => return None,
+        };
+        if field.length || field.default.is_some() { return None; }
+        match field.path.as_slice() {
+            path @ [Value::Str(_)] => Some(path),
+            _ => None,
+        }
+    }
+
     pub(super) fn accepts(&self, row: &Value) -> Result<bool, String> {
         Ok(match self {
             Self::Truth(f) => eval::truthy(&f.read(row)?),
