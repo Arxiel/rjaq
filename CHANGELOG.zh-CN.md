@@ -10,6 +10,8 @@
 
 ## 尚未发布
 
+- YAML 输出现在会给字符串键和值中的制表符加引号并转义，让不接受未加引号标量内
+  制表符的读取器也能载入导出或编辑后的文件。
 - YAML 会将 `0x-1` 和 `0o-1` 读作两个不同的字符串键，原地编辑时两项都会保留。
   当正负号紧跟在 `0x`、`0o` 或 `0b` 后面时，YAML 会把无引号的标量保留为字符串，
   TOML 则会报告输入错误。
@@ -46,6 +48,11 @@
   普通文本错误消息保持不变。
 - 使用 `//` 选择路径时，`input` 或 `inputs` 未被捕获的读取错误现会中止编辑，
   避免 `path`、`=` 或 `|=` 将文件替换为空文件。参见[升级说明](docs/scripting.zh-CN.md)。
+- 使用 `-s` 时，`map(.usage.total_tokens // 0) | add // 0` 和 `map(.n) | add // 0`
+  这类固定字符串键路径现在可以流式处理，空输入仍返回零。在 65,536 行数据上，
+  第一条查询的峰值内存从约 114 MiB 降至 2.67 MiB。排序在两轮通用测试中
+  耗时增加了 4–6%，单独复测时耗时减少。复制的峰值内存最多增加了 0.125 MiB。
+  详见[测量结果与对照](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default)。
 - `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。
@@ -75,6 +82,8 @@
   只有 LF 分隔记录。仍支持 CRLF 和末尾不带换行符的最后一条记录。
 - 导入模块的头部出现语法错误时，`--json-errors` 会在 `file` 中报告出错的模块，
   在 `byte` 中给出从该文件开头算起的 UTF-8 字节偏移。
+- 新生成的 `verification.zip` 同时包含英文和简体中文第三方声明。
+  重新打包解压后的验证包时，许可证或声明文件缺失或被改动都会导致检查失败。
 - 输出 YAML 时，含 U+FEFF 的键和字符串会加引号，避免把数据中的字符误读为字节顺序标记，
   或把它后面的文字误读为文档标记。
 - 输出 YAML 时，键和字符串中的 U+0080–U+0084、U+0086–U+009F、U+FFFE 和 U+FFFF
@@ -158,7 +167,7 @@
 ### 项目与分发
 
 - rjaq 现采用 [MIT 许可证](LICENSE)。`verification.zip` 包含许可证和
-  [第三方声明](THIRD_PARTY_NOTICES.md)。
+  [第三方声明](THIRD_PARTY_NOTICES.zh-CN.md)。
 - 新增[贡献指南](CONTRIBUTING.zh-CN.md)、[问题反馈表单](https://github.com/Constantine3/rjaq/issues/new/choose)
   和[私下报告安全问题的说明](SECURITY.zh-CN.md)。
 - [拉取请求](.github/workflows/ci.yml)合入 `main` 前必须通过 `checks` 和 `core`。

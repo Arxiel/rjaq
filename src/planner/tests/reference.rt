@@ -184,6 +184,30 @@ fn map_add_preserves_eager_errors_and_non_array_fallback() {
 
 #[test]
 #[unconfined]
+fn slurped_add_applies_zero_after_the_eager_map() {
+    let query = "map(.n) | add // 0";
+    for data in [
+        b"".as_slice(), br#"{} {"n":null}"#, br#"{"n":false}"#, br#"{"n":true}"#,
+        br#"{"n":"a"} {"n":"b"}"#, br#"{"n":""}"#, br#"{"n":[1]} {"n":[2]}"#,
+        br#"{"n":{"a":1}} {"n":{"b":2}}"#, br#"{"n":1,"n":2} {"n":-2}"#,
+    ] {
+        check(query, true, "aggregate", data, 0);
+    }
+    // An eager map can fail after the sum already failed. Invalid JSON takes
+    // precedence over either evaluation error, even in an unselected field.
+    check(query, true, "aggregate", br#"{"n":1} {"n":"x"}"#, 5);
+    check(query, true, "aggregate", br#"{"n":1} {"n":"x"} 7"#, 5);
+    check(query, true, "aggregate", br#"{"n":1} {"n":"x"} 7 {"skip":"\q"}"#, 5);
+    let nested = "map(.usage.total_tokens // 0) | add // 0";
+    check(nested, true, "aggregate", b"", 0);
+    check(nested, true, "aggregate", br#"{} {"usage":{"total_tokens":false}} {"usage":{"total_tokens":5}}"#, 0);
+    check(nested, true, "aggregate", br#"{"usage":7}"#, 5);
+    check("def add: false; map(.n) | add // 0", true, "records", b"{}", 0);
+    check("def map(f): [42]; map(.n) | add // 0", true, "records", b"{}", 0);
+}
+
+#[test]
+#[unconfined]
 fn distinct_counts_with_one_identity_match_whole_records() {
     for code in [
         "group_by(.call_id) | . | length",

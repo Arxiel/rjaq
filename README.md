@@ -114,4 +114,4 @@ See the [guide](docs/guide.md) for the scope of these checks and the
 
 [Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Constantine3/rjaq/issues/new/choose) · [Report a security issue privately](SECURITY.md)
 
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[MIT license](LICENSE) · [Third-party license notices](THIRD_PARTY_NOTICES.md)

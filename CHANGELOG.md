@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML output now quotes and escapes tabs inside string keys and values, so
+  readers that reject tabs in plain scalars can load exported and edited files.
 - YAML reads `0x-1` and `0o-1` as distinct string keys, so an in-place
   edit preserves both entries. A sign directly after `0x`, `0o` or `0b`
   now keeps a plain YAML scalar as text and causes a TOML input error.
@@ -57,6 +59,12 @@ where you can download the binaries and checksums. Dates are in UTC.
 - A failed `input` or `inputs` while choosing a path with `//` now stops
   the edit. This prevents an empty replacement after an uncaught read
   error in `path`, `=` or `|=`. See the [upgrade notes](docs/scripting.md).
+- With `-s`, `map(.usage.total_tokens // 0) | add // 0` and `map(.n) | add // 0`
+  now stream fixed string-key paths. Empty input still returns zero. On
+  65,536 rows the first query used about 2.67 MiB of peak memory, down from
+  114 MiB. Sorting took 4–6% longer in the two general runs and less time
+  in a separate check. Copying used up to 0.125 MiB more. See the
+  [measurements and controls](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default).
 - [Indexed paths with defaults](docs/ai-benchmarks.md#indexed-paths-with-defaults)
   such as `.messages[0].usage.total_tokens // 0` now skip unrelated data
   while validating the full record. The built-in `empty` also works as a fallback.
@@ -93,6 +101,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   a trailing newline still work.
 - For syntax errors in imported module headers, `--json-errors` reports
   the failing module in `file` and its full-source UTF-8 offset in `byte`.
+- New `verification.zip` archives include both languages of the third-party
+  notices. Repacking an extracted archive now rejects missing or altered
+  license files and notices.
 - YAML output quotes keys and strings containing U+FEFF so a data character
   cannot be mistaken for a byte order mark or expose a document marker.
 - YAML output now escapes U+0080–U+0084, U+0086–U+009F, U+FFFE and U+FFFF

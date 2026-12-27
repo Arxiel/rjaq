@@ -74,6 +74,7 @@ pub(crate) fn select_rows(filter: &Expr, items: &[Value]) -> Option<Result<Value
 enum Kind {
     Count,
     Add,
+    AddOrZero,
     Sum,
     Maximum,
     Reduce(Op, Value),
@@ -177,7 +178,7 @@ impl Spec {
     fn start(&self) -> Progress {
         let state = match &self.kind {
             Kind::Count => State::Count(0),
-            Kind::Add => State::Add(ops::Accumulator::new(Value::Null)),
+            Kind::Add | Kind::AddOrZero => State::Add(ops::Accumulator::new(Value::Null)),
             Kind::Sum => State::Total(Value::Int(0)),
             Kind::Maximum => State::Total(Value::Null),
             Kind::Reduce(_, seed) => State::Total(seed.clone()),
@@ -286,10 +287,12 @@ impl Plan {
     }
 
     pub(crate) fn finish(&mut self) -> Result<Option<Value>, Failure> {
-        match self.progress.take() {
-            Some(progress) => progress.finish_checked().map(Some),
-            None => Ok(None),
+        let Some(progress) = self.progress.take() else { return Ok(None); };
+        let value = progress.finish_checked()?;
+        if matches!(self.spec.kind, Kind::AddOrZero) && !eval::truthy(&value) {
+            return Ok(Some(Value::Int(0)));
         }
+        Ok(Some(value))
     }
 
     // Only the first table of a recognized slurp pipeline takes the CLI limit.
@@ -516,6 +519,21 @@ fn map_add_variants_use_the_eager_array_fold() {
         assert!(matches!(plan.item_path(), Some([Value::Str(k)]) if k == "n"));
         assert!(matches!(plan.spec.kind, Kind::Add) && plan.spec.eager_map && plan.spec.test.is_none());
     }
+}
+
+// Slurped map(.a.b [// 0]) | add // 0. A zero seed would change string,
+// array and object addition. Only default the successful final value.
+pub(crate) fn slurp_add_zero(expr: &Expr) -> Option<Plan> {
+    let (Expr::Call(name, args), Some(Expr::Alt(add, fallback))) = view::split(expr) else { return None; };
+    if name != "map" || !matches!(terminal(add), Some(Kind::Add))
+        || !matches!(fallback.as_ref(), Expr::Literal(Value::Int(0))) { return None; }
+    let [mapper] = args.as_slice() else { return None; };
+    let field = field(mapper, None)?;
+    if field.length || !matches!(field.default, None | Some(Value::Int(0)))
+        || field.path.is_empty() || !field.path.iter().all(|k| matches!(k, Value::Str(_))) {
+        return None;
+    }
+    Some(Plan::new(Spec { kind: Kind::AddOrZero, field, test: None, eager_map: true }))
 }
 
 // Match one identity in an entire slurped count. Keep the original splits

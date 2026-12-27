@@ -127,7 +127,9 @@ fn yaml_plain(text: &str) -> bool {
         return false;
     }
     for (i, &byte) in bytes.iter().enumerate() {
-        if (byte.is_ascii_control() && byte != b'\t')
+        // YAML 1.2 permits tabs between plain-scalar characters, but common
+        // YAML 1.1 readers reject them. Use a quoted escape for portability.
+        if byte.is_ascii_control()
             || b",[]{}".contains(&byte)
             || (byte == b':'
                 && (bytes
