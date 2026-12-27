@@ -15,6 +15,28 @@ from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from doc_pairs import sections
+
+
+def check_maintainer_commands():
+    # Both translations could omit a command or hide it in the same HTML comment.
+    def commands(path):
+        return {line for section in sections(path) for block in section.examples
+                if block[0] == "sh" for line in block[1:]}
+
+    required = ('python3 scripts/release.py verify "$tag"', "python3 scripts/check-dialect.py")
+    for name in ("AGENTS.md", "AGENTS.zh-CN.md"):
+        visible = commands(ROOT / name)
+        for command in required:
+            if command not in visible:
+                raise AssertionError(f"{name} is missing the required command {command}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "AGENTS.md"
+        page.write_text(f"<!--\n```sh\n{required[0]}\n```\n-->\n", encoding="utf-8")
+        if commands(page):
+            raise AssertionError("An HTML comment cannot supply a required command")
 
 
 def check_floating_answers():
@@ -608,6 +630,7 @@ def check_benchmarks(work, check):
 
 
 def main():
+    check_maintainer_commands()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()
