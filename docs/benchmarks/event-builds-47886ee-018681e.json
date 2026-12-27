@@ -147,6 +147,19 @@
       "executable_sha256": "8c8451aabb4df679893c6e29115406b1c9a9868003b30ec6b9b7e73439b3af1b",
       "build_id": "b242f12932939eec35083fd5ddfe490eefe61639",
       "build": "published"
+    },
+    {
+      "tool": "qq",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "tag": "v0.6.0",
+      "release_asset": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "artifact_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "executable_sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "version_output": "qq version v0.6.0",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "build": "published",
+      "release_id": 486887902,
+      "probe_host": "Separate untimed check on Linux x86-64, AMD EPYC 9K65, CPU 6, stdin and stdout pipes."
     }
   ]
 }

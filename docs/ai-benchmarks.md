@@ -2204,6 +2204,16 @@ its release tag locally. The build record includes the command.
   ordinary queries here.
 - jaq, sjq, zq, yq and jj rejected `--stream`. A value lookup cannot
   reproduce the ordered closing events. These tools have no timing here.
+- [qq](https://github.com/JFryy/qq) matched the event shape and all six
+  filters on the small input. On malformed input it exited 1 and wrote
+  the error to stdout, so it failed the preflight for timing. It also
+  rejected `--stream-errors`.
+
+We checked [native value projections](benchmarks/event-projections-47886ee-018681e.json)
+separately, without timing them. DuckDB and jsongrep preserved both counts
+for a repeated key. DuckDB accepted a trailing comma in an unrelated array.
+jsongrep also returned nonempty containers and exited 1 on no match.
+yq, fx and Miller kept only the last count for the repeated key.
 
 <details>
 <summary>Full ordinary stream results and the separate tq limit experiment</summary>
