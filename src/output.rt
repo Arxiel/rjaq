@@ -118,7 +118,8 @@ fn yaml_plain(text: &str) -> bool {
         || (first == b'-' && bytes.get(1).is_some_and(|b| b.is_ascii_digit()))
         || positive_radix
         || ((first == b'+' || unsigned.starts_with('.')) && text.parse::<f64>().is_ok())
-        || b",[]{}#&*!|>'\"%@".contains(&first)
+        // Older readers reject a leading colon inside a flow collection.
+        || b",[]{}#&*!|>'\"%@:".contains(&first)
         || first == 96
     {
         return false;
