@@ -459,5 +459,11 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
 pub(super) fn encode(v: &Value) -> Result<Vec<u8>, String> {
     let mut out = String::new();
     write(&mut out, v)?;
+    // XML 1.0 §2.2 Char applies to the whole output, including raw DOCTYPE fields.
+    if !out.chars().all(|ch| matches!(
+        ch as u32, 0x9 | 0xa | 0xd | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff
+    )) {
+        return Err("invalid XML character".to_string());
+    }
     Ok(out.into_bytes())
 }
