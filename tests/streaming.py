@@ -169,6 +169,33 @@ def summary_cases():
     yield "{n:length,v:(map(.x)|add),n:length}", b'{"x":2}\n{"x":3}\n', True
 
 
+def subtree_cases():
+    # Match both a leaf and the close naming the last child. An unrelated
+    # sibling can end at any point in a buffer, including inside an escape.
+    keep = 'select(.[0] == ["t"] or .[0] == ["a",1,"t"])'
+    for data in [
+        b'{"x":[1,{},[2]],"t":[],"t":{"drop":[false]}}',
+        b'{"a":[{"t":1},{"drop":{"t":0},"t":2}],"t":{}}',
+        b'{"x":{"a":[1,2],"a":true},"t":1,"x":[1,2]}',
+        b'{"x":[{"k":"\\u2603","n":1.25e-6},\n {"k":"\\\\\\""}],"t":3}',
+        b'{"x":[' + b'{"k":[0,null]},' * 1024 + b'{}],"t":"end"}',
+        b'{"x":["' + b'x' * 8184 + b'\\uD83D\\uDE00"],"t":2}',
+    ]:
+        yield keep, data, "--stream"
+        yield 'select(.[0] == ["t"] or .[0][-1] == "k")', data, "--stream"
+        yield 'select(length == 2 and .[0] == $path) | .[1]', data, "--stream"
+
+    # Recovery must retain the path inside the rejected container. Neither
+    # comments nor XJON keys and byte strings are valid in event mode.
+    recover = 'select((.[0] | type) == "string" or .[0] == ["t"])'
+    for bad in [b'{"k":[1,]}', b'{"k":"\\q"}', b'[1 2]', b'{"k":1e+}', b'{1:2}', b'[b"a"]',
+                b'[#comment\n1]', b'[truefalse]', b'["' + b'x' * 8192 + b'\\q"]',
+                b'[' * 511 + b']' * 511, b'[' * 512 + b']' * 512]:
+        data = b'{"t":1,"x":[0,\n 1],"drop":' + bad + b'}\n{"t":2}\n'
+        for mode in ["--stream", "--stream-errors"]:
+            yield recover, data, mode
+
+
 def group_cases():
     # Grow the index several times after a long ordered prefix. Keep the
     # winner for a tied maximum and the first minimum in encounter order.
@@ -241,6 +268,7 @@ def group_tail_cases():
 
 
 def event_cases():
+    yield from subtree_cases()
     data = [b'{} [] null 0 -1.5 "str"', b'{"t":"a","t":"\\uD83D\\uDE00","a":[{},[],4]}',
             b'{"t":"' + b'x'*8183 + '雪'.encode() + b'\\n' + b'\\u263a'*3000 + b'"}',
             b'"' + b'x'*8190 + b'\xe2\x82\xac\xff\xf0\x9f"', b'{"t":true,"v":false}',
@@ -352,6 +380,10 @@ def sequence_cases():
     yield [], ".[0]", framed([1, 2]), (0, framed(1), b"")
     yield ["--stream"], ".[0]", framed([1, 2]), (0, framed([0], [1], [1]), b"")
     yield ["--stream-errors"], ".[1]", b"\x1e[1,]\n\x1e2\n", (0, framed(1, [1], 2), b"")
+    broken = b'\x1e{"x":[1,\n 2],"drop":[{"q":[1,]\n\x1e{"t":3}\n'
+    problem = "Expected another array element at line 2, column 21 (need RS to resync)"
+    yield ["--stream-errors"], 'select((.[0]|type)=="string" or .[0] == ["t"])', broken, (
+        0, framed([problem, ["drop", 0, "q", 1]], [["t"], 3], [["t"]]), b"")
     yield ["-s"], ".", data, (0, framed(records), b"")
     yield ["-n"], "fromstream(inputs)", framed([[], 1], [[0], True], [[0]]), (0, framed(1, [True]), b"")
     yield ["-n", "--stream"], "fromstream(inputs)", data, (1, framed(*records), b"")
@@ -446,6 +478,8 @@ def check_sequences(program, jq):
           (0, framed([["a", 0], 1], [[], 2]), wire(diagnostic) + b"\n"))
     check(program, ["--json-errors", "--stream-errors"], ".", bad,
           (0, framed([["a", 0], 1], [message, ["a", 1]], [[], 2]), b""))
+    check(program, ["--json-errors", "--stream"], 'select(.[0] == [])', bad,
+          (0, framed([[], 2]), wire(diagnostic) + b"\n"))
     check(program, ["--stream-errors"], ".[1]|length", framed(True), (5, b"", b"Error: true has no length\n"))
     return count
 

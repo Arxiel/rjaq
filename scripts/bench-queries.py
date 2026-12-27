@@ -515,6 +515,32 @@ def projections(root, widths=(16, 32, 33, 64), count=20_000):
 SUITES["projections"] = projections
 
 
+def event_subtrees(root, count=100_000):
+    """Hold the counter fixed while varying what can be pruned before it."""
+    path = '.[0] == ["usage","total_tokens"]'
+    fixed = f"select(length == 2 and {path}) | .[1]"
+    union = f'select(length == 2 and (.[0] == ["noise",0,"id"] or {path})) | .[1]'
+    suffix = 'select(length == 2 and .[0][-1] == "total_tokens") | .[1]'
+    noise, dense, split = (root / f"{name}.json" for name in ("noise", "dense", "split"))
+    row = b'{"id":1,"tag":"ignore","ok":true}'
+    tail = b'"usage":{"total_tokens":314}}\n'
+    noise.write_bytes(b'{"noise":[' + (row + b',') * (count - 1) + row + b'],' + tail)
+    dense.write_bytes((b'{' + tail) * count)
+    split.write_bytes(b'{"noise":["' + b'x' * (4 << 20) + b'"],' + tail)
+    return {name: Case(source, ["--stream", "-c", query], expected)
+            for name, source, query, expected in [
+                ("fixed", noise, fixed, b"314\n"),
+                ("union", noise, union, b"1\n314\n"),
+                ("suffix", noise, suffix, b"314\n"),
+                ("ordinary", noise, f"def original: .; original | ({fixed})", b"314\n"),
+                ("dense", dense, fixed, b"314\n" * count),
+                ("split", split, fixed, b"314\n"),
+            ]}
+
+
+SUITES["event-subtrees"] = event_subtrees
+
+
 def nested_input_fold(root):
     return {name: Case(source, ["-nc", query], expected)
             for name, source, query, expected in nested_input_cases(root)}

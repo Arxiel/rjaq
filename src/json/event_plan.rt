@@ -79,6 +79,19 @@ fn keys(e: &Expr, vars: &Bindings, path: &mut Vec<Value>) -> Option<()> {
 }
 
 impl Test {
+    // Every event inside this container, including its own empty event,
+    // shares the current prefix. A suffix or arity alone cannot rule it out.
+    fn may_match(&self, prefix: &[Value]) -> bool {
+        match self {
+            Self::Never => false,
+            Self::Path(keys) => prefix.len() <= keys.len()
+                && keys.iter().zip(prefix).all(|(a, b)| ops::compare(a, b) == Ordering::Equal),
+            Self::Logic(true, l, r) => l.may_match(prefix) && r.may_match(prefix),
+            Self::Logic(false, l, r) => l.may_match(prefix) || r.may_match(prefix),
+            _ => true,
+        }
+    }
+
     fn parse(e: &Expr, vars: &Bindings) -> Option<Self> {
         if let Expr::Logic(and, l, r) = e {
             return Some(Self::Logic(*and, Box::new(Self::parse(l, vars)?), Box::new(Self::parse(r, vars)?)));
@@ -156,6 +169,10 @@ impl EventPlan {
         Some(Self { test, pick })
     }
 
+    pub(super) fn may_match(&self, prefix: &[Value]) -> bool {
+        self.test.may_match(prefix)
+    }
+
     pub(super) fn accepts(&self, path: &[Value], leaf: bool) -> bool {
         self.test.accepts(path, leaf)
     }
@@ -179,4 +196,21 @@ impl EventPlan {
             Pick::Length => return Output::Measure(value.unwrap_or(Value::Null)),
         })
     }
+}
+
+#[test]
+fn fixed_paths_rule_out_only_disjoint_prefixes() {
+    let expr = crate::parser::parse(
+        r#"select(length == 2 and (.[0] == ["a",0] or .[0] == ["b"]))"#,
+    ).unwrap();
+    let plan = EventPlan::compile(&expr, &Vec::new()).unwrap();
+    let a = Value::Str("a".to_string());
+    let b = Value::Str("b".to_string());
+    assert!(plan.may_match(&[]));
+    assert!(plan.may_match(&[a.clone()]));
+    assert!(plan.may_match(&[a.clone(), Value::Int(0)]));
+    assert!(plan.may_match(&[b.clone()]));
+    assert!(!plan.may_match(&[a, Value::Int(1)]));
+    assert!(!plan.may_match(&[b, Value::Int(0)]));
+    assert!(!plan.may_match(&[Value::Int(0)]));
 }

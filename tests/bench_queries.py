@@ -565,6 +565,25 @@ class SummaryQueries(unittest.TestCase):
 
 
 class SelectionQueries(unittest.TestCase):
+    def test_event_subtrees(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cases = bench.SUITES["event-subtrees"](Path(temp), count=3)
+            self.assertEqual(set(cases), {"fixed", "union", "suffix", "ordinary", "dense", "split"})
+            row = {"id": 1, "tag": "ignore", "ok": True}
+            usage = {"usage": {"total_tokens": 314}}
+            self.assertEqual(json.loads(cases["fixed"].source.read_bytes()), {"noise": [row] * 3, **usage})
+            for name in ("union", "suffix", "ordinary"):
+                self.assertEqual(cases[name].source, cases["fixed"].source)
+            self.assertEqual(cases["dense"].source.read_bytes(), bench.compact(usage) * 3)
+            self.assertEqual(json.loads(cases["split"].source.read_bytes()), {"noise": ["x" * (4 << 20)], **usage})
+            for name, case in cases.items():
+                self.assertEqual(case.args[:-1], ["--stream", "-c"])
+                expected = {"union": b"1\n314\n", "dense": b"314\n" * 3}
+                self.assertEqual(case.expected, expected.get(name, b"314\n"))
+            self.assertIn('["noise",0,"id"] or', cases["union"].args[-1])
+            self.assertIn('[-1]', cases["suffix"].args[-1])
+            self.assertIn('original |', cases["ordinary"].args[-1])
+
     def test_sizes_and_results(self):
         with tempfile.TemporaryDirectory() as temp:
             cases = bench.selection(Path(temp))

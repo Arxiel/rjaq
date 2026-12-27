@@ -1,6 +1,7 @@
 //! Pull one jq streaming event per input request. The path doubles as
 //! the stack. Each open array stores its index, each open object its
 //! current key (null until the colon). Only whole-record --seq builds parents.
+mod prune;
 mod sequence;
 use sequence::{RS, Sequence};
 use super::event_plan::{EventPlan, Output};
@@ -201,6 +202,11 @@ impl Events {
                 Some(open @ (b'[' | b'{')) => {
                     if self.path.len() >= MAX_DEPTH {
                         return Err(r.event_error("JSON nesting limit exceeded"));
+                    }
+                    if !self.plan.may_match(&self.path) && r.skip_subtree(self.path.len()) {
+                        // Leave our slot in place for the parent's close event.
+                        self.state = State::AfterValue;
+                        continue;
                     }
                     r.advance(1);
                     if let Some(stack) = self.stack() {
