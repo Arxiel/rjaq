@@ -8,10 +8,11 @@ import select
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 class Flags(unittest.TestCase):
-    def check(self, args, data=b"", expected=b"", status=0, **env):
+    def check(self, args, data=b"", expected=b"", status=0, *, quiet=False, **env):
         with self.subTest(args=args):
             process = subprocess.run(
                 [self.program, *args], input=data, capture_output=True,
@@ -19,7 +20,7 @@ class Flags(unittest.TestCase):
             )
             self.assertEqual(process.returncode, status, process.stderr)
             self.assertEqual(process.stdout, expected)
-            if status == 0:
+            if status == 0 or quiet:
                 self.assertEqual(process.stderr, b"")
             if status in (2, 3, 5):
                 self.assertTrue(process.stderr)
@@ -45,6 +46,16 @@ class Flags(unittest.TestCase):
         query = ('0 | [first(getpath([range(80)|[]][]) |= '
                  '(if .<78 then .+1 else (.,input) end)), [inputs]]')
         self.check(["-nc", query], b"11 22 33", b"[78,[11,22,33]]\n")
+
+    def test_delpaths_array_index_order(self):
+        data = b"[[0,1,2,3,4,5,6,7,8,9]]\n"
+        for query, expected in [
+            ("delpaths([[0,4],[0,6]])", b"[[0,1,2,3,5,6,8,9]]\n"),
+            ("delpaths([[0,6],[0,4]])", b"[[0,1,2,3,5,7,8,9]]\n"),
+            ("delpaths([[0,4],[0,4]])", b"[[0,1,2,3,6,7,8,9]]\n"),
+        ]:
+            self.check(["-c", query], data, expected)
+            self.check(["-c", f". as $saved | {query} | ., $saved"], data, expected + data)
 
     def test_getpath_interleaves_paths_and_replacements(self):
         self.check(["-nc", '{} | [getpath([1,2][] | [input][]) |= input, [inputs]]'],
@@ -1008,7 +1019,7 @@ class Flags(unittest.TestCase):
         self.check(["-c", "sum"], b'[] [null] [1,null,2] {"a":4,"b":6,"a":2}', b"0\n0\n3\n8\n")
         self.check(["-c", "add"], b'[] ["a","b"] [{"a":0},{"a":1}]', b'null\n"ab"\n{"a":1}\n')
         self.check(["-c", "length"], b'{"foo":1,b"foo":2,1:4,1.0:5} true', b'2\n', status=5)
-        self.check(["-ce", "add"], b'[]', b'null\n', status=1)
+        self.check(["-ce", "add"], b'[]', b'null\n', status=1, quiet=True)
 
     def test_streaming_slurp_and_fallbacks(self):
         data = b'{"usage":{"tokens":2}}\n{"usage":null}\n{"usage":{"tokens":6}}\n'
@@ -1050,7 +1061,7 @@ class Flags(unittest.TestCase):
                    good + bad + good + bad, b'["skip"]\n["skip"]\n')
         self.check(["-ce", "--stream", 'select(length == 2 and .[0][-1] == "total") | .[1]'],
                    good + good, b'5\n5\n')
-        self.check(["-ce", "--stream", 'select(.[0] == ["absent"]) | .[1]'], good, status=4)
+        self.check(["-ce", "--stream", 'select(.[0] == ["absent"]) | .[1]'], good, status=4, quiet=True)
 
     def test_projected_event_lengths_and_close_events(self):
         text = b'x' * 8186 + '雪'.encode() + b'\\n\\uD83D\\uDE00'
@@ -1290,8 +1301,34 @@ class Flags(unittest.TestCase):
         self.check(["-nc", "input"], b'1\n{broken', b'1\n')
         self.check(["-cs"], b'false 2 {"a":1}', b'[false,2,{"a":1}]\n')
         self.check(["-cs"], b'', b'[]\n')
-        self.check(["-e"], status=4)
-        self.check(["-e"], b'true false', b'true\nfalse\n', 1)
+        self.check(["-e"], status=4, quiet=True)
+        self.check(["-e"], b'true false', b'true\nfalse\n', 1, quiet=True)
+
+    def test_quiet_exit_status_rejects_stderr(self):
+        for status, output in [(1, b"false\n"), (4, b"")]:
+            result = subprocess.CompletedProcess(["-e"], status, output, b"Error: unwanted diagnostic\n")
+            with self.subTest(status=status), patch.object(subprocess, "run", return_value=result):
+                # Use a separate case so check's subTest propagates the expected failure.
+                with self.assertRaises(AssertionError):
+                    Flags().check(["-e"], expected=output, status=status, quiet=True)
+
+    def test_null_input_and_slurp_per_file(self):
+        reduce = "reduce inputs as $n (0; . + $n)"
+        with tempfile.TemporaryDirectory() as directory:
+            first, second = Path(directory, "first.json"), Path(directory, "second.json")
+            first.write_bytes(b"11")
+            second.write_bytes(b"22")
+            self.check(["-nc", reduce, first, second], expected=b"11\n22\n")
+            self.check(["-c", ".", first, second], expected=b"11\n22\n")
+            self.check(["-nc", reduce], b"11\n22\n", b"33\n")
+
+            first, second = first.with_suffix(".toml"), second.with_suffix(".toml")
+            first.write_bytes(b"a = 1\n")
+            second.write_bytes(b"a = 2\n")
+            self.check(["-cs", ".", first, second], expected=b'{"a":1}\n{"a":2}\n')
+        self.check(["-cs", "--from", "toml", "."], b"a = 1\n", b'{"a":1}\n')
+        self.check(["-cs", "--from", "toml", "[.]"], b"a = 1\n", b'[{"a":1}]\n')
+        self.check(["-cs", "--from", "yaml", "."], b"a: 1\n", b'[{"a":1}]\n')
 
     def test_exit_status_across_files(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1302,12 +1339,38 @@ class Flags(unittest.TestCase):
             self.check(args, expected=b'true\n')
             a.write_bytes(b'false')
             b.write_bytes(b'1')
-            self.check(args, expected=b'false\n', status=1)
+            self.check(args, expected=b'false\n', status=1, quiet=True)
             b.write_bytes(b'true')
             self.check(args, expected=b'false\ntrue\n')
             a.write_bytes(b'')
             b.write_bytes(b'1')
-            self.check(args, status=4)
+            self.check(args, status=4, quiet=True)
+
+    def test_exit_status_with_file_replacement(self):
+        def check(args, status, expected):
+            p = subprocess.run([self.program, *args], input=b"", capture_output=True, timeout=10)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (status, b"", b""))
+            self.assertEqual({f.name: f.read_bytes() for f in root.iterdir()}, expected)
+
+        for order in [("a.json", "b.json"), ("b.json", "a.json"), ("b.json",)]:
+            with self.subTest(order=order), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                paths = [root / name for name in order]
+                for path in paths:
+                    path.write_bytes(b"2" if path.name == "a.json" else b"1")
+                expected = {"b.json": b""}
+                if "a.json" in order:
+                    expected["a.json"] = b"2\n"
+                check(["-cei", "select(.>1)", *paths], 0 if len(paths) == 2 else 4, expected)
+
+        for query, status, result in [("true,false", 1, b"true\nfalse\n"),
+                                      ("null", 1, b"null\n"), ("empty", 4, b"")]:
+            with self.subTest(query=query), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                src, dst = root / "in.json", root / "out.json"
+                src.write_bytes(b"1\n")
+                dst.write_bytes(b"old\n")
+                check(["-ceo", dst, query, src], status, {src.name: b"1\n", dst.name: result})
 
     def test_bindings(self):
         self.check(["-nc", "--args", "--arg", "x", "a", "$ARGS", "1", "--", "--arg"],
@@ -1399,10 +1462,18 @@ class Flags(unittest.TestCase):
             src.chmod(0o640)
             dst.write_bytes(b'old')
             dst.chmod(0o644)
+
+            def check_source():
+                self.assertEqual(src.read_bytes(), b'1\n')
+                self.assertEqual(src.stat().st_mode & 0o7777, 0o640)
+                self.assertEqual(set(src.parent.iterdir()), {src, dst})
+
             self.check(["--output", dst, '.,error("stop")', src], status=5)
+            check_source()
             self.assertEqual(dst.read_bytes(), b'old')
             self.assertEqual(dst.stat().st_mode & 0o777, 0o644)
             self.check(["-o", dst, ".+1", src])
+            check_source()
             self.assertEqual(dst.read_bytes(), b'2\n')
             self.assertEqual(dst.stat().st_mode & 0o777, 0o600)
             self.check(["-io", dst, ".+2", src])
