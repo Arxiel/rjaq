@@ -1,6 +1,5 @@
 """Compare facts that must survive translation. Review translated prose separately."""
 
-from collections import Counter
 import json
 import math
 from pathlib import Path
@@ -9,66 +8,20 @@ from statistics import median
 import sys
 
 from benchmark_charts import REPORT, charts, read_table
-
-
-def sections(path):
-    text = Path(path).read_text(encoding="utf-8")
-    blocks = []
-    for block in text.split("```")[1::2]:
-        lines = [line.rstrip() for line in block.splitlines()
-                 if not re.match(r"^\s*#\s+[A-Za-z\u4e00-\u9fff]", line)]
-        blocks.append("\n".join(lines))
-    text = re.sub(r"```.*?```", "", text, flags=re.S)
-    headings = re.findall(r"^(#+) (.+)$", text, re.M)
-    anchors = ["#" + name.lower().replace(" ", "-") for _, name in headings]
-    for target in re.findall(r"\]\((#[^)]+)\)", text):
-        if target not in anchors:
-            raise ValueError(f"{path} has a broken section link {target}")
-        text = text.replace(f"]({target})", f"](section-{anchors.index(target)})")
-    text = text.replace(".zh-CN.md)", ".md)").replace(".zh-CN.svg)", ".svg)")
-    facts = {"commands and examples": blocks,
-             "heading levels": [level for level, _ in headings]}
-    if Path(path).name.startswith("CHANGELOG."):
-        facts["release headings"] = [name for _, name in headings
-                                     if re.search(r"\d{4}-\d{2}-\d{2}|/releases/tag/", name)]
-    for i, body in enumerate(re.split(r"^#+ .+$", text, flags=re.M)[1:]):
-        facts[f"section {i} links"] = Counter(re.findall(r"\]\(([^)]+)\)", body))
-        facts[f"section {i} inline code"] = Counter(re.findall(r"`([^`\n]+)`", body))
-        # Compare performance rows in order so swapped columns are caught.
-        facts[f"section {i} table"] = [line.split("|")[2:-1] for line in body.splitlines()
-                                        if line.startswith("|") and line.count("|") >= 4]
-        prose = re.sub(r"`[^`]+`|\]\([^)]+\)", "", body)
-        facts[f"section {i} numbers"] = Counter(re.findall(r"\d+(?:[.,]\d+)*%?", prose))
-    return facts
-
-
-def compare(stem):
-    en, zh = sections(stem + ".md"), sections(stem + ".zh-CN.md")
-    differences = sorted(k for k in en.keys() | zh.keys() if en.get(k) != zh.get(k))
-    for key in differences:
-        print(f"Mismatch in {stem} {key}", file=sys.stderr)
-        for doc in (en, zh):
-            print(str(doc.get(key))[:500], file=sys.stderr)
-    return not differences
+from doc_pairs import REPOSITORY_BLOB, link_targets, paired_sections, visible_text
 
 
 def check_community():
     """Check GitHub's default files as well as the links used in the PR editor."""
-    repo = "https://github.com/Constantine3/rjaq"
-    blob = repo + "/blob/main/"
-    private = repo + "/security/advisories/new"
-    for stem in ("CODE_OF_CONDUCT", "SECURITY", ".github/PULL_REQUEST_TEMPLATE"):
-        template = stem.startswith(".github/")
-        for suffix, label, other in ((".md", "简体中文", ".zh-CN.md"), (".zh-CN.md", "English", ".md")):
-            path = Path(stem + suffix)
-            text = re.sub(r"<!--.*?(?:-->|\Z)", "", path.read_text(encoding="utf-8"), flags=re.S)
-            switch = f"[{label}]({blob if template else ''}{stem}{other})"
-            if switch not in text:
-                raise ValueError(f"{path} must include {switch}")
-            if stem == "SECURITY" and f"]({private})" not in text:
-                raise ValueError(f"{path} must link to {private}")
-            if template and f"]({blob}SECURITY{suffix})" not in text:
-                raise ValueError(f"{path} must link to {blob}SECURITY{suffix}")
+    blob = REPOSITORY_BLOB + "main/"
+    private = "https://github.com/Constantine3/rjaq/security/advisories/new"
+    policies = [blob + "SECURITY.md", blob + "SECURITY.zh-CN.md"]
+    for suffix, policy in zip((".md", ".zh-CN.md"), policies):
+        for path, target in ((Path("SECURITY" + suffix), private),
+                             (Path(".github/PULL_REQUEST_TEMPLATE" + suffix), policy)):
+            links = link_targets(visible_text(path.read_text(encoding="utf-8")))
+            if not any(kind == "" and url == target for kind, _, url in links):
+                raise ValueError(f"{path} must link to {target}")
 
     forms = Path(".github/ISSUE_TEMPLATE")
     config = forms / "config.yml"
@@ -76,10 +29,13 @@ def check_community():
         raise ValueError(f"{config} must link to {private}")
     for name in ("bug", "compatibility", "feature", "performance"):
         path = forms / f"{name}.yml"
+        # The first Markdown block gives English instructions followed by Chinese.
         text = path.read_text(encoding="utf-8")
-        for suffix in (".md", ".zh-CN.md"):
-            if f"]({blob}SECURITY{suffix})" not in text:
-                raise ValueError(f"{path} must link to {blob}SECURITY{suffix}")
+        intro = text.partition("  - type: markdown")[2].partition("  - type: ")[0]
+        links = link_targets(visible_text(intro))
+        actual = [url for kind, _, url in links if kind == "" and url in policies]
+        if actual != policies:
+            raise ValueError(f"{path} must link to both security policies in language order")
 
 
 def check_release():
@@ -191,16 +147,20 @@ def check_charts(measured, measurements):
 
 
 def main():
-    pairs = ("README", "CONTRIBUTING", "CHANGELOG", "docs/guide", "docs/roadmap", "docs/scripting", "docs/release-ci")
-    checks = [compare(stem) for stem in pairs]
+    success = True
+    try:
+        paired_sections(report_pending=True)
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        success = False
     try:
         check_community()
         measured, measurements = check_release()
         check_charts(measured, measurements)
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
-        checks.append(False)
-    if not all(checks):
+        success = False
+    if not success:
         return 1
     print("Bilingual documentation matches. Benchmark charts are up to date.")
     return 0

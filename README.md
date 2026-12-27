@@ -10,12 +10,23 @@ summarize a run before sending anything to the model.
 
 [Install](#install) · [Benchmarks](#benchmarks) · [Examples](#agent-workflows) · [Guide](docs/guide.md) · [Script upgrades](docs/scripting.md)
 
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/rjaq-demo-narrow.svg">
+  <img src="docs/rjaq-demo.svg" width="100%" alt="rjaq returns only the failed tool call. The weather tool timed out on the first attempt.">
+</picture>
+
+<details>
+<summary>Copy the command</summary>
+
 ```sh
-printf '%s\n' '{"tool":"search","status":"ok"}' \
+printf '%s\n' \
+  '{"tool":"search","status":"ok"}' \
   '{"tool":"weather","status":"error","error":"timeout","attempt":1}' |
   rjaq -c 'select(.status == "error") | {tool, error, attempt}'
 # {"tool":"weather","error":"timeout","attempt":1}
 ```
+
+</details>
 
 - **Trim the model input** to just the fields you need. Use `-c` for one compact JSON line per result.
 - **Process large traces** by streaming records and spilling groups to disk when buffers fill up.
@@ -93,6 +104,6 @@ The default build checks proofs for memory safety, bounds, arithmetic and functi
 See the [guide](docs/guide.md) for the scope of these checks and the
 [jq and jaq compatibility notes](docs/compatibility.md) for differences that may affect your filters.
 
-[Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Constantine3/rjaq/issues/new/choose) · [Security](SECURITY.md)
+[Roadmap](docs/roadmap.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/Constantine3/rjaq/issues/new/choose) · [Report a security issue privately](SECURITY.md)
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
