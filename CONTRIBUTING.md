@@ -158,6 +158,26 @@ For a focused check, run `python3 tests/agent_cli.py ./bazel-bin/rjaq`.
 Use `./scripts/test.sh` for broader coverage. The [guide](docs/guide.md)
 explains how to compare results with jq and jaq.
 
+## Translation review
+
+Either language can lead a change. Keep the paired section and its links current
+when changing a constraint, default or example. Use the
+[shared glossary](docs/translation-glossary.md) for terms and literal identifiers.
+
+- English first: changing “checked by default” to “not checked by default”
+  also changes “默认检查” to “默认不检查”. Review the Chinese sentence in context.
+- Chinese first: changing “最多重试 3 次” to “最多重试 2 次” changes the English
+  limit from “at most 3 retries” to “at most 2 retries”. Check the unit and limit.
+
+Before requesting review, compare the paired diff for negation, defaults,
+limits, units, ordering, code, error text, qualifications and performance
+regressions. Keep runnable commands and their output byte-for-byte equivalent.
+Run `python3 scripts/check-readmes.py`, `./scripts/ci.sh check`,
+`python3 tests/ci_checks.py` and `python3 tests/release_checks.py` on Linux.
+The checks help find drift. They cannot establish that the prose means the
+same thing. The section-review record and refresh command remain pending
+under [#346](https://github.com/Constantine3/rjaq/issues/346).
+
 ## Request review
 
 Pushing a new commit cancels superseded checks on that pull request.
