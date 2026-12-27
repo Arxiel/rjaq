@@ -7,12 +7,14 @@
     "before": {
       "build": "development",
       "revision": "d32b9a5b7437e598e7a977aa300da60ed2f0ef22",
+      "build_id": "6c7485b9d310e00d",
       "executable_sha256": "6ad025a8a47b5c50bfde64bf9b93e7a48d47fae2bb2f5dd3f90915c2e72724a5",
       "version_output": "rjaq 0.17.0"
     },
     "after": {
       "build": "development",
       "revision": "7eafc17936d01adc0be141344b5a75e801c6ae1a",
+      "build_id": "2a16d78462faa32c",
       "executable_sha256": "aac96e076c64546bb1734bf4626fc50d2c316970b3ed1bfc4c01d1242fecdbd7",
       "version_output": "rjaq 0.17.0"
     },
