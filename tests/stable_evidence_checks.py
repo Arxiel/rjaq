@@ -282,26 +282,18 @@ class Comparison(unittest.TestCase):
                 self.read()
             file.write_text(before)
 
-    def test_next_peers_do_not_replace_the_live_inventory(self):
+    def test_reviewed_peers_and_exclusion_controls(self):
         root = Path(__file__).resolve().parents[1]
-        pending = evidence.read_json((root / "scripts/stable-next.json").read_bytes())
-        self.assertEqual(set(pending), {"peers", "combined_sha256"})
-        new = pending["peers"]
-        self.assertEqual(set(new), {"logq", "sq", "jdx"})
         live = evidence.read_json((root / "docs" / evidence.TOOLS).read_bytes())
         evidence.check_peers(root, live)
-        self.assertTrue(live.keys().isdisjoint(new))
-        combined = {**live, **new}
+        incomplete = {k: v for k, v in live.items() if k != "logq"}
         with self.assertRaisesRegex(ValueError, "unreviewed comparison"):
-            evidence.check_peers(root, combined)
-        # Only the synthetic checkout accepts the proposed inventory.
-        (self.root / "scripts/stable-peers.sha256").write_text(pending["combined_sha256"] + "\n")
-        evidence.check_peers(self.root, combined)
-        schedule = list(evidence.schedule(combined))
+            evidence.check_peers(root, incomplete)
+        schedule = list(evidence.schedule(live))
         self.assertEqual((len(schedule), sum(len(g[-1]) for g in schedule)), (17, 175))
         for name, included in (("logq", set(evidence.WORKLOADS)),
                                ("sq", {"swe-outcomes", "projection", "wide"}), ("jdx", {"wide"})):
-            queries = new[name]["queries"]
+            queries = live[name]["queries"]
             self.assertEqual({key for key, q in queries.items() if "reason" not in q}, included)
             for key in set(queries) - included:
                 control = queries[key]["control"]

@@ -52,6 +52,31 @@ class DisplayChecks(unittest.TestCase):
             shutil.copy(ROOT / path, "docs" if path.is_absolute() else ".")
         self.data = fixture()
 
+    def test_same_filter_excludes_native_and_failed_controls(self):
+        group = next(g for g in self.data["groups"] if g["id"] == "swe-outcomes")
+        peer = dict(tool="qj", status="verified", ms=8.125)
+        group["rows"] = [group["rows"][0], peer]
+        for zh in (False, True):
+            note, = stable_report.survey(self.data, zh)
+            self.assertIn("8.12 ms", note)
+            self.assertIn("21.25 ms", note)
+        peer["status"] = "mismatch"
+        self.assertEqual(stable_report.survey(self.data, False), [])
+        peer["status"] = "verified"
+        group["transport"] = "file"
+        self.assertEqual(stable_report.survey(self.data, True), [])
+
+    def test_exclusion_notes_follow_the_survey(self):
+        rows = [dict(tool=tool, status="excluded") for tool in ("jj", "jql", "dasel", "jp", "jg")]
+        data = dict(groups=[dict(id=key + "-native", workload=key, rows=rows)
+                            for key in ("swe-messages", "swe-outcomes", "bfcl-turns")])
+        for zh in (False, True):
+            text, = stable_report.survey(data, zh)
+            self.assertIn("dasel", text)
+            self.assertIn("jg", text)
+        rows[0]["status"] = "verified"
+        self.assertEqual(stable_report.survey(data, True), [])
+
     def test_bilingual_entry_points(self):
         for folder in ("scripts", "docs", "src", "tests", "proofs", "Formula", "examples", ".github"):
             shutil.copytree(ROOT / folder, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
