@@ -1,0 +1,113 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]"
+    ],
+    "en": "4810146b960c8fac097aff0d7241e6bce1893c83e70ae93981203275c6d45af0",
+    "zh-CN": "2db78b72db0e41965280cec1eff6dbdd6cab3241b0946f6715a9bed8b4125028"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "A negative number becomes two records [1]"
+    ],
+    "en": "637f3aac811d4c875162655a277b01daa7b00b9918d39db5e02e5be3a3087e9b",
+    "zh-CN": "f3e9a76bda6308654df4e94e25af2aa40fc1f6de4a92b62955298d403e0e1a3d"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "YAML changes string types and merges keys [1]"
+    ],
+    "en": "c505e85898bf191e1428fadf70c2d3c1f06fced33378adf4091de42c1a14cba8",
+    "zh-CN": "37d13f8eb2d64436cb014ae6fd8baed18045d8ec12e9820cc672a3607af1e456"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "YAML changes string types and merges keys [1]",
+      "Block text at the end of a file [1]"
+    ],
+    "en": "401b38c6ac96cb8e8bc0ffe91e2717f094d4bf038bbfcefa819515a7fb095ddd",
+    "zh-CN": "f4ecb8925df319a0e9de0fd824d4daf6b237c00b8bf0b77a92ef1cf6046089c3"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "YAML changes string types and merges keys [1]",
+      "Long mapping keys [1]"
+    ],
+    "en": "4aec8abb4a7c00af8eb71d07ec8aa7cd89cafff5bf6b0d011477d70f376d1f64",
+    "zh-CN": "4f5bdad5b274b42ba7973b03ae452db4562d1a5dfee9cf9389be1d9533ba36a6"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "YAML changes string types and merges keys [1]",
+      "Each document has its own anchors [1]"
+    ],
+    "en": "4e8f989e6228302a8f8cdb4c0b34766f872b02ff89b3976a9a3f17c0c5a80c7b",
+    "zh-CN": "4104e34fa9de41103acff603915626951de5c30dae1276dd1cda11319ee4e91a"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "TOML cannot read back an empty key [1]"
+    ],
+    "en": "f441af483a15ad6c34e368e7f97e44d4206acd16012deca03033fc1b31abc789",
+    "zh-CN": "354f8c592d46c189c490013525ff255ed781a9e87bb889a837c81c7a9bea0376"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "XML attribute delimiters collide with the value [1]"
+    ],
+    "en": "5a0223918ca5e94da898597c877f9614f296fe788e792eb1bbf1663e8ef6d15d",
+    "zh-CN": "f2f9424e393fbff74a1b138ef822ee44057a22ef3ace90093a87505a392ba606"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "Grouping nonstandard numeric keys [1]"
+    ],
+    "en": "f85113b949bd6ac61e08fc14b7d66c9a1a163d9dc418350d37ab4af0dd973d01",
+    "zh-CN": "a4f80adc52a94dd24a27a5370390af217e98025240b885c3212d49f516a9b085"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "Scripting options [1]"
+    ],
+    "en": "7a1ded2f0113d2df58f898e936066638e0a2df2b6f511506fa029e369bfaca13",
+    "zh-CN": "71460dfbcfe9dd1389e2d1d228071095800765a671a1fa431a5b78c3b9afbb37"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "jaq conversions [1]"
+    ],
+    "en": "4f875a1bdc91811f8a667e1f3006bf5549c7f925477c5e36f234d08dfb8d1299",
+    "zh-CN": "63add1173577efae21a875954dbb2d181e4ecf6ac986dc7b115085d5f66c0121"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "Stream filters [1]"
+    ],
+    "en": "fd0541ff3323a7d9af92f26c4663500de92966165a4ad747eac895eff2be6c17",
+    "zh-CN": "ffed2ce39e67b52f8cce8df93e9b3a16600f0755597c90e1d4e85336933866e9"
+  },
+  {
+    "path": [
+      "Compatibility with jq and jaq [1]",
+      "JSON text sequences [1]"
+    ],
+    "en": "49770502c745b92550212ede0f989116a5222d0a80b3c43f6ac7c948a7281a26",
+    "zh-CN": "b6777e513fb9d13dca8a409779f7254edcf5739b8c7c07a5f66e7af791dde976"
+  }
+]
