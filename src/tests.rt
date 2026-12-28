@@ -527,6 +527,27 @@ fn xml_special_nodes_reject_unrecognised_fields() {
 
 #[test]
 #[unconfined]
+fn xml_output_checks_only_declaration_encodings() {
+    check(
+        "try toxml catch .",
+        r#"{"xmldecl":{"version":"1.0","encoding":"ISO-8859-1"}}"#,
+        &[r#""XML declaration encoding must be UTF-8""#],
+    );
+    check(
+        "try toxml catch .",
+        r#"{"xmldecl":{"version":"1.0"," encoding":"US-ASCII"}}"#,
+        &[r#""invalid XML attribute name""#],
+    );
+    for node in [
+        r#"{"xmldecl":{"version":"1.0","encoding":"uTf-8"}}"#,
+        r#"{"t":"r","a":{"encoding":"ISO-8859-1"}}"#,
+    ] {
+        check("toxml | fromxml", node, &[node]);
+    }
+}
+
+#[test]
+#[unconfined]
 fn xml_output_checks_characters_in_raw_fields() {
     for node in [
         r#"{"doctype":{"name":"r","external":"SYSTEM \"a\u0001b\""}}"#,
@@ -1780,6 +1801,18 @@ fn split_nonoverlapping_and_empty_delimiters() {
         "null",
         &[r#"[[],["a","a","b","b"],["","","a"],["","😀","",""],["e","́"]]"#],
     );
+}
+
+#[test]
+#[unconfined]
+fn membership_keeps_map_key_types_and_present_nulls() {
+    check(
+        r#"{(1):null,(false):false,([1]):"x"} | . as $m |
+           [has(1),has("1"),has(false),has([1]),has(2),(false|in($m))]"#,
+        "null",
+        &["[true,false,true,true,false,true]"],
+    );
+    check(r#"[has(0),has("x"),has(null)]"#, "null", &["[false,false,false]"]);
 }
 
 #[test]

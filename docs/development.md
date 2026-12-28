@@ -482,6 +482,8 @@ between runs. A snapshot can miss a peak and cannot establish the cause of
 an earlier failure.
 
 The Linux scale check samples the two original input folds without a retry.
+It also tracks each pair in the nested, flat and conditional sum checks
+separately. A failure shows only the affected filter's observations.
 If either measurement or the growth check fails, the error keeps both GNU
 time readings and the signed growth in KiB when available. For each input
 it also reports the number of valid observations and the highest observed

@@ -28,7 +28,7 @@ All 240 commands on 20 inputs passed, including 1,680 individual observations.
 
 We ran one command at a time, offline, on 8 physical cores of an AMD EPYC 9K65 with Linux x86-64 and AVX2.
 Each command had an untimed preflight, 1 warm-up and 5 measured rounds in shuffled order (seed 617 plus round).
-The two numbers in each cell are separate medians of elapsed ms and peak RSS in KiB from GNU time.
+Each cell shows separate medians for elapsed time in ms from `time.perf_counter_ns()` and peak RSS in KiB from GNU time.
 Times include process startup. Every command wrote to regular files and had 120 seconds, 4 GiB RSS
 and 16 GiB of virtual address space. A dash means no timing passed all of the required checks.
 
@@ -229,10 +229,10 @@ quoted field at EOF in the rjaq and jaq probes.
 | dasel | 0/1 | 0/1 | row or output differs |
 | dsq | 0/1 | 0/1 | row or output differs |
 | logq | 0/1 | 0/1 | row or output differs |
-| jdx | 0/1 | 0/1 | row or output differs |
+| jdx | 0/1 | 0/1 | CSV output differs, TSV exited 1 |
 | jg | 0/1 | 0/1 | error |
-| fx | 0/1 | 0/1 | row or output differs |
-| jql | 0/1 | 0/1 | row or output differs |
+| fx | 0/1 | 0/1 | CSV exited 1, TSV output differs |
+| jql | 0/1 | 0/1 | CSV exited 1, TSV output differs |
 | jj | 0/1 | 0/1 | row or output differs |
 | jp | 0/1 | 0/1 | row or output differs |
 | jsift | 0/1 | 0/1 | error |

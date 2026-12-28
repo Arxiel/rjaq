@@ -26,7 +26,7 @@ The BFCL input ends without a newline. Both programs returned exactly the expect
 
 We ran one command at a time, offline, on 8 physical cores of an AMD EPYC 9K65 with Linux x86-64 and AVX2.
 Each command had an untimed preflight, 1 warm-up and 5 measured rounds in shuffled order (seed 617 plus round).
-The two numbers in each cell are separate medians of elapsed ms and peak RSS in KiB from GNU time.
+Each cell shows separate medians for elapsed time in ms from `time.perf_counter_ns()` and peak RSS in KiB from GNU time.
 Times include process startup. Every command wrote to regular files and had 120 seconds, 4 GiB RSS
 and 16 GiB of virtual address space. A dash means no timing passed all of the required checks.
 
@@ -45,7 +45,8 @@ rjaq -c -s 'map(.question | length) | add' < bfcl.jsonl
 [Published tool builds](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json) · [Stable run manifest](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.json) · [Stable samples](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.jsonl)
 
 These published measurements come from the separate stable run on the same day.
-Its scheduler used its own seed, 1 warm-up and 5 measured rounds without a separate preflight.
+That run shuffled commands separately starting from seed 617, with 1 warm-up and 5 measured rounds and no separate preflight.
+The stable runner imposed no separate address space limit.
 We checked both input digests, totals, CPU count and the `rjaq` arguments against that run.
 Each public input had 25 verified and 6 excluded configurations. `jsift` also returned
 a different answer. The 7 matching CLI commands read standard input. Other commands

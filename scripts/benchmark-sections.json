@@ -62,6 +62,7 @@
       "streaming-map-and-add": "流式执行-map-和-add",
       "error-order-and-fallback": "错误顺序与回退",
       "single-1-gib-string": "单个-1-gib-字符串",
+      "checking-for-keys-and-indices": "检查键和下标是否存在",
       "memory-and-compatibility-limits": "内存与兼容性限制"
     },
     "docs/benchmark-history/sums-and-folds.md": {
@@ -416,6 +417,17 @@
     ],
     "reproduce-the-column-measurements": [3],
     "single-1-gib-string": [2, "@v0.14.0/tests/stream_scale.py"],
+    "checking-for-keys-and-indices": [
+      2,
+      "docs/benchmarks/membership-76dead6-41dbbf2-builds.json",
+      "docs/benchmarks/membership-76dead6-41dbbf2-pairs.jsonl",
+      "docs/benchmarks/membership-76dead6-41dbbf2-pairs-repeat.jsonl",
+      "docs/benchmarks/membership-76dead6-41dbbf2-general.jsonl",
+      "docs/benchmarks/membership-76dead6-41dbbf2-general-repeat.jsonl",
+      "docs/benchmarks/membership-76dead6-41dbbf2-sort.json",
+      "docs/benchmarks/membership-76dead6-41dbbf2-survey.json",
+      "docs/benchmarks/membership-76dead6-41dbbf2-peers.json"
+    ],
     "memory-and-compatibility-limits": [2],
     "agent-cli-integration-on-bd1c4a1": [2],
     "functional-checks": [3],
@@ -479,6 +491,7 @@
       "#skipping-wide-csv-and-tsv-fields",
       "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",
+      "#checking-for-keys-and-indices",
       "#filtered-sums-over-nested-fields",
       "#streaming-slurped-add-with-a-default",
       "#pruning-disjoint-event-subtrees",
