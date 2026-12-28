@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- XML file output rejects a second root element before replacing or creating
+  the destination, including roots inside arrays or from separate inputs.
+  Standard output and `toxml` still accept XML fragments.
 - XML output escapes the closing sign in a literal `]]>` sequence in element
   text, including across adjacent values, so successful exports and edits stay
   well-formed. Attributes and explicit CDATA nodes keep their existing rules.
