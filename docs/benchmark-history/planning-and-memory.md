@@ -389,6 +389,172 @@ array elements one at a time, each peaked at 2.28 MiB.
 git show v0.14.0:tests/stream_scale.py | taskset -c 20 python3 - /path/to/rjaq-0.14.0
 ```
 
+## Checking for keys and indices
+
+On 2026-12-28, the development build at `41dbbf2` checked membership by
+borrowing the matched object field, XJON map value or array item. For a
+64 MiB string under `"z"`, `has("z")` used 68,298 KiB peak RSS, down from
+133,924 KiB at `76dead6` in the first run. The input is still materialized in memory.
+
+[Builds and SHA-256](../benchmarks/membership-76dead6-41dbbf2-builds.json) · [First pairs](../benchmarks/membership-76dead6-41dbbf2-pairs.jsonl) · [Repeat pairs](../benchmarks/membership-76dead6-41dbbf2-pairs-repeat.jsonl)
+
+Each cell shows the median before → after. Input sizes refer to the string
+alone. The object has keys `"a"` and `"z"`, and the array and map use
+indices or integer keys 0 and 1. The small value is 1. The `in` rows use
+`. as $v | "z" | in($v)` or `. as $v | 1 | in($v)`. Absent keys return
+`false`. All other timed probes return `true`.
+
+| Input and query | First ms | First KiB | Repeat ms | Repeat KiB |
+|---|---:|---:|---:|---:|
+| Object 8 MiB `has("a")` | 8.579 → 9.150 | 11,150 → 11,220 | 8.861 → 8.971 | 11,096 → 11,150 |
+| Object 8 MiB `has("z")` | 11.527 → 8.994 | 19,386 → 11,096 | 11.971 → 9.487 | 19,320 → 11,096 |
+| Object 8 MiB `has("absent")` | 8.578 → 8.973 | 11,160 → 11,150 | 9.058 → 8.921 | 11,152 → 11,124 |
+| Object 8 MiB `in` | 11.769 → 8.914 | 19,388 → 11,100 | 12.214 → 9.314 | 19,298 → 11,132 |
+| Object 64 MiB `has("a")` | 57.916 → 58.706 | 68,270 → 68,272 | 59.416 → 59.036 | 68,264 → 68,210 |
+| Object 64 MiB `has("z")` | 83.378 → 58.378 | 133,924 → 68,298 | 86.432 → 60.697 | 133,886 → 68,210 |
+| Object 64 MiB `has("absent")` | 58.291 → 58.679 | 68,208 → 68,206 | 58.822 → 60.545 | 68,208 → 68,238 |
+| Object 64 MiB `in` | 82.991 → 59.220 | 133,862 → 68,278 | 87.030 → 60.164 | 133,800 → 68,298 |
+| Array 8 MiB `has(0)` | 8.677 → 8.830 | 11,150 → 11,122 | 8.594 → 8.901 | 11,218 → 11,096 |
+| Array 8 MiB `has(1)` | 11.811 → 9.038 | 19,384 → 11,190 | 12.444 → 9.000 | 19,318 → 11,150 |
+| Array 8 MiB `has(2)` | 8.308 → 8.503 | 11,152 → 11,222 | 9.197 → 9.320 | 11,158 → 11,096 |
+| Array 8 MiB `in` | 11.533 → 8.839 | 19,352 → 11,100 | 11.824 → 9.068 | 19,360 → 11,154 |
+| Array 64 MiB `has(0)` | 57.142 → 58.090 | 68,274 → 68,216 | 58.284 → 59.300 | 68,272 → 68,344 |
+| Array 64 MiB `has(1)` | 83.783 → 58.989 | 133,804 → 68,342 | 86.606 → 60.823 | 133,830 → 68,338 |
+| Array 64 MiB `has(2)` | 56.595 → 57.617 | 68,248 → 68,214 | 58.703 → 60.592 | 68,344 → 68,342 |
+| Array 64 MiB `in` | 83.875 → 58.039 | 133,904 → 68,346 | 86.189 → 61.222 | 133,836 → 68,282 |
+| Map 8 MiB `has(0)` | 8.551 → 9.003 | 11,258 → 11,100 | 8.990 → 9.056 | 11,166 → 11,100 |
+| Map 8 MiB `has(1)` | 11.576 → 8.830 | 19,360 → 11,164 | 12.647 → 9.420 | 19,330 → 11,164 |
+| Map 8 MiB `has(2)` | 8.526 → 8.763 | 11,162 → 11,194 | 9.107 → 9.075 | 11,164 → 11,194 |
+| Map 8 MiB `in` | 11.568 → 9.045 | 19,432 → 11,234 | 11.937 → 8.920 | 19,460 → 11,168 |
+| Map 64 MiB `has(0)` | 57.100 → 58.948 | 68,296 → 68,300 | 59.517 → 61.176 | 68,202 → 68,206 |
+| Map 64 MiB `has(1)` | 83.021 → 59.309 | 133,822 → 68,236 | 86.533 → 60.362 | 133,886 → 68,202 |
+| Map 64 MiB `has(2)` | 56.730 → 58.020 | 68,206 → 68,266 | 59.726 → 60.146 | 68,236 → 68,296 |
+| Map 64 MiB `in` | 82.511 → 57.739 | 133,850 → 68,208 | 84.523 → 60.007 | 133,854 → 68,208 |
+
+All 12 large hits per run took less time and memory, including `in`.
+The 12 small-hit and miss controls were 0.7% to 6.7% slower in the first run.
+On repeat, 9 were slower, by up to 3.6%. The largest control RSS increase
+was 72 KiB. The measurements include process startup.
+
+**Other controls**
+
+[First general run](../benchmarks/membership-76dead6-41dbbf2-general.jsonl) · [Repeat general run](../benchmarks/membership-76dead6-41dbbf2-general-repeat.jsonl) · [Separate sort pairs](../benchmarks/membership-76dead6-41dbbf2-sort.json)
+
+| Control | First ms | First KiB | Repeat ms | Repeat KiB |
+|---|---:|---:|---:|---:|
+| `copy` | 277.977 → 279.398 | 2,528 → 2,588 | 280.064 → 282.212 | 2,524 → 2,528 |
+| `dynamic` | 325.876 → 328.682 | 2,620 → 2,620 | 330.537 → 335.857 | 2,612 → 2,620 |
+| `update` | 399.326 → 396.956 | 2,668 → 2,672 | 397.579 → 401.395 | 2,668 → 2,612 |
+| `sort` | 208.082 → 264.573 | 85,300 → 85,300 | 200.975 → 215.236 | 85,304 → 85,424 |
+| `input` | 161.139 → 161.200 | 2,744 → 2,808 | 163.067 → 160.085 | 2,744 → 2,744 |
+| `int` | 20.597 → 20.603 | 2,728 → 2,708 | 20.711 → 20.557 | 2,728 → 2,764 |
+| Sort only | 222.674 → 247.322 | 85,362 → 85,424 | 221.168 → 221.909 | 85,360 → 85,424 |
+
+The general sort median rose by 27.15% and 7.10% in the two runs. In 30
+additional alternating pairs, it rose by 11.07%. In another 100 pairs it
+rose by 0.34%, with the candidate faster in 51 pairs. The size of the
+slowdown varied considerably. These controls do not establish its cause.
+
+**Tool survey on 2026-12-28**
+
+The [survey](../benchmarks/membership-76dead6-41dbbf2-survey.json) records exact artifacts, documentation,
+decisions, commands, output and exclusions. I checked the published rjaq
+binary against its release and formula. Each tool received the 24 inputs
+and filters above plus 13 valid boundary cases and 3 malformed inputs.
+A match requires exit 0, the expected boolean and LF on stdout, and empty
+stderr. A rejection requires a positive exit code, no stdout and a
+diagnostic. These are untimed compatibility probes.
+
+| Invocation | Tools | Valid matches per tool | Rejections per tool | Limit |
+|---|---|---:|---:|---|
+| Same | Published rjaq, jaq | 37 | 3 | All three input shapes matched |
+| Same | jq, gojq, qj, sjq | 24 | 3 | Two negative hits differ, integer-key maps fail |
+| Same | zq | 23 | 3 | Also fails on the minimum signed index |
+| Same | qq | 24 | 0 | Parse errors on stdout |
+| Native | fx, jp, DuckDB, jello | 26 | 3 | JSON only |
+| Native | yq | 24 | 3 | Two negative hits differ, maps fail |
+| Native | dasel | 23 | 3 | Also fails on the minimum signed index |
+| Native | Miller | 11 | 3 | Only the object cases match |
+| Native | Polars | 12 | 3 | Object cases and the empty array match |
+| Different operation | jg, jql, qsv | — | 3 | Count, key list or non-null check |
+| Different operation | jj | — | 0 | Counts can succeed on malformed inputs |
+
+The [additional checks](../benchmarks/membership-76dead6-41dbbf2-peers.json)
+used the same 40 cases without timing. DuckDB with 1 thread repeats the
+original command. The 8-thread run changes only the thread setting.
+
+| Invocation | Tools | Valid matches per tool | Rejections per tool | Limit |
+|---|---|---:|---:|---|
+| Same | tq | 18 | 3 | The default token limit also rejects 8 JSON cases at 64 MiB |
+| Same | fq | 24 | 2 | Accepts the malformed object and returns `false` for both negative hits |
+| Higher limit | tq | 26 | 3 | `--max-token-bytes 134217728` admits the large JSON inputs |
+| Native | trdsql, DuckDB | 26 | 3 | Both DuckDB settings match the same JSON cases |
+| Native | sq | 17 | 3 | Single-record schema check, fails on the empty array and 64 MiB inputs |
+| Native | logq | 11 | 3 | Only the object cases match |
+| Different operation | jsift | — | 0 | Emits counts |
+| Different operation | dsq, jdx | — | 3 | Emit wrapped rows or selected values |
+
+Both source builds matched all 37 valid cases and rejected all 3 bad
+inputs. A non-null check would miss a present `null`. Keep membership
+independent of truthiness, and test signed indices and typed keys separately.
+
+**Reproduction**
+
+Build each source revision with `RJAQ_PREBUILT=1 ./scripts/setup.sh` and
+compare `bazel-bin/rjaq` with `bazel-bin/rjaq.verdict`. Put those binaries
+on `PATH` as `before` and `candidate`. Use GNU time, Linux x86-64, UTC and
+`LC_ALL=C.UTF-8`. The two runs used one logical CPU each on a shared AMD
+EPYC 7K83 host. Choose available CPU numbers locally.
+
+The following replays the recorded case and build order with regular files
+on stdin. Discard trial 0 only for medians. A total of 10 measured pairs followed one
+warm-up per case, with each build first 5 times. The samples contain wall
+nanoseconds, peak KiB and GNU time input and output block counts. Both block
+counts were zero for these membership runs. The general suite used 7
+then 11 repetitions after warm-up, with each report verified using
+`--check-report`. For the sort-only probes, use the same general sort case
+with file output and alternate the first executable after each pair,
+including one warm-up pair at the start.
+
+```sh
+for run in first repeat; do
+  cpu=43 seed=617 count=7 suffix=
+  if [ "$run" = repeat ]; then cpu=47 seed=701 count=11 suffix=-repeat; fi
+  taskset -c "$cpu" python3 - "$suffix" <<'PY'
+import hashlib, json, subprocess, sys, tempfile, time
+from pathlib import Path
+
+prefix = "docs/benchmarks/membership-76dead6-41dbbf2-pairs"
+rows = [json.loads(s) for s in Path(prefix + sys.argv[1] + ".jsonl").read_text().splitlines()]
+forms = {"object": b'{"z":"%s","a":1}', "array": b'[1,"%s"]', "map": b'{0:1,1:"%s"}'}
+with tempfile.TemporaryDirectory() as d:
+    stats = Path(d, "stats")
+    for row in rows:
+        path = Path(d, row["source"])
+        if not path.exists():
+            kind, size = path.name.split("-")
+            data = forms[kind] % (b"x" * (int(size) << 20)) + b"\n"
+            assert hashlib.sha256(data).hexdigest() == row["stdin_sha256"]
+            path.write_bytes(data)
+    for trial in range(11):
+        for row in sorted(rows, key=lambda r: r["pairs"][trial]["position"]):
+            order = ["before", "candidate"]
+            if row["pairs"][trial]["first"] == "after":
+                order.reverse()
+            for program in order:
+                cmd = ["time", "-q", "-o", stats, "-f", "%M %I %O", program, *row["argv"]]
+                with Path(d, row["source"]).open("rb") as f:
+                    start = time.perf_counter_ns()
+                    p = subprocess.run(cmd, stdin=f, capture_output=True, timeout=60)
+                    elapsed = time.perf_counter_ns() - start
+                assert p.returncode == 0 and not p.stderr and p.stdout == row["stdout"].encode()
+                print(trial, row["case"], program, elapsed, stats.read_text().strip())
+PY
+  taskset -c "$cpu" python3 scripts/bench-queries.py --suite general \
+    --before before --rjaq candidate --seed "$seed" --repeat "$count"
+done
+```
+
 ## Memory and compatibility limits
 
 `--max-groups N` counts distinct keys at the first streaming level under

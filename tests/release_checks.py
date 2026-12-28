@@ -1839,7 +1839,7 @@ class InputFoldChecks(unittest.TestCase):
 
     def test_nested_growth_is_checked_per_filter(self):
         def check(peaks):
-            with patch("sys.argv", ["nested_input.py", "rjaq"]), \
+            with patch("sys.argv", ["nested_input.py", "rjaq"]), patch("sys.stderr", io.StringIO()), \
                     patch.object(stream_scale, "INPUT_ROWS", (1, 2)), \
                     patch.object(stream_scale, "measure", side_effect=[(p, None) for p in peaks]) as measure:
                 nested_input.main()
@@ -1857,6 +1857,47 @@ class InputFoldChecks(unittest.TestCase):
                 self.assertIn(f"rows2.{name},", str(failure.exception))
                 self.assertIn(f"from {small[index]} to {peaks[index]} KiB", str(failure.exception))
                 self.assertIn("growth +2049 KiB, limit 2048 KiB", str(failure.exception))
+
+    def test_nested_observations_stay_with_the_failing_filter(self):
+        for last in (4764, 4708, None):
+            with self.subTest(last=last):
+                calls = []
+                err = io.StringIO()
+
+                def measure(program, source, flags, query, expected, *, observe):
+                    calls.append((query, int(expected)))
+                    observe(len(calls))
+                    if len(calls) == 5 and last is None:
+                        raise KeyboardInterrupt
+                    return [2712, 2660, 2912, 2712, last, 2912][len(calls) - 1], None
+
+                def sample(pid, program):
+                    if pid == 5:
+                        return None
+                    return dict(Rss=5000 + pid, Anonymous=604, AnonHugePages=0)
+
+                with patch("sys.argv", ["nested_input.py", "/private/rjaq"]), \
+                        patch("sys.stderr", err), patch.object(stream_scale, "INPUT_ROWS", (1, 2)), \
+                        patch.object(stream_scale, "page_sample", sample), \
+                        patch.object(stream_scale, "measure", measure):
+                    if last == 4708:
+                        nested_input.main()
+                        self.assertEqual((len(calls), err.getvalue()), (6, ""))
+                        continue
+                    if last is None:
+                        with self.assertRaises(KeyboardInterrupt):
+                            nested_input.main()
+                    else:
+                        with self.assertRaisesRegex(SystemExit, r"rows2\.flat, .*growth \+2104 KiB"):
+                            nested_input.main()
+                self.assertEqual(len(calls), 5)
+                self.assertEqual(calls[1][0], calls[4][0])
+                self.assertEqual([n for _, n in calls], [1, 1, 1, 2, 2])
+                value = "unavailable" if last is None else "4764 KiB"
+                self.assertEqual(err.getvalue().splitlines(), [
+                    "1 rows: observations=1, Rss=5002 KiB, Anonymous=604 KiB, AnonHugePages=0 KiB, GNU time=2660 KiB",
+                    f"2 rows: observations=0, smaps_rollup unavailable, GNU time={value}",
+                ])
 
     def test_exact_limits_and_signed_growth(self):
         for small, large, reason in [(2048, 4096, ""), (2048, 4097, "grew by more"),

@@ -24,7 +24,7 @@
 
 在支持 AVX2 的 Linux x86-64 环境中，使用 AMD EPYC 9K65 的 8 个物理核，离线逐条运行。
 先做不计时的预检，再预热 1 次、测量 5 轮，每轮打乱顺序（种子为 617 加轮次）。
-每格分别列出耗时中位数（ms）与 GNU time 记录的峰值 RSS 中位数（KiB）。
+每格分别列出 `time.perf_counter_ns()` 测得的耗时中位数（ms）与 GNU time 记录的峰值 RSS 中位数（KiB）。
 耗时含进程启动。各条命令都输出到普通文件，限制为 120 秒、4 GiB RSS、16 GiB 虚拟地址空间。
 横线表示没有通过全部必需检查的计时结果。
 
@@ -42,7 +42,7 @@ rjaq -c -s 'map(.question | length) | add' < bfcl.jsonl
 
 [已发布工具的构建](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json) · [稳定版实测清单](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.json) · [稳定版样本](https://github.com/Constantine3/rjaq/blob/0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.jsonl)
 
-这里使用当天单独实测的稳定版结果。该轮采用独立的随机种子，预热 1 次、测量 5 轮，不另做预检。
+这里使用当天单独实测的稳定版结果。该轮从种子 617 开始单独打乱命令顺序，预热 1 次、测量 5 轮，不另做预检，也未另设虚拟地址空间上限。
 已核对两份输入摘要、总数、CPU 核数和 `rjaq` 参数。
 每份公开输入有 25 组通过校验、6 组排除，另有 `jsift` 返回不同结果。
 7 组相同 CLI 命令从标准输入读取。其他组采用原生查询，文件和标准输入的结果分列。

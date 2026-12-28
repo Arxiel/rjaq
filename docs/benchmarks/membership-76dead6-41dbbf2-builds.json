@@ -1,0 +1,127 @@
+{
+  "observed_utc": "2026-12-28",
+  "builds": {
+    "before": {
+      "revision": "76dead6f005dc981ed94fa7e53999b66f8d272c6",
+      "tree": "afc0b42a76407bc66a790fd01230e60cea19b4a6",
+      "version": "rjaq 0.18.0",
+      "sha256": "e25407ee03dbdf8d1cd5261ed0afbe5079216d0214954529a82afd11d47c59d7",
+      "elf_build_id": "7304df21e60c3ebe"
+    },
+    "after": {
+      "revision": "41dbbf2259c964c4ca511e6cc1c491cd721c383b",
+      "tree": "e22fb7d327a664746f0ab268ad6d24eceeae5f76",
+      "version": "rjaq 0.18.0",
+      "sha256": "05e795b779767f7454c07b355eb5413a667f54674e0023e69caebc5fcabe5563",
+      "elf_build_id": "da3f9de678aba51b"
+    }
+  },
+  "build": "Separate source builds with RJAQ_PREBUILT=1 ./scripts/setup.sh. Both executables compared byte for byte with the Rattle verdict. The candidate build precedes the report commit.",
+  "rattle": {
+    "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
+    "elf_build_id": "a50cdbd38d0714417a14c265d3ae7b8b3b07f72a"
+  },
+  "bazel": {
+    "version": "bazel 9.3.1",
+    "sha256": "7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c"
+  },
+  "host": {
+    "os": "TencentOS Server 3.2 (Final)",
+    "kernel": "5.4.119-19.0009.40",
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 7K83 64-Core Processor",
+    "online": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "python": "3.12.9",
+    "LC_ALL": "C.UTF-8",
+    "TZ": "UTC",
+    "timer": {
+      "version": "time (GNU Time) UNKNOWN",
+      "sha256": "8f691f006f1e922e59889531a641409df3652f95095bf492191dfac1c61c57ab",
+      "elf_build_id": "592002b55e3c551b1f95715e0b3fb81287ac31d7"
+    }
+  },
+  "generator": {
+    "object": "{\"z\":\"PAYLOAD\",\"a\":1}",
+    "array": "[1,\"PAYLOAD\"]",
+    "map": "{0:1,1:\"PAYLOAD\"}",
+    "payload": "ASCII x repeated 8 or 64 times 1048576. Each input ends with one LF. The map uses XJON integer keys."
+  },
+  "method": "One CPU per run, one fresh process at a time, regular file on stdin. One warm-up pair then ten measured pairs per case. The first pair is retained as a warm-up. Positions are zero-based. Each trial shuffles the preceding order with Python random.Random(seed). The first build alternates by trial and case index. Every run checked the exact stdout, empty stderr and status 0.",
+  "pair_fields": [
+    "wall_ns",
+    "peak_rss_KiB",
+    "input_blocks",
+    "output_blocks"
+  ],
+  "timer": "time.perf_counter_ns around subprocess.run including GNU time startup. GNU time -q -f \"%M %I %O\" measured the CLI. Stdout and stderr were captured on separate pipes. No added address space limit.",
+  "general": "scripts/bench-queries.py --suite general --before before --rjaq candidate. The harness recorded measured samples in ms and MiB after a warm-up and verified each report with --check-report. Only the local GNU time pathname was remapped to the executable identified above. In general and sort, candidate or rjaq denotes the after build.",
+  "sort_probe": "Additional alternating pairs on the same general sort input. Warm-up first. File on stdin, output to a regular file, checked against the expected bytes. GNU time -f \"%M %I %O %U %S %w %c\". Each list uses the fields in the sort file. No outliers removed.",
+  "runs": [
+    {
+      "cpu": 43,
+      "seed": 617,
+      "pair_file": "membership-76dead6-41dbbf2-pairs.jsonl",
+      "general_file": "membership-76dead6-41dbbf2-general.jsonl",
+      "general_repeats": 7,
+      "extra_sort_pairs": 30
+    },
+    {
+      "cpu": 47,
+      "seed": 701,
+      "pair_file": "membership-76dead6-41dbbf2-pairs-repeat.jsonl",
+      "general_file": "membership-76dead6-41dbbf2-general-repeat.jsonl",
+      "general_repeats": 11,
+      "extra_sort_pairs": 100
+    }
+  ]
+}

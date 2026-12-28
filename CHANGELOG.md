@@ -21,12 +21,27 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML output escapes the closing sign in a literal `]]>` sequence in element
   text, including across adjacent values, so successful exports and edits stay
   well-formed. Attributes and explicit CDATA nodes keep their existing rules.
+- XML file output rejects a second root element before replacing or creating
+  the destination, including roots inside arrays or from separate inputs.
+  Standard output and `toxml` still accept XML fragments.
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.
+- XML output rejects a declaration that specifies an encoding other than
+  `UTF-8` (case-insensitive) before replacing a file. Filters can correct the
+  declaration first. Ordinary element attributes named `encoding` are unchanged.
 - XML output writes literal `<` signs in element text as `&lt;`, while keeping
   existing entity references intact. This prevents successful exports and
   in-place edits from producing malformed XML.
+- `strptime` keeps the ISO week year (`%G` or `%g`) separate from the calendar
+  year when parsing `%V`. Dates near New Year now round-trip in either field
+  order, including dates in a valid week 53. A full calendar year also
+  disambiguates the century of a two-digit ISO year.
+
+- `has` and `in` avoid copying matched object fields, map values and array
+  items. A 64 MiB hit saved about 64 MiB of peak memory. Some small hits,
+  misses and general controls ran slower. See the
+  [paired measurements and regressions](docs/ai-benchmarks.md#checking-for-keys-and-indices).
 
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 
