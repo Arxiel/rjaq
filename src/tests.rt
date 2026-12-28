@@ -26,8 +26,9 @@ impl Read for FailAfter {
 #[test]
 #[unconfined]
 fn record_read_failure_after_a_value() {
-    let cases: [(&str, &[u8], bool); 7] = [
+    let cases: [(&str, &[u8], bool); 8] = [
         ("json", b"1\n", false),
+        ("yaml-stream", b"1\n--- ", true),
         ("csv", b"1\n\"unfinished", false),
         ("tsv", b"1\n2", false),
         ("logfmt", b"a=1\nb=", false),
@@ -39,7 +40,11 @@ fn record_read_failure_after_a_value() {
         let source = FailAfter { data: Cursor::new(data.to_vec()), interrupt_once };
         let mut records = crate::Records {
             reader: json::Stream::new(BufReader::new(source)),
-            mode: crate::JsonInput::Records(Vec::new()),
+            mode: if format == "yaml-stream" {
+                crate::RecordMode::YamlStream(crate::cli_formats::YamlStream::default())
+            } else {
+                crate::RecordMode::Records(Vec::new())
+            },
             format: format.to_string(),
         };
         assert!(matches!(records.read(), Ok(Some(_))));

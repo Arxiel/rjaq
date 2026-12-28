@@ -55,6 +55,7 @@ Apply FILTER (default: .) to each input. Read stdin when no files are given.
   --                        End option processing
 
 Supported formats include json, raw, raw0, cbor, yaml, toml, xml, logfmt, csv and tsv.
+Use --from yaml-stream to read one YAML document at a time (input only).
 Input and -o file extensions select the format unless --from or --to overrides it.
 With -i and file inputs, a separate -o file is left empty on success.
 If -o names any -i input, rjaq exits 2 before changing any file.
@@ -278,10 +279,11 @@ impl Options {
         "raw-input0" => self.from = Some("raw0".to_string()),
         "from" | "to" => {
             let format = argument(args, flag)?;
-            crate::cli_formats::check(&format)?;
             if flag == "from" {
+                crate::cli_formats::check_input(&format)?;
                 self.from = Some(format);
             } else {
+                crate::cli_formats::check(&format)?;
                 self.to = Some(format);
             }
         },

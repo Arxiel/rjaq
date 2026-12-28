@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 mod scalar_rules;
 mod toml_lines;
 mod yaml_lines;
+mod yaml_stream;
+pub(crate) use yaml_stream::YamlStream;
 
 type Parsed = Result<Value, String>;
 
