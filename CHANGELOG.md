@@ -23,6 +23,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.
+- XML output rejects a declaration that specifies an encoding other than
+  `UTF-8` (case-insensitive) before replacing a file. Filters can correct the
+  declaration first. Ordinary element attributes named `encoding` are unchanged.
 - XML output writes literal `<` signs in element text as `&lt;`, while keeping
   existing entity references intact. This prevents successful exports and
   in-place edits from producing malformed XML.
