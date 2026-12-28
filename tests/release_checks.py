@@ -1,4 +1,7 @@
 """Exercise the release guards without a compiler, Homebrew or network."""
+from copy import deepcopy
+from dataclasses import asdict
+from functools import lru_cache
 import io
 import json
 import math
@@ -19,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import release
 import ci_forward
+import ci_scale
+from build_comparison_checks import sample as log_sample
+import long_logs
 import discovery
 import nested_input
 import replay_input_rss
@@ -2160,6 +2166,208 @@ class InputFoldChecks(unittest.TestCase):
         self.assertIsNone(row["error"])
 
 
+def peak_fixtures():
+    import hashlib
+    slots = {
+        '8192 rows': 8192 * 1042,
+        '65536 rows': 65536 * 1042,
+        '1024 MiB string': (1 << 30) + len(b'{"prompt":"","usage":{"total_tokens":314}}\n'),
+        '1024 MiB sibling': (1 << 30) + len(b'{"ok":true,"usage":{"blob":"","total":314}}\n'),
+        '1024 MiB sequence': (1 << 30) + len(b'\x1e{"prompt":""}\n\x1e314\n'),
+        '16384 rows': (4096 + len(b'{"id":1,"payload":""},')) * 16384 + 2,
+    }
+    slots['1024 MiB recovery'] = slots['1024 MiB sequence']
+    stream = [[name, [*flags, query], slots[name], hashlib.sha256(expected).hexdigest(), 2560]
+              for name, cases in stream_scale.scenarios().items() for flags, query, expected in cases]
+    nested = []
+    for rows in (8192, 65536):
+        for label, term in (('nested', '$r.usage.total_tokens // 0'), ('flat', '$r.total_tokens // 0'),
+                            ('conditional', 'if $r.usage.total_tokens then $r.usage.total_tokens else 0 end')):
+            nested.append([f'rows{rows}.{label}', ['-n', f'reduce inputs as $r (0; . + ({term}))'],
+                           rows * 1080, hashlib.sha256(f'{rows}\n'.encode()).hexdigest(), 2560])
+    return stream, nested
+
+
+def log_fixture(sha):
+    rows = []
+    for c in log_cases():
+        n = 3 if c.name.startswith(("csv-", "tsv-")) and not c.name.endswith(("-value", "-full")) else 1
+        samples = [dict(turn=i, **log_sample(Path("new"), None, c, c.name == "many-deny")) for i in range(n)]
+        rows.append(long_logs.record(dict(sha256=sha, spec=asdict(c)), samples))
+    return dict(schema="long-logs-1", sha256=sha, case=None, rows=rows)
+
+
+@lru_cache(maxsize=1)
+def log_cases():
+    return long_logs.inventory(None)
+
+
+class LongLogChecks(unittest.TestCase):
+    def test_inventory_and_raw_boundaries(self):
+        sha = "a" * 64
+        valid = log_fixture(sha)
+        self.assertEqual(len(valid["rows"]), 61)
+        self.assertEqual(sum(len(r["samples"]) for r in valid["rows"]), 109)
+        with patch.object(long_logs, "inventory", return_value=log_cases()):
+            def mutate(name, change, ok=False):
+                report = deepcopy(valid)
+                rows = report["rows"]
+                index = next(i for i, r in enumerate(rows) if r["spec"]["name"] == name)
+                change(rows, index)
+                item = rows[index]
+                rows[index] = long_logs.record(dict(sha256=sha, spec=item["spec"]), item["samples"])
+                if ok:
+                    long_logs.validate(report, sha)
+                else:
+                    with self.assertRaisesRegex(ValueError, "--case " + name):
+                        long_logs.validate(report, sha)
+
+            long_logs.validate(valid, sha)
+            for kind in ("missing", "json-8388608-event", "tsv-65536-skip-before", "many-allow"):
+                mutate(kind, lambda rows, i: rows.pop(i))
+                mutate(kind, lambda rows, i: rows.__setitem__(i, rows[i + 1]))
+                mutate(kind, lambda rows, i: rows[i]["spec"]["args"].pop())
+                mutate(kind, lambda rows, i: rows[i]["samples"].pop())
+                mutate(kind, lambda rows, i: rows[i]["samples"][0]["output"].update(rows=0))
+                for field, value in (("exit", False), ("peak_kib", 8192), ("peak_kib", 1.0),
+                                     ("wall_ns", 0), ("blocks_in", True), ("turn", 1)):
+                    mutate(kind, lambda rows, i: rows[i]["samples"][0].update({field: value}))
+
+            def inflate(rows, i):
+                for reading in rows[i]["samples"][:2]:
+                    reading["peak_kib"] += delta
+
+            for delta in (1024, 1025):
+                mutate("csv-2097152-skip-after", inflate, delta == 1024)
+            mutate("json-67108864-full", lambda rows, i: rows[i]["samples"][0].update(peak_kib=100000), True)
+            mutate("two-allow", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(
+                spill_bytes=1000, merge_passes=1, peak_merge_bytes=128))
+            mutate("many-allow", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(spill_bytes=865203))
+            mutate("many-deny", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(code="unexpected"))
+            for changed in (dict(valid, sha256="b" * 64), dict(valid, case="missing"),
+                            dict(valid, rows=valid["rows"] + valid["rows"][:1])):
+                with self.assertRaises(ValueError):
+                    long_logs.validate(changed, sha)
+
+    def test_focused_replay_and_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program, output = Path(tmp) / "cli", Path(tmp) / "report"
+            program.write_text("fixture")
+            args = ["run", str(program), "--output", str(output), "--sha256", release.sha(program)]
+            key = "tsv-2097152-skip-before-length"
+            self.assertEqual([c.name for c in long_logs.inventory(key)], ["tsv-65536-skip-before-length", key])
+            name = "missing"
+
+            with patch.object(long_logs.paired, "measure") as measure, patch("sys.stderr", io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args[:-1] + ["a" * 64, "--case", name])
+                measure.assert_not_called()
+
+                def replacement(*argv):
+                    result = log_sample(*argv)
+                    replacement = program.with_suffix(".new")
+                    replacement.write_bytes(program.read_bytes())
+                    replacement.replace(program)
+                    return result
+
+                measure.side_effect = replacement
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args + ["--case", name])
+                self.assertIn("CLI changed during sampling", sys.stderr.getvalue())
+                measure.side_effect = KeyboardInterrupt
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args + ["--case", name])
+                self.assertFalse(output.exists())
+                self.assertIn("missing: interrupted", sys.stderr.getvalue())
+
+            with patch.object(long_logs.paired, "measure", side_effect=log_sample), patch("sys.stdout", io.StringIO()):
+                long_logs.main(args + ["--case", name])
+                long_logs.main(["read", str(output), *args[-2:], "--case", name])
+                report = json.loads(output.read_bytes())
+                self.assertEqual([r["spec"]["name"] for r in report["rows"]], [name])
+                self.assertNotIn(tmp, output.read_text())
+                with self.assertRaises(ValueError):
+                    long_logs.validate(report, release.sha(program))
+                with self.assertRaises(ValueError):
+                    long_logs.validate(dict(report, sha256="c" * 64), "c" * 64, name)
+
+    def test_cancel_long_log_child(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            program, started, report = root / "cli", root / "started", root / "report"
+            program.write_text('#!/bin/sh\necho "$$" > "$(dirname "$0")/started"\nexec sleep 30\n')
+            program.chmod(0o700)
+            args = [sys.executable, ROOT / "scripts/long_logs.py", "run", program, "--sha256",
+                    release.sha(program), "--case", "missing", "--output", report]
+            with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                  env=dict(os.environ, TMPDIR=tmp)) as proc:
+                try:
+                    deadline = time.monotonic() + 10
+                    while proc.poll() is None and time.monotonic() < deadline:
+                        if started.exists() and started.read_text().strip():
+                            break
+                        time.sleep(.02)
+                    self.assertTrue(started.exists())
+                    child = int(started.read_text())
+                    proc.terminate()
+                    out, error = proc.communicate(timeout=5)
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertFalse(out)
+                    self.assertIn("--case missing", error)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+            status = Path("/proc") / str(child) / "stat"
+            try:
+                self.assertEqual(status.read_text().split()[2], "Z")
+            except FileNotFoundError:
+                pass
+            self.assertEqual(set(root.iterdir()), {program, started})
+
+    def test_unrounded_receipts(self):
+        sha = "a" * 64
+        for suite, rows in zip(("stream", "nested"), peak_fixtures()):
+            receipt = dict(rows=rows, sha256=sha)
+            ci_scale.check_peaks(receipt, suite, sha)
+            for indices in ([(0, 1)] if suite == "stream" else [(0, 3), (1, 4), (2, 5)]):
+                low, high = indices
+                for small, large, ok in ((2048, 4096, True), (2048, 4097, False), (2660, 4764, False),
+                                         (6143, 8191, True), (6144, 8192, False), (2048, True, False)):
+                    changed = deepcopy(receipt)
+                    changed["rows"][low][-1], changed["rows"][high][-1] = small, large
+                    if ok:
+                        ci_scale.check_peaks(changed, suite, sha)
+                    else:
+                        with self.assertRaises(ValueError):
+                            ci_scale.check_peaks(changed, suite, sha)
+            for bad in ([], rows[:-1], [rows[0]] * len(rows), rows[::-1]):
+                with self.assertRaises(ValueError):
+                    ci_scale.check_peaks(dict(receipt, rows=bad), suite, sha)
+
+    def test_raw_file_is_optional(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(stream_scale, "ARRAY_ROWS", 3), \
+                patch.object(stream_scale, "write_counters", lambda path, n: path.touch()), \
+                patch.object(stream_scale, "measure", return_value=(2560, None)):
+            program = Path(tmp) / "cli"
+            program.write_text("test stub")
+            for suite, flags, size in ((stream_scale, ["--mib", "1"], 16), (nested_input, [], 6)):
+                raw = Path(tmp) / suite.__name__
+                args = [suite.__name__, str(program), *flags]
+                if suite is nested_input:
+                    switch = patch.object(stream_scale, "INPUT_ROWS", (1, 2))
+                    switch.start()
+                    self.addCleanup(switch.stop)
+                with patch("sys.argv", args), patch("sys.stdout", io.StringIO()) as legacy:
+                    suite.main()
+                self.assertFalse(raw.exists())
+                with patch("sys.argv", [*args, "--raw-peaks", str(raw)]), patch("sys.stdout", io.StringIO()) as now:
+                    suite.main()
+                self.assertEqual(legacy.getvalue(), now.getvalue())
+                receipts = json.loads(raw.read_bytes())
+                self.assertEqual(receipts["sha256"], release.sha(program))
+                self.assertEqual([r[-1] for r in receipts["rows"]], [2560] * size)
+
+
 class ScaleJobChecks(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="scale job ")
@@ -2186,7 +2394,7 @@ class ScaleJobChecks(unittest.TestCase):
         pin = "1028b81393102d1bf1f898051d6f87b562ed7cc03b77ec49756700eb61f3ad64"
         self.assertEqual(script.read_text().count(pin), 1)
         script.write_text(script.read_text().replace(pin, release.sha(self.root / "control")))
-        for name in ("tests/stream_scale.py", "tests/nested_input.py", "tests/group_response.py",
+        for name in ("tests/stream_scale.py", "tests/nested_input.py", "tests/group_response.py", "scripts/long_logs.py",
                      "tests/group_scale.py", "scripts/bench-ai.py"):
             (self.root / name).write_text(r"""
 import os, sys
@@ -2197,15 +2405,40 @@ if stage == "bench-ai":
                                          ("--trace-scale", "traces")] if flag in sys.argv)
     assert sys.argv[-2:] == ["--repeat", "5" if stage == "budgets" else "3"]
     assert sys.argv[1:5] == ["--rjaq", "bazel-bin/rjaq", "--before", str(Path("control").resolve())]
+elif stage == "long_logs":
+    import hashlib
+    program = Path("bazel-bin/rjaq")
+    assert sys.argv[1:6] == ["run", str(program), "--sha256", hashlib.sha256(program.read_bytes()).hexdigest(), "--output"]
+    assert len(sys.argv) == 7
 else:
     assert sys.argv[1] == "bazel-bin/rjaq"
 with open("calls", "a") as out:
     print(stage, file=out)
-if stage == "stream_scale":
+fail = os.environ["FAIL"]
+if stage in ("stream_scale", "nested_input"):
+    if fail == "bench":
+        assert len(sys.argv) == 2
+    else:
+        assert sys.argv[2] == "--raw-peaks" and len(sys.argv) == 4
+        Path(sys.argv[3]).write_bytes(Path(stage + ".raw").read_bytes())
+if stage == "long_logs":
+    verdict = program.with_suffix(".verdict")
+    if fail == "interrupted":
+        sys.exit(130)
+    if fail in ("swap-both", "swap-verdict", "restore"):
+        verdict.write_text("changed")
+        if fail == "swap-both":
+            program.write_bytes(verdict.read_bytes())
+        if fail == "restore":
+            verdict.write_bytes(program.read_bytes())
+    Path(sys.argv[6]).write_bytes(Path("long-logs").read_bytes())
+elif stage == "stream_scale":
     print(Path("stream").read_text(), end="")
 elif stage == "nested_input":
     if os.environ["FAIL"] == "nested":
         sys.exit(18)
+    if fail != "silent":
+        print(Path("nested").read_text(), end="")
 elif stage == "group_response":
     if os.environ["FAIL"] == "driver":
         sys.exit(19)
@@ -2223,6 +2456,25 @@ else:
 
     def run_core(self, enabled=True, fail=""):
         streams, prefix, stats = scale_text_fixtures()
+        digest = release.sha(self.root / "bazel-bin/rjaq")
+        raw, nested = peak_fixtures()
+        (self.root / "nested").write_text("".join(
+            f"{label}, 2.50 MiB peak RSS, {' '.join(args)}\n" for label, args, *_ in nested))
+        if fail == "same-count":
+            nested[4] = nested[3]
+        elif fail == "inflated":
+            nested[1][-1], nested[4][-1] = 2048, 4097
+        for name, data in (("stream_scale", raw), ("nested_input", nested)):
+            text = json.dumps(dict(sha256=digest, rows=data))
+            (self.root / (name + ".raw")).write_text(" " if fail == "blank" and name == "nested_input" else text)
+        report = log_fixture(digest)
+        if fail == "wrong-scope":
+            report["case"] = "missing"
+        elif fail == "empty-report":
+            report["rows"] = []
+        elif fail == "inflated-group":
+            report["rows"][-2]["samples"][0]["diagnostic"]["spill_bytes"] += 900000
+        (self.root / "long-logs").write_text(json.dumps(report))
         if fail == "small":
             streams = [line.replace("1024 MiB", "1 MiB") for line in streams]
         if fail == "query":
@@ -2237,7 +2489,8 @@ else:
             (self.root / name).write_bytes(jsonl(data))
         scratch = self.root / "scratch"
         env = dict(os.environ, HOME=str(self.root), PATH=f"{self.root}:{os.environ['PATH']}",
-                   TMPDIR=str(scratch), PYTHONPATH=str(ROOT / "scripts"), FAIL=fail,
+                   # Import the validators from the checkout. Run only the drivers as stubs.
+                   TMPDIR=str(scratch), PYTHONSAFEPATH="1", PYTHONPATH=str(ROOT / "scripts"), FAIL=fail,
                    RJAQ_BASELINE=str(self.root / "control"))
         for key in ("RJAQ_CI_SCALE", "RJAQ_CI_FORWARD", "RJAQ_CI_UPSTREAM", "GITHUB_STEP_SUMMARY"):
             env.pop(key, None)
@@ -2258,8 +2511,55 @@ else:
         p, calls = self.run_core()
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(calls, ["control", "stream_scale", "nested_input", "group_response", "group_scale",
-                                 "budgets", "summaries", "traces"])
+                                 "budgets", "summaries", "traces", "long_logs"])
+        self.assertIn("Verified 61 long-log cases and 109 samples", p.stdout)
+        lines = p.stdout.splitlines()
+        report, = [json.loads(s.removeprefix("Long-log header ")) for s in lines if s.startswith("Long-log header ")]
+        report["rows"] = [json.loads(s.removeprefix("Long-log row ")) for s in lines if s.startswith("Long-log row ")]
+        self.assertEqual(len(report["rows"]), 61)
+        self.assertNotIn(str(self.root), json.dumps(report))
+        long_logs.validate(report, release.sha(self.root / "bazel-bin/rjaq"))
         self.assertIn("Verified 16 stream scenarios, one response, 60 records and 208 samples", p.stdout)
+
+    def test_scale_identity_and_fresh_results(self):
+        for failure, reason in (("blank", "nested_input.py"), ("same-count", "nested peak report inventory"),
+                                ("silent", "nested.txt differs"), ("inflated", "from 2048 to 4097"),
+                                ("empty-report", "--case missing"),
+                                ("wrong-scope", "scope"), ("inflated-group", "many-allow")):
+            with self.subTest(failure=failure):
+                p, _ = self.run_core(fail=failure)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(reason, p.stderr)
+                self.assertNotIn("Verified ", p.stdout)
+        p, _ = self.run_core(fail="interrupted")
+        self.assertEqual(p.returncode, 130)
+        self.assertNotIn("differential", p.stdout)
+        program = self.root / "bazel-bin/rjaq"
+        verdict = program.with_suffix(".verdict")
+        original = program.read_bytes()
+        for failure in ("swap-verdict", "swap-both", "restore"):
+            p, _ = self.run_core(fail=failure)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertNotIn("Verified ", p.stdout)
+            for path in (program, verdict):
+                path.write_bytes(original)
+        # Both files still match after the swap, but differ from the setup pin.
+        self.tool("scripts/test.sh", 'echo changed >> bazel-bin/rjaq\ncp bazel-bin/rjaq bazel-bin/rjaq.verdict')
+        p, calls = self.run_core()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("digest mismatch", p.stderr)
+        self.assertEqual(calls, [])
+
+    def test_bench_invocation_is_unchanged(self):
+        self.run_core(enabled=False)
+        reports = self.root / "bench"
+        reports.mkdir()
+        env = dict(os.environ, RJAQ_CI_SCALE="1", RJAQ_BASELINE=str(self.root / "control"), FAIL="bench")
+        subprocess.run(["bash", "scripts/run-scale.sh", "bazel-bin/rjaq", "bench", "control"],
+                       cwd=self.root, env=env, capture_output=True, check=True)
+        self.assertEqual({p.name for p in reports.iterdir()},
+                         {"build.txt", "stream.txt", "response.txt", "groups.jsonl",
+                          "budgets.jsonl", "summaries.jsonl", "traces.jsonl"})
 
     def test_scale_stream_framing(self):
         p, _ = self.run_core(fail="crlf")

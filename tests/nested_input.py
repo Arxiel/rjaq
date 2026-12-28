@@ -33,7 +33,9 @@ def cases(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("program")
+    parser.add_argument("--raw-peaks", type=Path)
     args = parser.parse_args()
+    raw = [] if args.raw_peaks else None
     with tempfile.TemporaryDirectory(prefix="rjaq-nested-") as tmp:
         pairs = {}
         for rows, name, source, query, expected in measurements(Path(tmp)):
@@ -45,7 +47,7 @@ def main():
                                                    observe=partial(pages, rows))
                 peaks[rows] = peak
                 if peak is not None:
-                    stream_scale.report(name, peak, ["-n"], query)
+                    stream_scale.report(name, peak, ["-n"], query, source=source, expected=expected, raw=raw)
                 if error:
                     raise SystemExit(f"{name}, {query}: {error}")
                 small = peaks[stream_scale.INPUT_ROWS[0]]
@@ -57,6 +59,7 @@ def main():
             except BaseException:
                 pages.report_failure(peaks)
                 raise
+    stream_scale.save_peaks(args.raw_peaks, args.program, raw)
 
 
 if __name__ == "__main__":
