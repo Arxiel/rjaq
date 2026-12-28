@@ -419,7 +419,8 @@
       "docs/benchmarks/membership-76dead6-41dbbf2-general.jsonl",
       "docs/benchmarks/membership-76dead6-41dbbf2-general-repeat.jsonl",
       "docs/benchmarks/membership-76dead6-41dbbf2-sort.json",
-      "docs/benchmarks/membership-76dead6-41dbbf2-survey.json"
+      "docs/benchmarks/membership-76dead6-41dbbf2-survey.json",
+      "docs/benchmarks/membership-76dead6-41dbbf2-peers.json"
     ],
     "memory-and-compatibility-limits": [2],
     "agent-cli-integration-on-bd1c4a1": [2],

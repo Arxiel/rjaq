@@ -479,6 +479,21 @@ diagnostic. These are untimed compatibility probes.
 | Different operation | jg, jql, qsv | — | 3 | Count, key list or non-null check |
 | Different operation | jj | — | 0 | Counts can succeed on malformed inputs |
 
+The [additional checks](../benchmarks/membership-76dead6-41dbbf2-peers.json)
+used the same 40 cases without timing. DuckDB with 1 thread repeats the
+original command. The 8-thread run changes only the thread setting.
+
+| Invocation | Tools | Valid matches per tool | Rejections per tool | Limit |
+|---|---|---:|---:|---|
+| Same | tq | 18 | 3 | The default token limit also rejects 8 JSON cases at 64 MiB |
+| Same | fq | 24 | 2 | Accepts the malformed object and returns `false` for both negative hits |
+| Higher limit | tq | 26 | 3 | `--max-token-bytes 134217728` admits the large JSON inputs |
+| Native | trdsql, DuckDB | 26 | 3 | Both DuckDB settings match the same JSON cases |
+| Native | sq | 17 | 3 | Single-record schema check, fails on the empty array and 64 MiB inputs |
+| Native | logq | 11 | 3 | Only the object cases match |
+| Different operation | jsift | — | 0 | Emits counts |
+| Different operation | dsq, jdx | — | 3 | Emit wrapped rows or selected values |
+
 Both source builds matched all 37 valid cases and rejected all 3 bad
 inputs. A non-null check would miss a present `null`. Keep membership
 independent of truthiness, and test signed indices and typed keys separately.
