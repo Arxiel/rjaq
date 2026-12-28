@@ -1456,6 +1456,12 @@ class Flags(unittest.TestCase):
         self.check(["--to", "xml", "."], source, document)
         xml.parsers.expat.ParserCreate().Parse(document, True)
 
+        # Never join the two halves of a reference across an element.
+        source = br'{"t":"r","c":["&a",{"t":"b"},"mp;"]}'
+        document = b"<r>&amp;a<b/>mp;</r>\n"
+        self.check(["--to", "xml", "."], source, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
         # Preserve a declared named reference without opening or expanding it.
         source = b'''[{"doctype":{"name":"r","internal":"<!ENTITY ref 'ok'>"}},{"t":"r","c":["&ref;"]}]'''
         document = b"<!DOCTYPE r [<!ENTITY ref 'ok'>]><r>&ref;</r>\n"
@@ -1479,6 +1485,18 @@ class Flags(unittest.TestCase):
             before = path.read_bytes()
             self.check(["-i", "--to", "xml", '.c=["a & b\\u0000"]', path], status=2)
             self.assertEqual(path.read_bytes(), before)
+
+    def test_xml_adjacent_ampersands(self):
+        # Exercise both a missing semicolon and a valid reference after
+        # a long run. The reference crosses the boundary between values.
+        import xml.parsers.expat
+
+        bare = "&" * (512 * 1024)
+        escaped = "&amp;" * len(bare)
+        source = json.dumps({"t": "r", "a": {"k": bare}, "c": [bare + "&#", "38;"]}).encode()
+        document = f'<r k="{escaped}">{escaped}&#38;</r>\n'.encode()
+        self.check(["--to", "xml", "."], source, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
 
     def test_layout(self):
         self.check([], b'[1,{"a":true}]', b'[\n  1,\n  {\n    "a": true\n  }\n]\n')
