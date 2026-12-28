@@ -42,33 +42,47 @@ struct Program {
     printer: output::Printer,
 }
 
-// A staged TOML file holds one document. Count values before encoding:
-// an empty table is one result even though it writes no bytes.
+// Count TOML results (even an empty table) and XML roots per staged file.
 #[derive(Drop)]
 struct FileResults<'a> {
     last: i32,
-    toml: Option<(&'a str, usize)>,
+    document: Option<(&'a str, output::Document)>,
+    count: usize,
 }
 
 impl<'a> FileResults<'a> {
-    fn new(toml: Option<&'a str>) -> Self {
-        Self { last: 4, toml: toml.map(|path| (path, 0)) }
+    fn new(document: Option<(&'a str, output::Document)>) -> Self {
+        Self { last: 4, document, count: 0 }
     }
 
-    fn record(&mut self, value: &Value) -> Result<(), Failure> {
-        if let Some((_, count)) = &mut self.toml {
-            *count = count.saturating_add(1);
-            if *count > 1 {
+    fn record<'b>(
+        &mut self,
+        printer: &output::Printer,
+        value: &'b Value,
+        buffer: &'b mut Vec<u8>,
+    ) -> Result<(&'b [u8], &'static [u8]), Failure> {
+        // TOML rejects any second result, even one that cannot be encoded.
+        if let Some((_, output::Document::Toml)) = self.document {
+            self.count = self.count.saturating_add(1);
+            if self.count > 1 {
                 return Err((2, "cannot write multiple results to a TOML file".to_string()));
             }
         }
+        let record = printer.record(value, buffer).map_err(|e| (2, e))?;
+        // Preserve XML encoder diagnostics before checking the document.
+        if let Some((_, output::Document::Xml)) = self.document {
+            cli_formats::count_xml_roots(value, &mut self.count);
+            if self.count > 1 {
+                return Err((2, "cannot write multiple root elements to an XML file".to_string()));
+            }
+        }
         self.last = if matches!(value, Value::Null | Value::Bool(false)) { 1 } else { 0 };
-        Ok(())
+        Ok(record)
     }
 
     fn error(&self, input: Option<&str>, opts: &Options, report: &mut Diagnostic, e: Failure) -> Failure {
-        if let Some((dest, count)) = self.toml && count > 1 {
-            // Rejection happens before the writer sees the second result.
+        if let Some((dest, _)) = self.document && self.count > 1 {
+            // The failure belongs to the destination, even across inputs.
             *report = Diagnostic::new();
             report.category = "io";
             return file_error(dest, opts, report, e);
@@ -124,8 +138,7 @@ impl Program {
         let mut emitted = 0usize;
         let mut buffer = Vec::new();
         let halted = eval::run_cli(expr, input, runtime, &mut |value| {
-            status.record(value)?;
-            let (bytes, end) = self.printer.record(value, &mut buffer).map_err(|e| (2, e))?;
+            let (bytes, end) = status.record(&self.printer, value, &mut buffer)?;
             out.write_all(bytes)
                 .and_then(|_| out.write_all(end))
                 .and_then(|_| if batch { Ok(()) } else { out.flush() })
@@ -247,8 +260,7 @@ impl Program {
                             continue;
                         }
                     };
-                    status.record(&value)?;
-                    let (bytes, end) = self.printer.record(&value, &mut buffer).map_err(|e| (2, e))?;
+                    let (bytes, end) = status.record(&self.printer, &value, &mut buffer)?;
                     out.write_all(bytes).and_then(|_| out.write_all(end))
                         .and_then(|_| out.flush()).map_err(output_error)?;
                     if buffer.capacity() > 262144 { buffer = Vec::new(); }
@@ -377,8 +389,8 @@ impl Program {
     #[unconfined]
     fn files(&self, opts: &Options, out: &mut dyn Write, report: &mut Diagnostic) -> Result<i32, Failure> {
         let mut status = 4;
-        let toml = self.printer.is_toml();
-        let mut results = FileResults::new(opts.output.as_deref().filter(|_| toml));
+        let destination = opts.output.as_deref().and_then(|path| self.printer.document(path));
+        let mut results = FileResults::new(destination);
         if opts.files.is_empty() {
             return self.process(BufReader::new(io::stdin()), "<stdin>", opts, out, report, &mut results)
                 .map_err(|e| results.error(None, opts, report, e));
@@ -386,7 +398,7 @@ impl Program {
         for file in &opts.files {
             let path = file.as_str();
             // All inputs share -o, but each -i replacement is independent.
-            if opts.in_place { results = FileResults::new(toml.then_some(path)); }
+            if opts.in_place { results = FileResults::new(self.printer.document(path)); }
             let mut run = |sink: &mut dyn Write| {
                 let input = fs::File::open(path).map_err(io_error)?;
                 self.process(BufReader::new(input), path, opts, sink, report, &mut results)

@@ -126,15 +126,17 @@ fn from_entries(v: &Value, captures: bool) -> ResultValue {
     Ok(out.finish())
 }
 
+fn array_item(items: &[Value], index: i64) -> Option<&Value> {
+    let at = crate::index::offset(items.len(), index < 0, index.unsigned_abs() as usize)?;
+    items.get(at)
+}
+
 fn find(input: &Value, key: &Value) -> Result<Option<Value>, String> {
     match (input, key) {
         (Null, _) => Ok(None),
         (Object(o), _) => Ok(o.lookup(key).cloned()),
         (Map(o), _) => Ok(o.lookup(key).cloned()),
-        (Array(items), Int(i)) => {
-            let j = crate::index::offset(items.len(), *i < 0, i.unsigned_abs() as usize);
-            Ok(j.and_then(|j| items.get(j)).cloned())
-        }
+        (Array(items), Int(i)) => Ok(array_item(items, *i).cloned()),
         (Bytes(bytes), Int(i)) => {
             let j = crate::index::offset(bytes.len(), *i < 0, i.unsigned_abs() as usize);
             Ok(j.and_then(|j| bytes.get(j)).map(|b| Int(i64::from(*b))))
@@ -150,8 +152,12 @@ fn find(input: &Value, key: &Value) -> Result<Option<Value>, String> {
 }
 
 fn has(input: &Value, key: &Value) -> Result<bool, String> {
-    // A valid slice exists even if its bounds are outside the container.
     match (input, key) {
+        // Presence does not require an owned copy of the matched value.
+        (Object(fields), _) => Ok(fields.lookup(key).is_some()),
+        (Map(fields), _) => Ok(fields.lookup(key).is_some()),
+        (Array(items), Int(i)) => Ok(array_item(items, *i).is_some()),
+        // A valid slice exists even if its bounds are outside the container.
         (Array(_) | Str(_) | Raw(_) | Bytes(_), Object(_) | Map(_)) => {
             crate::index::Slice::parse(key)?;
             Ok(true)
