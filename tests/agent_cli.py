@@ -377,6 +377,74 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(source.read_bytes(), b"1\n")
                     self.assertEqual(set(source.parent.iterdir()), {source})
 
+    def test_xml_file_rejects_multiple_roots(self):
+        source = b"<log><a/><b/></log>\n"
+        message = "cannot write multiple root elements to an XML file"
+        for dest, args, data in [
+            ("out.xml", [".c[]", "in.xml"], b""),
+            ("out.xml", [".c", "in.xml"], b""),
+            ("out.xml", [".", "in.xml", "in.xml"], b""),
+            ("out", ["--to", "xml", "[[.c[0]], [.c[1]]]", "in.xml"], b""),
+            ("out.xml", ["select(.t) | {t}"], b'{"t":"a"}\n{"t":"b"}\n'),
+        ]:
+            for exists in (False, True):
+                with self.subTest(args=args, exists=exists), tempfile.TemporaryDirectory() as tmp:
+                    files = {"in.xml": source}
+                    if exists:
+                        files[dest] = b"<old/>\n"
+                    for name, value in files.items():
+                        Path(tmp, name).write_bytes(value)
+                    p = run(self.program, ["--json-errors", "-o", dest, *args], data, cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file=dest, message=message))
+                    self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
+
+    def test_xml_encoding_errors_precede_root_count(self):
+        direct = "select(.ok) | {t}"
+        plan = run(self.program, ["--explain", "--to", "xml", direct])
+        self.assertEqual(json.loads(plan.stdout)["plan"], "direct")
+        for args, data, message in [
+            (["-n", '[{comment:"--"},{t:"a"},{t:"b"}]'], b"", "invalid XML comment content"),
+            (["-n", '({t:"a"},{t:null})'], b"", "expected XML string"),
+            ([direct], b'{"ok":true,"t":"a"}\n{"ok":true,"t":null}\n', "expected XML string"),
+        ]:
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, "out.xml").write_bytes(b"<old/>\n")
+                p = run(self.program, ["--json-errors", "-o", "out.xml", *args], data, cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                    status=2, file="<stdin>", message=message))
+                self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()},
+                                 {"out.xml": b"<old/>\n"})
+
+    def test_xml_roots_are_per_destination(self):
+        one = b"<log><a/></log>\n"
+        two = b"<log><a/><b/></log>\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, data in [("a.xml", one), ("b.xml", two), ("c.xml", one)]:
+                Path(tmp, name).write_bytes(data)
+            edit = ["--to", "xml", "-i"]
+            p = run(self.program, [*edit, ".c[]", "a.xml", "b.xml", "c.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(p.stderr, b"Error: b.xml: cannot write multiple root elements to an XML file\n")
+            self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()},
+                             {"a.xml": b"<a/>\n", "b.xml": two, "c.xml": one})
+            prolog = b'<?xml version="1.0"?>\n<!--ok-->\n<?note here?>\n<!DOCTYPE log>\n'
+            Path(tmp, "a.xml").write_bytes(prolog + two)
+            p = run(self.program, [*edit, ".", "a.xml", "b.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+            self.assertEqual(Path(tmp, "a.xml").read_bytes(), prolog + two)
+            self.assertEqual(Path(tmp, "b.xml").read_bytes(), two)
+
+        for args, expected in [
+            (["--to", "xml", ".c[]"], b"<a/>\n<b/>\n"),
+            (["--to", "xml", ".c"], b"<a/><b/>\n"),
+            (["-r", ".c | toxml"], b"<a/><b/>\n"),
+        ]:
+            p = run(self.program, ["--from", "xml", *args], two)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
     def test_toml_file_rejects_multiple_results(self):
         direct = "select(.port) | {port}"
         plan = run(self.program, ["--explain", "--to", "toml", direct])
