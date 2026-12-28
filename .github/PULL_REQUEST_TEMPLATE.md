@@ -17,6 +17,10 @@ For suspected security issues, follow https://github.com/Constantine3/rjaq/blob/
 Link related issues. Explain the problem, user-visible change and any remaining limits.
 <!-- 请附上相关 issue，说明原问题、用户能感知的变化和仍有的限制。 -->
 
+For a release candidate, include the previous tag, proposed version and
+[reason for the change](https://github.com/Constantine3/rjaq/blob/main/docs/releasing.md#choose-the-version).
+Link the required checks and explain any migration or deferred work.
+
 ## Evidence
 
 Give a small example or regression test. Note any changes to output, exit status or jq/jaq compatibility.
