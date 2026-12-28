@@ -1782,6 +1782,18 @@ fn split_nonoverlapping_and_empty_delimiters() {
 
 #[test]
 #[unconfined]
+fn membership_keeps_map_key_types_and_present_nulls() {
+    check(
+        r#"{(1):null,(false):false,([1]):"x"} | . as $m |
+           [has(1),has("1"),has(false),has([1]),has(2),(false|in($m))]"#,
+        "null",
+        &["[true,false,true,true,false,true]"],
+    );
+    check(r#"[has(0),has("x"),has(null)]"#, "null", &["[false,false,false]"]);
+}
+
+#[test]
+#[unconfined]
 fn slice_endpoints_share_sequence_semantics() {
     check(
         r#"{("start"|tobytes):1,(null):0,end:-1} as $k |

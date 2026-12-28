@@ -92,6 +92,16 @@ def fixtures(jaq_release=False):
     yield "implode|explode", [-255, -254, -192, 65, 0], [-255, -254, -192, 65, 0]
     yield "tobytes|[length,(tostring|explode)]", [0, [127, 128], 255], [4, [0, 127, -128, -255]]
     yield 'has("Aa"|tobytes)', {"Aa": None}, True
+    yield '. as $o | [has("a"),has("b"),has("z"),("a"|in($o)),has("b"|tobytes)]', {
+        "a": None, "b": False,
+    }, [True, True, False, True, True]
+    yield ('. as $a | [has(0),has(-1),has(-2),has(-3),has(2),has(-9223372036854775808),'
+           'has(9223372036854775808),has({start:7}),has([8]),(-1|in($a))]'), [None, False], [
+        True, True, True, False, False, False, False, True, True, True,
+    ]
+    yield '[try has("x") catch .,try has({start:false}) catch .]', [1], [
+        'cannot index [1] with "x"', 'cannot use false as integer',
+    ]
     yield 'contains({("Aa"|tobytes): 1})', {"Aa": 1}, True
     yield 'tobytes | split(","|tobytes) | map(tostring|explode)', [255, 44, 44, 65], [[-255], [], [65]]
     yield 'tobytes | split(""|tobytes) | map(tostring|explode)', [195, 169, 255], [[233], [-255]]

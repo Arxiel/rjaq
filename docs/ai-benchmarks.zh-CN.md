@@ -503,6 +503,10 @@ map(.question | length) | add
 
 [规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#单个-1-gib-字符串)
 
+## 检查键和下标是否存在
+
+[规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#检查键和下标是否存在)
+
 ## 内存与兼容性限制
 
 [规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#内存与兼容性限制)

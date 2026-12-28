@@ -34,6 +34,11 @@ where you can download the binaries and checksums. Dates are in UTC.
   order, including dates in a valid week 53. A full calendar year also
   disambiguates the century of a two-digit ISO year.
 
+- `has` and `in` avoid copying matched object fields, map values and array
+  items. A 64 MiB hit saved about 64 MiB of peak memory. Some small hits,
+  misses and general controls ran slower. See the
+  [paired measurements and regressions](docs/ai-benchmarks.md#checking-for-keys-and-indices).
+
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 
 - JSON sequence recovery now resets unfinished `fromstream` values when a live
