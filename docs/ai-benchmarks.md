@@ -16,7 +16,7 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md) · [Grouped and filtered sums](benchmark-history/grouped-and-filtered-sums.md) · [Indexed summaries and selection](benchmark-history/indexed-summaries-and-selection.md)
 
-[Repeated keys and spill](benchmark-history/repeated-counts.md)
+[Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md)
 
 ## Upgrade measurements for group and projection queries
 
@@ -543,3 +543,7 @@ English table and copies the archived values to the Chinese tables. Run
 ## Counting repeated keys under a grouping budget
 
 [Repeated keys and spill](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
+
+## Summing array lengths in wide records
+
+[Array length totals](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records)

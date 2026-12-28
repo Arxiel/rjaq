@@ -12,6 +12,41 @@ def wire(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def slurped_lengths():
+    for field in ("messages", "question", "turns"):
+        query = f"map(.{field} | length) | add"
+        for value in (None, True, False, -2, -1.25, "雪🀄", {"a": 3}, [], [0, [1, 2], {"x": []}]):
+            yield query, wire({field: value}), True
+        yield query, b"\n".join([wire({field: [0, 1]}), b"{}", wire({field: []})]), True
+
+    query = "map(.messages | length) | add"
+    yield query, b"", True
+    for raw in [
+        br'{"messages":true,"messag\u0065s":[1,2]}',
+        br'{"messages":[1,2],"\u006dessages":false}',
+        br'{"messages":[1,2],"messages":{"a":1,"a":2}}',
+        br'{"messages":[1,2],"messages":"\u2603"}',
+        br'{"messages":[{"x":"\q"}],"messages":[]}',
+        b'{"messages":[[]],"extra":[1,]}',
+        b'{"messages":true}\n{"messages":[1,[2,]]}',
+        b'{"messages":false}\n{"extra":1e+}',
+    ]:
+        yield query, raw, True
+        yield query, raw, ("-s", "--json-errors")
+    # Split an escape in a counted child across the input buffer.
+    for size in (8191, 8192, 8193):
+        prefix = b'{"messages":["'.ljust(size - 1, b'x')
+        for suffix in (br'\u2603",null]}', br'\u260z"]}'):
+            yield query, prefix + suffix, ("-s", "--json-errors")
+    for other in [
+        "map(.messages | length) | sum", "add(.[] | .messages | length)",
+        "map(select(.ok) | .messages | length) | add",
+        "map(.messages? | length) | add", "map(.messages[] | length) | add",
+        "map(.messages | length) | length",
+    ]:
+        yield other, b'{"messages":[1,[2,3]],"ok":true}\n{"messages":[4]}', True
+
+
 def cases():
     rng = random.Random(40107)
     keys = [None, False, True, 1, 1.0, -0.5, "", "a", "雪", [2], {"a": 1}]
@@ -614,7 +649,7 @@ def main():
     print(f"{checked} stream filter cases passed" + (f" with {args.jq}" if args.jq else ""))
     print(f"{check_limits(args.program)} input limit cases passed")
     count = 0
-    for query, data, slurp in chain(cases(), snapshot_cases(), trace_cases(), summary_cases(), group_cases(),
+    for query, data, slurp in chain(cases(), slurped_lengths(), snapshot_cases(), trace_cases(), summary_cases(), group_cases(),
                                     group_tail_cases(), event_cases()):
         # A local definition keeps the control off all selective input paths.
         plain = run(args.program, "def original: .; original | (" + query + ")", data, slurp)

@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- Slurped sums such as `map(.messages | length) | add` now validate each
+  selected array without retaining its items. In the [wide-record test](docs/ai-benchmarks.md#summing-array-lengths-in-wide-records),
+  peak RSS fell from 10,852 to 2,408 KiB. A small `question` sum took 2.63 ms
+  instead of 2.51 ms. Ordinary evaluation can still retain the array.
 - With `--max-group-bytes`, a direct `group_by(.status) | map(length)`
   can count repeated keys in memory. The [30,000-row example](docs/ai-benchmarks.md#counting-repeated-keys-under-a-grouping-budget)
   now succeeds with `--no-spill` at 64 KiB. More distinct keys can still

@@ -25,6 +25,9 @@ ARCHIVED_BLOBS = {
     "v0.6.0": {"docs/ai-benchmarks.md#scale-with-the-number-of-groups"},
     "v0.11.0": {"docs/ai-benchmarks.md"},
     "v0.14.0": {"docs/guide.md", "docs/guide.zh-CN.md", "tests/stream_scale.py"},
+    "0104ee9fde1be845faf15ed573096ef7bbee6e6e": {
+        "docs/benchmarks/stable-tools.json", "docs/benchmarks/stable.json", "docs/benchmarks/stable.jsonl",
+    },
     "5eeb86c5cc68dd8dec1fc61529e10beef377a62a": {"docs/benchmarks/v0.14.0.jsonl"},
     "a2b17535d960bd75c0a0a2071c7fb536d6c69963": {"docs/roadmap.md", "docs/roadmap.zh-CN.md"},
     "9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b": {
