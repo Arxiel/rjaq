@@ -2,7 +2,7 @@
 
 [English](release-ci.md) | 简体中文
 
-按照[指南中的发布演练](guide.zh-CN.md)准备干净的候选提交，包含用户能感知的改动、
+按照[Linux 发布手册](releasing.zh-CN.md)准备干净的候选提交，包含用户能感知的改动、
 双语说明、配方和验证证据。冻结分支后，`main` 可以继续开发。
 发布 CI 对仓库只有读取权限，无法打标签、发布版本或更新分支。
 
@@ -100,8 +100,14 @@ Polars 和 qsv 的原生查询。所有工具必须通过 8 MiB 提示词的直�
 sha256sum -c SHA256SUMS && chmod +x rjaq-linux-x86_64
 ```
 
-历史演练仅验证已发布的修订。发布前仍须在干净的候选提交上执行本地检查并遵循指南。
+历史演练仅验证已发布的修订。发布前，请回到干净的候选提交的仓库根目录。
+将 `VERSION` 设为不带前缀的候选版本号，把 `/path/to/linuxbrew` 换成 Homebrew
+安装前缀，按[本地发布手册](releasing.zh-CN.md#验证干净的候选提交)操作。
+请在最后一次 `verify` 成功后运行 `dry-run`。启动 `verify` 会使该标签
+上一次生成的 `release.json` 失效。
 
 ```sh
-python3 scripts/release.py verify "$TAG"
+tag="v$VERSION"
+python3 scripts/release.py verify "$tag"
+python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
 ```

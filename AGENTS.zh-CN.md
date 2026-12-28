@@ -82,7 +82,7 @@
 python3 scripts/release.py verify "$tag"
 ```
 
-只有验证通过才能发布。遵循[发布流程](docs/guide.zh-CN.md#linux-发布演练)，
+只有验证通过才能发布。遵循[发布流程](docs/releasing.zh-CN.md)，
 将准备好的 `verification.zip` 附到 GitHub 发布页。从 `release.json` 的
 `verification_sha256` 字段复制归档文件的 SHA-256，写入发布说明。
 

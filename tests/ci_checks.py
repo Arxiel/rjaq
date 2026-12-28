@@ -17,7 +17,7 @@ from planner import check_group_limit, group_limit_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from doc_pairs import sections
+from doc_pairs import anchors, link_targets, sections, visible_text
 
 
 def check_maintainer_commands():
@@ -38,6 +38,50 @@ def check_maintainer_commands():
         page.write_text(f"<!--\n```sh\n{required[0]}\n```\n-->\n", encoding="utf-8")
         if commands(page):
             raise AssertionError("An HTML comment cannot supply a required command")
+
+
+def check_release_runbook():
+    # External bookmarks must still lead to the runbook in the reader's language.
+    docs = ROOT / "docs"
+    for suffix, fragment in (("", "linux-release-rehearsal"), (".zh-CN", "linux-发布演练")):
+        guide = docs / f"guide{suffix}.md"
+        runbook = docs / f"releasing{suffix}.md"
+        items = list(sections(guide))
+        entry = anchors(items).get(fragment)
+        if entry is None or runbook.name not in {
+            target for kind, label, target in link_targets(visible_text(items[entry].prose))
+            if not kind and label.strip()
+        }:
+            raise AssertionError(f"{guide.name}#{fragment} must link to {runbook.name}")
+
+        def shell_blocks(path):
+            return [list(block[1:]) for item in sections(path)
+                    for block in item.examples if block[0] == "sh"]
+
+        # A syntax check alone cannot detect a deleted or reordered command.
+        release = "python3 scripts/release.py"
+        verify = f'{release} verify "$tag"'
+        brew = "--brew-template /path/to/linuxbrew"
+        steps = [verify, f'{release} dry-run "$tag" {brew}']
+        blocks = shell_blocks(runbook)
+        if (len(blocks) != 4
+                or blocks[0] != ["./scripts/setup.sh", "tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)",
+                                 f'{release} formula "$tag"']
+                or blocks[1] != steps
+                or blocks[2] != [verify + ' --previous-binary "$BEFORE"',
+                                 "python3 -m json.tool out/ci/upgrade.json",
+                                 "unzip -p out/ci/verification.zip upgrade.json | cmp - out/ci/upgrade.json"]
+                or blocks[3] != [f'{release} installed "$tag" {brew} --previous-binary "$BEFORE"']):
+            raise AssertionError(f"{runbook.name} needs all four release examples in order")
+
+        # A historical TAG cannot identify the new candidate. A new verify
+        # invalidates the previous release.json until dry-run passes again.
+        ci = docs / f"release-ci{suffix}.md"
+        local = shell_blocks(ci)[-1:]
+        if local != [['tag="v$VERSION"', *steps]]:
+            raise AssertionError(f"{ci.name} must verify the candidate before the dry run")
+        for lines in blocks + local:
+            subprocess.run(["bash", "-n"], input="\n".join(lines) + "\n", text=True, check=True)
 
 
 def check_floating_answers():
@@ -81,7 +125,6 @@ def check_inventory(work, check):
         inventory = json.loads(register.read_text())
         en = work / name
         zh = en.with_suffix(".zh-CN.md")
-        guide = work / "docs/guide.zh-CN.md"
         migrating = name in inventory["pending"]
         base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
         if migrating:
@@ -107,10 +150,12 @@ def check_inventory(work, check):
             (work / other).unlink()
         if name == "tests/upstream/README.md":
             target = str(zh.relative_to(work))
-            original = guide.read_text()
-            guide.write_text(original.replace(target, name))
+            development = work / "docs/development.zh-CN.md"
+            original = development.read_text()
+            assert target in original
+            development.write_text(original.replace(target, name))
             check(1, f"must link to {target}")
-            guide.write_text(original.replace(name, target))
+            development.write_text(original)
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()
@@ -244,6 +289,13 @@ printf true
     for home, original in zip(homes, saved):
         home.write_text(original)
 
+    # Keep the nested entry working on both the old path and the new one.
+    reject(docs / "guide.md", "#### Structured events", "#### New events",
+           "docs/guide.md#structured-events must link to development.md#structured-events")
+    reject(docs / "guide.zh-CN.md", "development.zh-CN.md#结构化事件", "development.zh-CN.md#测试",
+           "Mismatch in docs/guide")
+    reject(docs / "development.zh-CN.md", "#### 结构化事件", "#### 其他事件",
+           "guide.zh-CN.md -> development.zh-CN.md#结构化事件")
     guide = docs / "guide.md"
     originals = {page: page.read_text() for page in (guide, docs / "guide.zh-CN.md")}
     for page, original in originals.items():
@@ -254,6 +306,8 @@ printf true
         page.write_text(original)
     reject(docs / "ai-benchmarks.md", "#scale-with-the-number-of-groups", "#missing-archive-section",
            "is not a checked archive target")
+    reject(docs / "release-ci.zh-CN.md", "(releasing.zh-CN.md)", "(missing-release.zh-CN.md)",
+           "docs/release-ci.zh-CN.md -> missing-release.zh-CN.md")
     switch = "[简体中文](guide.zh-CN.md)"
     reject(guide, switch, "[简体中文]<!-- note -->(guide.zh-CN.md)", "must switch to docs/guide.zh-CN.md")
     reject(guide, switch, "[简体中文](guide.zh-CN.<!--note-->md)", "docs/guide.md -> guide.zh-CN.")
@@ -833,6 +887,7 @@ def check_portable_doc_paths():
 def main():
     check_portable_doc_paths()
     check_maintainer_commands()
+    check_release_runbook()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     check_floating_answers()

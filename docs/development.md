@@ -1,0 +1,526 @@
+# Developing rjaq
+
+English | [简体中文](development.zh-CN.md)
+
+[User guide](guide.md) · [Contributing](../CONTRIBUTING.md) · [Release CI](release-ci.md)
+
+Run commands from the repository root. For documentation changes, you can
+[run the offline checks](#pull-request-checks) without a compiler.
+For interpreter changes, [build rjaq](#build) before running the [tests](#tests).
+
+## Build
+
+Run the commands below from the root of a `v0.18.0` checkout.
+Use x86-64 Linux with AVX2. Install Git, GCC, [rustup](https://rustup.rs/)
+and [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. The
+[upstream bootstrap](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
+requires network access and 32 GiB RAM. Allow several hours and about 25 GiB
+of free space for the compiler, intermediates and Bazel cache on a fresh
+machine. Rattle is a research preview and is unsuitable for production deployment.
+
+```sh
+./scripts/setup.sh
+export PATH="$PWD/bazel-bin:$PATH"
+rjaq --version
+# rjaq 0.18.0
+rjaq --help
+```
+
+The script checks out [the pinned upstream commit](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56) in the ignored `.rattle`
+directory and builds the compiler from source. To reuse a matching checkout,
+set `RATTLE_HOME` to the top-level directory containing `antt/`, `rattle/`
+and `x86-model/` before the first setup. For later edits run
+`bazel build //:rjaq`. This target uses the default Rattle proof checks.
+
+For the same setup as CI, start with a fresh checkout on Linux x86-64
+with AVX2, Git, GCC, Python 3 and Bazelisk installed as `bazel`. This path
+uses `curl`, GNU `tar`, `zstd` and `sha256sum` in place of a local compiler
+bootstrap. Allow 16 GiB of RAM for the build.
+
+```sh
+RJAQ_PREBUILT=1 ./scripts/ci.sh core
+```
+
+[Setup](../scripts/setup.sh) checks the SHA-256 of the
+[community archive](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)
+before extracting the compiler. It checks the executable against our local
+bootstrap digest before use, including when reusing an existing compiler.
+On a mismatch it stops. Keep a separate checkout for source bootstraps.
+
+## Native Rattle requirements
+
+[The crate root](../src/main.rt) selects the native [Rattle](https://github.com/anthropics/rattle)
+dialect with `#![dialect(Rattle)]`. Child modules inherit this setting.
+Keep all interpreter code and native tests in `.rt` files. Do not add
+`.rs` files or use Rust dialect fallbacks such as `#![dialect(Rust)]`,
+including in inline modules.
+
+Run this check from the repository root before every commit. Fix any
+failures before committing.
+
+```sh
+python3 scripts/check-dialect.py
+```
+
+The [checker](../scripts/check-dialect.py) checks the root declaration and
+scans `src/` for Rust files and Rust dialect overrides. It also reports
+module, line and contract counts.
+
+## Formal verification with Rattle
+
+The [default build](../BUILD.bazel) requires proofs for the interpreter
+and its native tests. An unresolved proof obligation fails the build.
+These checks also apply to code without hand-written contracts.
+
+- **Memory and ownership.** The type and borrow checkers track how
+  values are consumed and which references can read or modify them.
+  Rattle generates proof obligations for safety properties that these
+  checks cannot establish on their own.
+- **Arithmetic and indexing.** [Native operators](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#operators-need-proofs)
+  require proofs for integer overflow, nonzero divisors, valid shift
+  counts, narrowing conversions, array bounds and UTF-8 string slice
+  boundaries. For example, `cursor::advance` checks the remaining space
+  before adding. Its contract guarantees the exact position when the
+  step fits and the buffer end otherwise.
+- **Floating point.** Native floating-point arithmetic operators require
+  proof that the result cannot be NaN. Where a filter can legitimately
+  produce NaN, [rjaq’s arithmetic](../src/ops.rt) uses `MaybeNan<f64>`
+  to represent that possibility explicitly.
+- **Function behavior.** Callers establish `requires`. A function must
+  satisfy `ensures` whenever it returns. A `ghost` field can carry an
+  invariant without occupying runtime storage. Under Rattle’s scheduling
+  assumptions, `#[total]` proves termination and rules out panics.
+  `#[unconfined]` permits external I/O and process exit.
+- **Executable.** The `theorem` step checks the program’s contracts and
+  proofs on Rattle’s intermediate representation (MIR), using the
+  [AnTT default tactic](../proofs/Lib.antt). The `verdict` step combines
+  the program and dependency theorems, checks types and produces the
+  executable. The [verified backend](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md)
+  carries the MIR guarantees to machine code for this build without
+  foreign code.
+
+After [setup](#build), run the proofs and native tests. The `cmp` commands
+check that the program and test runner match their respective verdict
+outputs byte for byte.
+
+```sh
+bazel build //:rjaq
+bazel test //:rjaq_test --test_output=all
+cmp bazel-bin/rjaq.verdict bazel-bin/rjaq
+cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
+```
+
+For 0.12.0 we also reran the `verdict` step for both targets with
+`--no-fallback` to disable optimizer retries. The outputs matched the
+binaries we tested.
+At [9684458](https://github.com/Constantine3/rjaq/commit/9684458d1b9a8b1daf2d03374a6f8ff5ad839dd6),
+[the dialect check](../scripts/check-dialect.py) counted 62 `#[total]`
+annotations and 218 `ensures` clauses across `src/`. Each operation can
+generate additional proof obligations.
+
+### Examples of checked contracts
+
+| Module | Contract coverage |
+| --- | --- |
+| [Indexing](../src/index.rt) | Positive and negative offsets, saturated slice boundaries, mixed-radix carries for combinations |
+| [Integer limbs](../src/bigint/limb.rt) | Decimal digits, base decomposition, arithmetic bounds, carries and borrows |
+| [Integer blocks](../src/bigint/block.rt) | Ghost bounds on two-limb blocks, exact add, subtract, decimal extension and multiply-add |
+| [Cursors](../src/cursor.rt) | Progress, saturating bounds, parser depth |
+| [Input modes](../src/planner/mode.rt) | Necessary and sufficient conditions for attempting each optimized reader, and which unmatched group limit to report |
+| [Group limits](../src/aggregate/group_index.rt) | A new group fits within the cap, or the count has already reached the cap |
+| [Grouping byte budget](../src/aggregate/spill.rt) | Check whether a projected row fits without overflowing the byte count |
+| [Group reservations](../src/aggregate/budget.rt) | Verify remaining capacity and exact totals after shrinking, replacing or growing a reservation. Growth preserves other charges up to `usize::MAX` and saturates above it. An old charge larger than the total yields the new charge |
+| [Stream quotas](../src/quota.rt) | Limit and skip emissions, exhaustion and progress |
+| [Unicode](../src/unicode.rt) | Hexadecimal decoding, UTF-16 surrogate validation and scalar reconstruction |
+| [CBOR](../src/cli_formats/cbor/width.rt) | Header width round trips, reserved markers and [bignum conversion](../src/cli_formats/cbor/digits.rt) |
+| [Text formats](../src/cli_formats/text/scalar_rules.rt) | YAML indentation and TOML Unicode escape bounds |
+| [Encoding](../src/builtins/encoding.rt) | Base64 block and alphabet round trips, URI hex pairs |
+| [Regex](../src/builtins/progress.rt) | Forward progress after empty matches and disjoint [word boundaries](../src/builtins/regex.rt) |
+| [Calendar](../src/builtins/calendar.rt) | All month lengths including the Gregorian leap-year rule, day bounds and microsecond decomposition |
+
+[Property tests](../src/laws.rt) check assertions for arbitrary arguments
+under `#[total]` and exercise the compiled code on boundary inputs.
+
+After format validation the [planner](../src/planner.rt) uses the proved
+mode checks to decide which readers it may try. For example, JSON event
+projection requires `--stream` or `--stream-errors` and excludes `-n`, `-s`
+and both group limits. It permits `--seq` with either stream option.
+
+Before any fallback, the planner calls `Mode::group_decision` with the first
+stage reported by the [pipeline recognizer](../src/aggregate.rt). The contracts
+prove that group limits are supported exactly when the original pipeline
+starts with a grouping table and the input is JSON with `-s`, without `-n`,
+`--seq` or `--stream`. With no limits the check always passes. Otherwise
+either limit blocks an unsupported plan, with `--max-group-bytes` taking
+precedence over `--max-groups`.
+
+The proof assumes the recognizer reports the right stage. For example,
+`length` has no grouping table, and `group_by(.k) | . | length` only becomes
+an aggregate in a later rewrite. Neither accepts a limit.
+[Native tests](../src/planner/tests.rt) exercise recognition and compare all
+128 flag combinations with an independent table. [CLI tests](../tests/agent_cli.py)
+check that rejected queries leave stdin unread. Static eligibility cannot
+predict peak RSS, available disk space or the result on arbitrary data.
+[Streaming tests](../tests/streaming.py) cover output, diagnostics and recovery.
+
+### Limits of the proofs
+
+The guarantees depend on [Rattle’s assumptions and known limitations](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md),
+including the compiler front end and the machine model. Stack or heap
+exhaustion can still stop execution. These proofs do not establish
+termination of arbitrary filters, equivalence to jaq, correctness of
+every codec or any performance bound. We check compatibility with
+[tests](#tests) and measure time and memory [separately](ai-benchmarks.md).
+
+## Tests
+
+Run the local suites with Python 3 after setup. For a release comparison,
+pass the official [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) and
+[jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) executables to
+`--stable`. The script prints their versions and uses the supplied binaries.
+The `--reference` option selects the jaq development suite used for local verification.
+
+```sh
+./scripts/test.sh
+./scripts/test.sh --stable /path/to/jq /path/to/jaq
+./scripts/test.sh --reference /path/to/jaq-dev
+```
+
+The release suite compares stream filters, JSON text sequences and scripting
+options with jq. It also checks 260 jaq filter signatures on 2,190 inputs.
+See the [compatibility notes](compatibility.md#jaq-conversions) for the
+differences between the release and development builds.
+
+In GitHub Actions, the `core` job also runs `./scripts/test-stable.sh` after
+the standalone checks. To reproduce it on Linux x86-64, first run
+`./scripts/ci.sh core`, then run `./scripts/test-stable.sh` from the same
+checkout. It checks the CLI against its verdict again, prints its SHA-256
+and uses a temporary directory for the two downloads. Both must match the
+[pinned digests](../scripts/stable.sha256) before either runs. This step
+needs network access and reuses the existing build.
+
+For a quick native run use `bazel test //:rjaq_test --test_output=all`.
+The local suites cover all Unicode scalars, malformed encodings, signed
+index limits, large integers, streaming order, lazy cancellation, format
+conversion, file replacement, regexes and time zones.
+
+The [upstream test driver](../tests/upstream/README.md) runs the original
+Rust workspace as a control and exercises the Rattle executable through
+adapted integration tests, the REPL and the manual. It also checks all
+262 filter signatures across 235 names for name and arity resolution.
+[Runtime comparisons](../tests/filters.py) exercise 261 signatures on 2,183
+inputs against the pinned reference. The upstream Expect script runs
+the remaining interactive `repl/0` filter. The full run requires Make,
+Expect, Rust and jotdown. The driver writes the upstream case report to
+`out/upstream/results.jsonl`.
+
+```sh
+cargo +nightly-2026-08-15 install jotdown@0.10.0 --features=cli --locked
+./scripts/test-upstream.sh ./bazel-bin/rjaq --docs --manual --shell --units --cargo-tests
+./bazel-bin/rjaq --run-tests out/upstream/manual.tests
+```
+
+The full inventory comprises 716 integration and REPL checks, 579 manual
+examples, 100 shell commands and 133 supplemental CLI probes. Only the
+original Rust suite exercises internal Rust APIs directly.
+
+The documentation build and the individual shell examples use Bash as
+`sh` on a temporary PATH to preserve backslashes in the logfmt input.
+GitHub Actions enables `RJAQ_CI_UPSTREAM=1` for the required `core` job.
+After the self-upgrade it runs `python3 scripts/ci-upstream.py` with the
+same proof-checked executable. The script uses a fresh report and example
+directory, checks all 1,528 cases and 1,078 distinct tests against the
+pinned inventory and CLI SHA-256, then replays the generated manual with
+`--run-tests`. Each `Testing` line must match the filter for that case
+number in the verified report, including repeated filters and whitespace.
+The final count must also match. The Cargo control results are separate.
+A failure at any stage fails the job.
+
+To repeat just that stage locally, install the tools above and run
+`python3 scripts/ci-upstream.py` from the repository root after
+`./scripts/ci.sh core`. The latter alone skips the upstream downloads.
+
+### Compare two local builds
+
+Set `BEFORE` and `AFTER` to trusted local executables. Run the [offline
+comparison](../tests/upgrade.py) from the repository root. Give each run a
+fresh directory. To repeat a failure, pass its identifier to `--case`.
+
+```sh
+python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --output out/upgrade
+python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --output out/one --case dotfile
+python3 tests/upgrade_checks.py
+```
+
+The runner records each version and SHA-256 in `report.json`. Each case
+uses a clean working directory per executable and a 5-second timeout.
+Exit 0 means all selected cases passed or matched an allowed transition.
+Exit 1 means a difference or an incorrect answer. Exit 2 signals a setup
+or invocation error. The checks include exact stdout, default stderr,
+status and files, even when both executables produce the same wrong bytes.
+
+A local failure file such as `dotfile.json` includes arguments, hex-encoded
+stdin and starting files, plus observed and expected streams and files.
+A null status indicates a timeout. Inspect replays locally. Share only
+`report.json`, which omits paths, input data and program output.
+
+By default the 0.14.0 to 0.15.0 comparison flags both [documented
+changes](compatibility.md#scripting-options). With `--allow-known` it
+reports `transition` only for exact results in that direction.
+For `dotfile`, CSV becomes JSON. For `in-place-conflict`, truncation
+with success becomes rejection with the original file intact.
+Explicit `--to csv` and `--to json` must still agree.
+
+#### Structured events
+
+For a release without query preflight on the left and a build with the
+Agent CLI changes on the right, add `--agent-cli after`. Use
+`--agent-cli both` when both builds include them. By default the runner
+probes each program with `--check -n true` and expects the new fields
+on silent success. A build without preflight must exit with status 2,
+leave stdout empty and write exactly `Error: unknown option: check`
+followed by LF to stderr. Both builds must leave stdin unread and the
+working directory empty. A timeout or an unexpected response stops the
+comparison before it creates the report directory.
+
+Two builds can print the same version. Pin the profiles
+when checking a known release pair or testing preflight itself. A pinned
+run also probes both builds. If a selected build exits nonzero or writes
+to either stream, or an unselected build succeeds silently, the runner
+names the side and stops before writing a report.
+
+```sh
+python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --agent-cli after --output out/events
+```
+
+The [event checks](../tests/upgrade_events.py) validate records in order.
+Both builds must preserve framing, required JSON types and locations.
+Extra keys, diagnostic wording and resource measurements may differ.
+A peak must fit its budget. The selected profile also requires the
+documented error codes, logical counters and matching `aggregate` plan.
+A successful `--explain` replacing the older usage error is an
+`addition` only when the new profile applies to the second build alone.
+
+Report schema 2 records each preflight profile. For example, `recovery after stderr[1].status`
+identifies the first stderr record in the second build. JSON false cannot
+replace numeric 0. The [upgrade guide](scripting.md) describes the underlying
+scripting behavior. Add `--discovery` to select report schema 3 and pin
+which builds must list their options. This is independent of preflight.
+
+### Pull request checks
+
+The [GitHub Actions workflow](../.github/workflows/ci.yml) runs two jobs
+on every pull request, on pushes to `main` and on manual runs. Confirm both
+jobs pass on the latest commit. A new push cancels superseded runs only
+on the same pull request.
+The `checks` job covers the dialect, bilingual documentation, charts and
+release metadata. It also rejects broken fixtures and replays a failed
+differential case. It tests the upgrade, benchmark and streaming harnesses
+offline and rejects altered inventory evidence on sealing and repacking.
+Run it without a compiler from the repository root.
+
+```sh
+./scripts/ci.sh check
+python3 tests/ci_checks.py
+python3 tests/release_checks.py
+```
+
+The `core` job uses the [prebuilt compiler](#build) to build the CLI and
+test harness, checks both Rattle verdicts and runs the native tests.
+It then reuses the same executable for the standalone CLI suite, including
+streaming and spills, differential and planner comparisons and a self-upgrade
+with 22 behavioral cases plus discovery. `--discovery both --current-inventory`
+checks each side against the exact source inventory, so identical omissions fail. This offline
+comparison needs no baseline, jq or jaq.
+
+In GitHub Actions, `RJAQ_CI_FORWARD=1` also checks the upgrade from the
+pinned Linux x86-64 release. To replay it locally, run `python3 scripts/ci_forward.py`
+from the repository root after `./scripts/ci.sh core`. It downloads 0.17.0
+with curl, verifies its SHA-256 before execution and compares it with the
+same proof-checked CLI using `--agent-cli both --discovery after`. Even if
+the versions match, only the candidate must list the current options.
+Each run checks a fresh report for 22 passes and one discovery addition.
+
+Run `./scripts/ci.sh core` to use a local compiler. A planner mismatch
+saves the case in `out/core/planner/failure.json` and the input in
+`out/core/planner/input.jsonl`. Normally, replay both `ordinary` and
+`optimized`. For a group-limit check, run only `direct` because the
+whole-input wrapper cannot enforce the limit. Pass the saved arguments
+to `program` and feed it the saved input. Compare the exit status in the
+report and the adjacent stdout and stderr files with the expected results.
+An upgrade failure prints the
+case, report directory and replay command. Supply the case name and a new
+directory. Release verification compares two distinct executables, the
+previous release and the candidate, to produce a fresh `upgrade.json`.
+It also checks the upstream suite and performance.
+
+### Offline general queries
+
+Run this optional suite from the repository root on Linux with GNU time.
+It runs separately from the AI benchmarks and release checks. For a single
+build, omit `--before "$BEFORE"` from both commands below. For a self-check,
+set `BEFORE=./bazel-bin/rjaq`. Choose an available logical CPU for `taskset`.
+
+```sh
+bazel build //:rjaq
+python3 tests/bench_queries.py
+BEFORE=./out/v0.14.0/rjaq-linux-x86_64
+taskset -c 26 python3 scripts/bench-queries.py --suite general --rjaq ./bazel-bin/rjaq \
+  --before "$BEFORE" --repeat 5 --seed 617 > general.jsonl
+python3 scripts/bench-queries.py --suite general --rjaq ./bazel-bin/rjaq \
+  --before "$BEFORE" --repeat 5 --seed 617 --check-report general.jsonl
+```
+
+`copy`, `dynamic`, `update`, `sort` and `input` share a [shuffled trace](../tests/group_scale.py)
+of 200,000 records (7,469,780 bytes). `int` reads empty stdin. After each run,
+including warmup, Python checks the exit status, empty stderr and exact
+stdout bytes against independently computed answers. Elapsed time includes
+GNU time, process startup, reading, writing to a regular file and process
+exit. Fixture generation and output checks happen outside the timer.
+
+Each JSONL row identifies the case and role (`rjaq` or `before`).
+`positions` gives the zero-based slot in the shuffled warmup round followed
+by each measured round. `samples` holds elapsed milliseconds and peak RSS
+in MiB per run. `ms` and `peak_MiB` are separate medians rounded to three
+decimal places. With the same executable paths and options, `--check-report`
+checks coverage, commands, order, digests, samples and medians without
+timing the queries again.
+
+The [paired sample](benchmarks/general-0de13da.jsonl) used commit `0de13da`
+and the local `v0.14.0` release binary. Both print `rjaq 0.14.0` and have
+distinct `binary_sha256` values. The host was a Linux x86-64 KVM guest
+(AMD EPYC 9K65, 32 logical CPUs, CPU 26, Python 3.15.3, GNU time 1.9).
+CPU affinity leaves host contention, clock frequency and cache state
+uncontrolled. Treat these samples as a local check.
+
+### Comparing filter spellings
+
+The `equivalent` suite uses the same timing and validation procedure.
+It shuffles all 14 commands per build together in each round. Omit
+`--before "$BEFORE"` for a single build.
+
+```sh
+BEFORE=./out/v0.14.0/rjaq-linux-x86_64
+taskset -c 26 python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
+  --before "$BEFORE" --repeat 5 --seed 617 > equivalent.jsonl
+python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
+  --before "$BEFORE" --repeat 5 --seed 617 --check-report equivalent.jsonl
+```
+
+Each `family` shares one input. Python checks the answer for every `variant`,
+including the final LF. The reference filters are `.usage.total` (4 path
+variants, answer 314), `.rows | map(.n) | add` (4 sums, answer 16384) and
+`group_by(.call_id) | length` (6 group queries, answer 100000).
+For each build, `time_ratio` and `rss_ratio` divide the variant's unrounded
+median by the corresponding median for `canonical_id` in that family.
+Ratios are rounded to 6 decimal places. The full-input control
+`group.ordinary` has `control` set to true and is excluded from optimization
+targets.
+
+The [paired baseline](benchmarks/equivalent-dbb7fb1.jsonl) used `dbb7fb1`
+and the local `v0.14.0` release on the host above. These queries had the
+three largest peak RSS ratios in both builds after excluding the control,
+ordered by the current build.
+
+| Query | `rjaq` | `before` |
+| --- | ---: | ---: |
+| `group_by(. \| .call_id) \| length` | 19.316× | 19.351× |
+| `group_by(.call_id) \| . \| length` | 15.408× | 15.435× |
+| `(group_by(.call_id) \| length) \| .` | 15.407× | 15.441× |
+
+Matching output on these inputs does not establish that the filters
+produce the same errors or report them in the same order. Timing alone
+cannot identify the execution plan.
+
+### Local verification and benchmarks
+
+Before a release, use a clean, trusted checkout on a quiet Linux x86-64
+machine with AVX2, the [build prerequisites](#build), the test tools above,
+GNU time and curl. Allow space under `TMPDIR` for large inputs and spill
+files. To check the upgrade to 0.18.0 separately, run these commands.
+Set `BEFORE` to the verified 0.17.0 release and use a fresh output directory.
+Both programs support preflight.
+Only 0.18.0 lists options. These checks do not seal an archive.
+
+```sh
+./scripts/ci.sh verify
+./scripts/ci.sh bench
+python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
+```
+
+GitHub Actions enables `RJAQ_CI_SCALE=1` in the required `core` job.
+To replay only the scale stage, run `python3 scripts/ci_scale.py` from the
+repository root after `./scripts/ci.sh core`. It uses the verified CLI and
+the same workloads as `bench`, checks the pinned 0.10.0 control before use,
+then removes the temporary reports. Allow room in `TMPDIR` for large inputs
+and spills. The log reports elapsed time and samples free space on the
+whole scratch filesystem once a second. Other processes affect this reading.
+CI produces no release receipt or published performance measurements.
+
+To investigate input-fold RSS on Linux, replay the 8192-row and 65536-row
+cases on the same host with the verified build and a fixed control.
+
+```sh
+python3 tests/replay_input_rss.py ./bazel-bin/rjaq --pairs 8 --pages > candidate.jsonl
+python3 tests/replay_input_rss.py "$BEFORE" --pairs 8 --pages > control.jsonl
+```
+
+Each line records the executable digest, both peaks in launch order and
+growth in KiB (large minus small). The order alternates. Any failed pair
+makes the replay exit 1 after recording all pairs. Peaks must be below
+8192 KiB and growth must not exceed 2048 KiB. Only GNU time decides these
+checks. Optional `--pages` adds the child's `smaps_rollup` snapshot with
+the highest observed RSS, or `null` if unavailable. Compare `AnonHugePages`
+between runs. A snapshot can miss a peak and cannot establish the cause of
+an earlier failure. This diagnostic is separate from CI.
+
+Run release verification only on a clean, committed candidate with its own
+version and formula. The version must exceed the previous tag reachable
+from the candidate's parent. For example, at [the 0.16.0 release commit](https://github.com/Constantine3/rjaq/commit/9a192ca4336db0fefc0c5d82cd9c221c36441012)
+the preceding tag is `v0.15.1`. Later commits still printing 0.16.0 already
+have `v0.16.0` in their history and cannot repeat that upgrade. The helper
+clears old evidence and checks the previous tag and formula before either
+CI job. The candidate itself can be untagged.
+
+```sh
+./scripts/setup.sh
+tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)
+python3 scripts/release.py verify "$tag"
+```
+
+The [release helper](../scripts/release.py) runs the following steps in order.
+You can also run each step separately to diagnose a failure.
+
+- `./scripts/ci.sh verify` checks the Rattle verdicts for the executable and
+  test harness, runs native, CLI and seeded [differential tests](../tests/differential.py),
+  and checks the pinned jaq inventory. The upstream driver compares 2,183
+  inputs across 261 signatures and 234 names once, checking the signatures
+  against the pinned source. A standalone `./scripts/test.sh --reference`
+  still runs the filter comparisons. Set `JAQ_SOURCE` to reuse a local
+  clone or `JAQ_REFERENCE` to reuse a matching reference binary.
+- `./scripts/ci.sh bench` verifies the SHA-256 of the 0.10.0 baseline,
+  runs the stream, response and group scale tests, and compares the two
+  binaries on budget, summary and trace workloads. Set `RJAQ_BASELINE`
+  to reuse a downloaded binary. Keep other workloads idle while measuring.
+- `tests/upgrade.py` compares the candidate with the previous release.
+  The helper checks both program identities and every case in `upgrade.json`.
+
+The helper writes `out/ci/verification.zip` after all steps pass on the
+same source revision, compiler and executable. Use `--verification DIR`
+or `CI_REPORTS` to choose another report directory. The archive includes
+build identities, native results, differential seeds and counts, the
+per-case upstream report and raw performance samples under `performance/`.
+Each sample pair gives elapsed milliseconds and peak RSS in MiB.
+The reports also record throughput, spill bytes and merge passes.
+Starting with 0.16.0, the archive includes the [MIT license](../LICENSE)
+and [third-party notices](../THIRD_PARTY_NOTICES.md) in `licenses/`. Keep
+this directory with the binary when redistributing it. New archives
+include both the English and Simplified Chinese notices. When repacking
+an extracted archive, keep the complete directory and its original files.
+Use the instructions from the corresponding tag for older releases.
+
+A failed comparison leaves the seed, arguments, input, stdout, stderr
+and exit statuses under `differential/` for local replay. Running either
+step alone invalidates the local `verified.sha256` manifest. Rerun the full
+command before a release. To check an extracted archive, run
+`sha256sum -c verified.sha256` from its root.

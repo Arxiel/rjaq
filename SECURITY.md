@@ -22,5 +22,5 @@ Report issues on any version. If possible, say whether the problem affects
 the [latest stable release](https://github.com/Constantine3/rjaq/releases/latest)
 or `main`. Older 0.x releases have no guaranteed backports.
 For ordinary bugs and compatibility questions, use the [issue forms](https://github.com/Constantine3/rjaq/issues/new/choose).
-Review the [limits of the proofs](docs/guide.md#limits-of-the-proofs) before
+Review the [limits of the proofs](docs/development.md#limits-of-the-proofs) before
 relying on rjaq for untrusted input.

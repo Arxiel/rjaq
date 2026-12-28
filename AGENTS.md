@@ -108,7 +108,7 @@ python3 scripts/release.py verify "$tag"
 ```
 
 Publish only after verification passes. Follow the
-[release procedure](docs/guide.md#linux-release-rehearsal) and attach the
+[release procedure](docs/releasing.md) and attach the
 staged `verification.zip` to the GitHub release. Copy the archive's SHA-256
 from the `verification_sha256` field of `release.json` into the release notes.
 

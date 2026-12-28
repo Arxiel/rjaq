@@ -4,7 +4,7 @@
 
 English | [简体中文](guide.zh-CN.md)
 
-[Project home](../README.md) · [Script upgrades](scripting.md) · [Roadmap](roadmap.md) · [AI benchmarks](ai-benchmarks.md)
+[Project home](../README.md) · [Development](development.md) · [Script upgrades](scripting.md) · [Roadmap](roadmap.md) · [AI benchmarks](ai-benchmarks.md)
 
 ## Installation
 
@@ -31,7 +31,7 @@ To upgrade, run `brew update` and `brew upgrade constantine3/rjaq/rjaq`.
 [rjaq 0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0)
 includes a statically linked Linux x86-64 binary and a SHA-256 checksum.
 Run these commands in an empty directory. The executable runs without
-building Rattle. Source build instructions follow the examples.
+building Rattle. For a local build, see the [development guide](development.md#build).
 
 ```sh
 url=https://github.com/Constantine3/rjaq/releases/download/v0.18.0
@@ -60,42 +60,7 @@ echo '{"prices":[2,3,5]}' | rjaq -c '.prices[] *= 2'
 
 ## Build
 
-Run the commands below from the root of a `v0.18.0` checkout.
-Use x86-64 Linux with AVX2. Install Git, GCC, [rustup](https://rustup.rs/)
-and [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. The
-[upstream bootstrap](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
-requires network access and 32 GiB RAM. Allow several hours and about 25 GiB
-of free space for the compiler, intermediates and Bazel cache on a fresh
-machine. Rattle is a research preview and is unsuitable for production deployment.
-
-```sh
-./scripts/setup.sh
-export PATH="$PWD/bazel-bin:$PATH"
-rjaq --version
-# rjaq 0.18.0
-rjaq --help
-```
-
-The script checks out [the pinned upstream commit](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56) in the ignored `.rattle`
-directory and builds the compiler from source. To reuse a matching checkout,
-set `RATTLE_HOME` to the top-level directory containing `antt/`, `rattle/`
-and `x86-model/` before the first setup. For later edits run
-`bazel build //:rjaq`. This target uses the default Rattle proof checks.
-
-For the same setup as CI, start with a fresh checkout on Linux x86-64
-with AVX2, Git, GCC, Python 3 and Bazelisk installed as `bazel`. This path
-uses `curl`, GNU `tar`, `zstd` and `sha256sum` in place of a local compiler
-bootstrap. Allow 16 GiB of RAM for the build.
-
-```sh
-RJAQ_PREBUILT=1 ./scripts/ci.sh core
-```
-
-[Setup](../scripts/setup.sh) checks the SHA-256 of the
-[community archive](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)
-before extracting the compiler. It checks the executable against our local
-bootstrap digest before use, including when reusing an existing compiler.
-On a mismatch it stops. Keep a separate checkout for source bootstraps.
+[Build rjaq from source or use the prebuilt compiler from CI](development.md#build).
 
 ## Usage
 
@@ -432,27 +397,8 @@ fails during processing, earlier replacements remain in place.
 With `-e`, the last value emitted **across all inputs** determines the
 status. A final `false` or `null` gives 1, any other value gives 0, and
 no output at all gives 4. A fully filtered last file leaves the previous
-result in effect. Here both runs empty `b.json`, but only the first run
-emits a value (`2` into `a.json`).
-
-```sh
-(
-  set -e
-  d=$(mktemp -d)
-  trap 'rm -f "$d/a.json" "$d/b.json" && rmdir "$d"' EXIT
-  printf '2\n' > "$d/a.json"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/a.json" "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-)
-# exit 0, b.json bytes 0
-# exit 4, b.json bytes 0
-```
+result in effect.
+See the [in-place editing example](scripting.md#exit-status-after-in-place-edits).
 
 **Statuses 1 and 4 can both follow a successful replacement.** With
 `-o FILE`, a final `false` or `null` is written to the destination, and
@@ -484,45 +430,7 @@ Without `-a`, `--raw-output0` writes unquoted strings terminated by a
 `0x00` framing byte and rejects any string containing a decoded NUL.
 Check the exit status of `rjaq` before reading captured bytes, and keep
 binary output in files because shell variables cannot hold NUL bytes.
-The subshell below uses a disposable directory and keeps the failing
-statuses visible.
-
-```sh
-(
-  d=$(mktemp -d) || exit 1
-  trap 'rm -f "$d/input.json" "$d/raw.bin" "$d/out.bin" "$d/quoted.bin"; rmdir "$d"' EXIT
-  printf '%s\n' '["ok","a\u0000b","tail"]' > "$d/input.json" || exit 1
-  rc=0
-  rjaq --raw-output0 '.[]' "$d/input.json" > "$d/raw.bin" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/raw.bin"
-  # 6f 6b 00
-  printf 'keep\n' > "$d/out.bin" || exit 1
-  rc=0
-  rjaq --raw-output0 -o "$d/out.bin" '.[]' "$d/input.json" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/out.bin"
-  # 6b 65 65 70 0a
-  rjaq -a --raw-output0 '.[]' "$d/input.json" > "$d/quoted.bin"
-  echo "$?"
-  # 0
-  od -An -tx1 "$d/quoted.bin"
-  # 22 6f 6b 22 00 22 61 5c 75 30 30 30 30 62 22 00
-  # 22 74 61 69 6c 22 00
-)
-```
-
-In `input.json`, `\u0000` is a valid JSON escape that decodes to a NUL
-character inside the second string. Redirecting stdout without `-a`
-flushes the earlier result (`6f 6b 00`), writes a diagnostic to stderr,
-omits `tail` and exits with status 2. Staging output with
-[`-o`](#output-files-and-exit-status) also exits with status 2, while
-leaving an existing `out.bin` intact (`6b 65 65 70 0a`). Adding `-a`
-exits with status 0 and emits three quoted strings, encoding the
-embedded NUL as the ASCII escape `\u0000` (`5c 75 30 30 30 30`) so only
-each trailing `00` byte marks a record boundary.
+See [NUL-delimited output](scripting.md#nul-delimited-output).
 
 ### Scripting options
 
@@ -538,140 +446,12 @@ rjaq -nc --args '$ARGS.positional' worker --jsonargs 3 false '{"ok":true}'
 # ["worker",3,false,{"ok":true}]
 ```
 
-For valid inputs, if the same name is bound more than once with `--arg`,
-`--rawfile`, `--slurpfile` or `--argjson`, rjaq 0.17.0 applies them in that
-fixed order, whatever order they appear in on the command line, and the last
-binding in that fixed application order wins. So `--argjson` wins over the
-other three and `--slurpfile` wins over `--rawfile` and `--arg`. Repeating
-the same option keeps the last value. Both `$x` and
-`$ARGS.named.x` see the winning value:
-
-```sh
-rjaq -nc --arg x alpha --arg x beta '[$x,$ARGS.named.x]'
-# ["beta","beta"]
-rjaq -nc --argjson x 1 --arg x beta '[$x,$ARGS.named.x]'
-# [1,1]
-```
-
-jq 1.8.2 differs: for valid inputs it takes the first binding on the command
-line, so it keeps `alpha` in the first command, and when `--arg` comes before
-`--argjson` it also keeps the `--arg` value. Do not rely on a repeated name
-when a script must run under both. Give each value its own name and choose
-explicitly in the filter instead, for example
-`rjaq -nc --arg x_text alpha --argjson x_json 2 '$x_json'`, which selects
-the JSON value and prints `2` on rjaq, jq and jaq. In rjaq, an earlier
-binding is still read and checked, so an invalid value or a missing file can
-fail the command even when a later binding wins: `-nc --argjson x 2 --rawfile x missing '[$x,$ARGS.named.x]'` with an absent file exits with
-status 2 on rjaq, with empty stdout and an error on stderr, while jq prints
-`[2,2]` and exits with status 0. An invalid earlier `--argjson x '{' --argjson x 2` fails on rjaq with status 5.
-
-```sh
-printf '%s\n' '{"ids":[3,5]}' | rjaq --unbuffered -c '.ids[]'
-# 3
-# 5
-printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
-# [["a",0],1]
-# {"kind":"diagnostic","line":1,"column":9,"path":["a",1],"file":"<stdin>","category":"input","message":"Expected another array element at line 1, column 9","status":5,"code":"invalid_input"}
-```
-
-With `--unbuffered`, even a single input that yields multiple outputs flushes
-each result separately. The default can batch until the record ends. Slurping
-still waits for input to finish and staged groups remain private until all
-groups succeed. File replacement still waits for success.
-
-In the last example the first line goes to stdout and the second to stderr.
-Place `--json-errors` first so it is active if a later option fails. Each
-uncaught CLI error produces a single JSON line with `kind` set to `diagnostic`,
-a `category` of `usage`, `compile`, `io`, `input` or `evaluation`, a `message`
-and numeric exit `status`. When available, `file` identifies the input or
-filter that failed. Since 0.18.0, an `io` diagnostic for a failed
-`--rawfile` or `--slurpfile` binding includes the supplied path in `file`,
-even for invalid JSON in a slurp file. If rjaq cannot create, flush or rename
-the temporary file for `-o`, rjaq 0.15.0 reports the destination in `file`
-exactly as supplied. The same applies to the single `usage` diagnostic
-when `-i` and `-o` conflict.
-
-Some diagnostics also include a stable string `code`. If it is missing or
-unknown, use `category` and `status`. Avoid parsing `message`.
-
-| `code` | Meaning |
-|---|---|
-| `unsupported_group_plan` | The query or input mode cannot enforce the requested group limit. |
-| `group_limit_exceeded` | A new key would exceed `--max-groups`. |
-| `group_budget_exceeded` | A row or other required state cannot fit in `--max-group-bytes`. |
-| `spill_disabled` | The next step needs a spill that `--no-spill` forbids. |
-| `spill_io_error` | A spill file operation failed. Check the directory and disk. |
-| `invalid_filter` | The filter or an imported module failed to compile. |
-| `invalid_input` | Parsing an input record failed, including a recovered `--seq` record. |
-
-The code identifies the operation that failed. An accumulator shares
-space with live buffers and can exhaust the remaining budget. Enabling
-spill may free enough space in that case, but cannot fit a single row
-larger than the entire budget. `group_budget_exceeded` alone does not
-predict whether retrying with spill will work.
-
-A recovered record keeps `recoverable` set to `true` and `status` set to `0`.
-User errors from `error(...)` and statistics never receive these codes.
-
-For filter syntax errors, use `file` and the zero-based UTF-8 `byte` to
-locate the error in the full source, including comments and declarations.
-Since 0.15.0, a syntax error in the body of a module loaded with `import`
-or `include` identifies the resolved module path. Starting with 0.18.0, rjaq also
-locates errors in that module's header, including metadata and import aliases.
-For nested modules the location points to the file with the syntax error.
-An offset in `message` can be relative to the parsed body or metadata.
-
-For JSON records, `line` is the first line of the record,
-counted from 1, and the byte offset starts at the beginning of that line.
-Stream errors include the reader's line, `column` and `path`. A column can
-be 0 at a line break.
-
-In this mode `--group-stats` adds a kind of `group-stats` to its counters.
-`--stream-errors` still emits recoverable errors as data on stdout. Expected
-`-e` statuses, explicit filter writes to stderr, the REPL and the test-file
-runner keep their own behavior. See the [compatibility notes](compatibility.md#scripting-options).
-
-Among file names, or after `--args`, rjaq skips a lone `-` without a message.
-With no input files it still reads stdin. If a file is named too, the piped
-records are not read. The usual exit status rules for files, filters and `-e`
-still apply.
-
-Once the filter is given, a `-` after `--` counts as a file named `-`, or as a
-string for `--args`. For example, `rjaq -c . -- -` reads the file named `-`.
-In `rjaq -c -- -` the dash is the filter, so compilation fails with status 3.
-Run these examples in an empty directory.
-
-```sh
-echo 23 > a.json
-echo 42 > ./-
-echo 7 | rjaq -c . - a.json
-# 23
-echo 7 | rjaq -c . /dev/stdin a.json
-# 7
-# 23
-rjaq -c . ./-
-# 42
-rjaq -nc --args '$ARGS.positional' -- -
-# ["-"]
-```
-
-jq 1.8.2 treats `-` differently, so check scripts that you port from it.
-With `7` on stdin and the two files above, each command exits with status 0
-and prints:
-
-| Arguments | rjaq | jq |
-| --- | --- | --- |
-| `-c . -` | `7` | `7` |
-| `-c . - a.json` | `23` | `7`, `23` |
-| `-c . -- -` | `42` | `7` |
-| `-c . ./-` | `42` | `42` |
-| `-nc --args '$ARGS.positional' -` | `[]` | `["-"]` |
-| `-nc --args '$ARGS.positional' -- -` | `["-"]` | `["-"]` |
-
-To read stdin together with files, replace `-` with `/dev/stdin`. Write `./-`
-for a file named `-`, and put `--` after the filter to pass the string `-`.
-Each of these gives the same result in jq. The [option tests](../tests/flags.py)
-pin the rjaq results for a lone `-`.
+- Use distinct names for [argument bindings](scripting.md#repeated-argument-names)
+  in portable scripts.
+- Put `--json-errors` first to get [structured diagnostics](scripting.md#output-buffering-and-diagnostics)
+  when a later option fails.
+- To read [standard input alongside files](scripting.md#standard-input-and-a-lone-dash),
+  pass `/dev/stdin` explicitly.
 
 ## Agent traces and model context logs
 
@@ -1200,578 +980,53 @@ so there is no intermediate array of counts to build or traverse.
 
 ## Native Rattle requirements
 
-[The crate root](../src/main.rt) selects the native [Rattle](https://github.com/anthropics/rattle)
-dialect with `#![dialect(Rattle)]`. Child modules inherit this setting.
-Keep all interpreter code and native tests in `.rt` files. Do not add
-`.rs` files or use Rust dialect fallbacks such as `#![dialect(Rust)]`,
-including in inline modules.
-
-Run this check from the repository root before every commit. Fix any
-failures before committing.
-
-```sh
-python3 scripts/check-dialect.py
-```
-
-The [checker](../scripts/check-dialect.py) checks the root declaration and
-scans `src/` for Rust files and Rust dialect overrides. It also reports
-module, line and contract counts.
+[Check the dialect of the interpreter and native tests before committing](development.md#native-rattle-requirements).
 
 ## Formal verification with Rattle
 
-The [default build](../BUILD.bazel) requires proofs for the interpreter
-and its native tests. An unresolved proof obligation fails the build.
-These checks also apply to code without hand-written contracts.
-
-- **Memory and ownership.** The type and borrow checkers track how
-  values are consumed and which references can read or modify them.
-  Rattle generates proof obligations for safety properties that these
-  checks cannot establish on their own.
-- **Arithmetic and indexing.** [Native operators](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#operators-need-proofs)
-  require proofs for integer overflow, nonzero divisors, valid shift
-  counts, narrowing conversions, array bounds and UTF-8 string slice
-  boundaries. For example, `cursor::advance` checks the remaining space
-  before adding. Its contract guarantees the exact position when the
-  step fits and the buffer end otherwise.
-- **Floating point.** Native floating-point arithmetic operators require
-  proof that the result cannot be NaN. Where a filter can legitimately
-  produce NaN, [rjaq’s arithmetic](../src/ops.rt) uses `MaybeNan<f64>`
-  to represent that possibility explicitly.
-- **Function behavior.** Callers establish `requires`. A function must
-  satisfy `ensures` whenever it returns. A `ghost` field can carry an
-  invariant without occupying runtime storage. Under Rattle’s scheduling
-  assumptions, `#[total]` proves termination and rules out panics.
-  `#[unconfined]` permits external I/O and process exit.
-- **Executable.** The `theorem` step checks the program’s contracts and
-  proofs on Rattle’s intermediate representation (MIR), using the
-  [AnTT default tactic](../proofs/Lib.antt). The `verdict` step combines
-  the program and dependency theorems, checks types and produces the
-  executable. The [verified backend](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/compiler/backend/refinement/README.md)
-  carries the MIR guarantees to machine code for this build without
-  foreign code.
-
-After [setup](#build), run the proofs and native tests. The `cmp` commands
-check that the program and test runner match their respective verdict
-outputs byte for byte.
-
-```sh
-bazel build //:rjaq
-bazel test //:rjaq_test --test_output=all
-cmp bazel-bin/rjaq.verdict bazel-bin/rjaq
-cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
-```
-
-For 0.12.0 we also reran the `verdict` step for both targets with
-`--no-fallback` to disable optimizer retries. The outputs matched the
-binaries we tested.
-At [9684458](https://github.com/Constantine3/rjaq/commit/9684458d1b9a8b1daf2d03374a6f8ff5ad839dd6),
-[the dialect check](../scripts/check-dialect.py) counted 62 `#[total]`
-annotations and 218 `ensures` clauses across `src/`. Each operation can
-generate additional proof obligations.
+[Run the proof checks and compare the executables with their verdicts](development.md#formal-verification-with-rattle).
 
 ### Examples of checked contracts
 
-| Module | Contract coverage |
-| --- | --- |
-| [Indexing](../src/index.rt) | Positive and negative offsets, saturated slice boundaries, mixed-radix carries for combinations |
-| [Integer limbs](../src/bigint/limb.rt) | Decimal digits, base decomposition, arithmetic bounds, carries and borrows |
-| [Integer blocks](../src/bigint/block.rt) | Ghost bounds on two-limb blocks, exact add, subtract, decimal extension and multiply-add |
-| [Cursors](../src/cursor.rt) | Progress, saturating bounds, parser depth |
-| [Input modes](../src/planner/mode.rt) | Necessary and sufficient conditions for attempting each optimized reader, and which unmatched group limit to report |
-| [Group limits](../src/aggregate/group_index.rt) | A new group fits within the cap, or the count has already reached the cap |
-| [Grouping byte budget](../src/aggregate/spill.rt) | Check whether a projected row fits without overflowing the byte count |
-| [Group reservations](../src/aggregate/budget.rt) | Verify remaining capacity and exact totals after shrinking, replacing or growing a reservation. Growth preserves other charges up to `usize::MAX` and saturates above it. An old charge larger than the total yields the new charge |
-| [Stream quotas](../src/quota.rt) | Limit and skip emissions, exhaustion and progress |
-| [Unicode](../src/unicode.rt) | Hexadecimal decoding, UTF-16 surrogate validation and scalar reconstruction |
-| [CBOR](../src/cli_formats/cbor/width.rt) | Header width round trips, reserved markers and [bignum conversion](../src/cli_formats/cbor/digits.rt) |
-| [Text formats](../src/cli_formats/text/scalar_rules.rt) | YAML indentation and TOML Unicode escape bounds |
-| [Encoding](../src/builtins/encoding.rt) | Base64 block and alphabet round trips, URI hex pairs |
-| [Regex](../src/builtins/progress.rt) | Forward progress after empty matches and disjoint [word boundaries](../src/builtins/regex.rt) |
-| [Calendar](../src/builtins/calendar.rt) | All month lengths including the Gregorian leap-year rule, day bounds and microsecond decomposition |
-
-[Property tests](../src/laws.rt) check assertions for arbitrary arguments
-under `#[total]` and exercise the compiled code on boundary inputs.
-
-After format validation the [planner](../src/planner.rt) uses the proved
-mode checks to decide which readers it may try. For example, JSON event
-projection requires `--stream` or `--stream-errors` and excludes `-n`, `-s`
-and both group limits. It permits `--seq` with either stream option.
-
-Before any fallback, the planner calls `Mode::group_decision` with the first
-stage reported by the [pipeline recognizer](../src/aggregate.rt). The contracts
-prove that group limits are supported exactly when the original pipeline
-starts with a grouping table and the input is JSON with `-s`, without `-n`,
-`--seq` or `--stream`. With no limits the check always passes. Otherwise
-either limit blocks an unsupported plan, with `--max-group-bytes` taking
-precedence over `--max-groups`.
-
-The proof assumes the recognizer reports the right stage. For example,
-`length` has no grouping table, and `group_by(.k) | . | length` only becomes
-an aggregate in a later rewrite. Neither accepts a limit.
-[Native tests](../src/planner/tests.rt) exercise recognition and compare all
-128 flag combinations with an independent table. [CLI tests](../tests/agent_cli.py)
-check that rejected queries leave stdin unread. Static eligibility cannot
-predict peak RSS, available disk space or the result on arbitrary data.
-[Streaming tests](../tests/streaming.py) cover output, diagnostics and recovery.
+[Find the properties checked in each module](development.md#examples-of-checked-contracts).
 
 ### Limits of the proofs
 
-The guarantees depend on [Rattle’s assumptions and known limitations](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md),
-including the compiler front end and the machine model. Stack or heap
-exhaustion can still stop execution. These proofs do not establish
-termination of arbitrary filters, equivalence to jaq, correctness of
-every codec or any performance bound. We check compatibility with
-[tests](#tests) and measure time and memory [separately](ai-benchmarks.md).
+[Review the assumptions behind the proofs and what remains unchecked](development.md#limits-of-the-proofs).
 
 ## Tests
 
-Run the local suites with Python 3 after setup. For a release comparison,
-pass the official [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) and
-[jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) executables to
-`--stable`. The script prints their versions and uses the supplied binaries.
-The `--reference` option selects the jaq development suite used for local verification.
-
-```sh
-./scripts/test.sh
-./scripts/test.sh --stable /path/to/jq /path/to/jaq
-./scripts/test.sh --reference /path/to/jaq-dev
-```
-
-The release suite compares stream filters, JSON text sequences and scripting
-options with jq. It also checks 260 jaq filter signatures on 2,190 inputs.
-See the [compatibility notes](compatibility.md#jaq-conversions) for the
-differences between the release and development builds.
-
-In GitHub Actions, the `core` job also runs `./scripts/test-stable.sh` after
-the standalone checks. To reproduce it on Linux x86-64, first run
-`./scripts/ci.sh core`, then run `./scripts/test-stable.sh` from the same
-checkout. It checks the CLI against its verdict again, prints its SHA-256
-and uses a temporary directory for the two downloads. Both must match the
-[pinned digests](../scripts/stable.sha256) before either runs. This step
-needs network access and reuses the existing build.
-
-For a quick native run use `bazel test //:rjaq_test --test_output=all`.
-The local suites cover all Unicode scalars, malformed encodings, signed
-index limits, large integers, streaming order, lazy cancellation, format
-conversion, file replacement, regexes and time zones.
-
-The [upstream test driver](../tests/upstream/README.md) runs the original
-Rust workspace as a control and exercises the Rattle executable through
-adapted integration tests, the REPL and the manual. It also checks all
-262 filter signatures across 235 names for name and arity resolution.
-[Runtime comparisons](../tests/filters.py) exercise 261 signatures on 2,183
-inputs against the pinned reference. The upstream Expect script runs
-the remaining interactive `repl/0` filter. The full run requires Make,
-Expect, Rust and jotdown. The driver writes the upstream case report to
-`out/upstream/results.jsonl`.
-
-```sh
-cargo +nightly-2026-08-15 install jotdown@0.10.0 --features=cli --locked
-./scripts/test-upstream.sh ./bazel-bin/rjaq --docs --manual --shell --units --cargo-tests
-./bazel-bin/rjaq --run-tests out/upstream/manual.tests
-```
-
-The full inventory comprises 716 integration and REPL checks, 579 manual
-examples, 100 shell commands and 133 supplemental CLI probes. Only the
-original Rust suite exercises internal Rust APIs directly.
-
-The documentation build and the individual shell examples use Bash as
-`sh` on a temporary PATH to preserve backslashes in the logfmt input.
-GitHub Actions enables `RJAQ_CI_UPSTREAM=1` for the required `core` job.
-After the self-upgrade it runs `python3 scripts/ci-upstream.py` with the
-same proof-checked executable. The script uses a fresh report and example
-directory, checks all 1,528 cases and 1,078 distinct tests against the
-pinned inventory and CLI SHA-256, then replays the generated manual with
-`--run-tests`. Each `Testing` line must match the filter for that case
-number in the verified report, including repeated filters and whitespace.
-The final count must also match. The Cargo control results are separate.
-A failure at any stage fails the job.
-
-To repeat just that stage locally, install the tools above and run
-`python3 scripts/ci-upstream.py` from the repository root after
-`./scripts/ci.sh core`. The latter alone skips the upstream downloads.
+[Run the native and CLI suites or compare results with jq and jaq](development.md#tests).
 
 ### Compare two local builds
 
-Set `BEFORE` and `AFTER` to trusted local executables. Run the [offline
-comparison](../tests/upgrade.py) from the repository root. Give each run a
-fresh directory. To repeat a failure, pass its identifier to `--case`.
-
-```sh
-python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --output out/upgrade
-python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --output out/one --case dotfile
-python3 tests/upgrade_checks.py
-```
-
-The runner records each version and SHA-256 in `report.json`. Each case
-uses a clean working directory per executable and a 5-second timeout.
-Exit 0 means all selected cases passed or matched an allowed transition.
-Exit 1 means a difference or an incorrect answer. Exit 2 signals a setup
-or invocation error. The checks include exact stdout, default stderr,
-status and files, even when both executables produce the same wrong bytes.
-
-A local failure file such as `dotfile.json` includes arguments, hex-encoded
-stdin and starting files, plus observed and expected streams and files.
-A null status indicates a timeout. Inspect replays locally. Share only
-`report.json`, which omits paths, input data and program output.
-
-By default the 0.14.0 to 0.15.0 comparison flags both [documented
-changes](compatibility.md#scripting-options). With `--allow-known` it
-reports `transition` only for exact results in that direction.
-For `dotfile`, CSV becomes JSON. For `in-place-conflict`, truncation
-with success becomes rejection with the original file intact.
-Explicit `--to csv` and `--to json` must still agree.
+[Check an upgrade and replay a failing case offline](development.md#compare-two-local-builds).
 
 #### Structured events
 
-For a release without query preflight on the left and a build with the
-Agent CLI changes on the right, add `--agent-cli after`. Use
-`--agent-cli both` when both builds include them. By default the runner
-probes each program with `--check -n true` and expects the new fields
-on silent success. Two builds can print the same version. Pin the profiles
-when checking a known release pair or testing preflight itself. A pinned
-run also probes both builds. If a selected build exits nonzero or writes
-to either stream, or an unselected build succeeds silently, the runner
-names the side and stops before writing a report.
-
-```sh
-python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --agent-cli after --output out/events
-```
-
-The [event checks](../tests/upgrade_events.py) validate records in order.
-Both builds must preserve framing, required JSON types and locations.
-Extra keys, diagnostic wording and resource measurements may differ.
-A peak must fit its budget. The selected profile also requires the
-documented error codes, logical counters and matching `aggregate` plan.
-A successful `--explain` replacing the older usage error is an
-`addition` only when the new profile applies to the second build alone.
-
-Report schema 2 records each preflight profile. For example, `recovery after stderr[1].status`
-identifies the first stderr record in the second build. JSON false cannot
-replace numeric 0. The [upgrade guide](scripting.md) describes the underlying
-scripting behavior. Add `--discovery` to select report schema 3 and pin
-which builds must list their options. This is independent of preflight.
+[Choose which builds must support preflight and option discovery](development.md#structured-events).
 
 ### Pull request checks
 
-The [GitHub Actions workflow](../.github/workflows/ci.yml) runs two jobs
-on every pull request, on pushes to `main` and on manual runs. Confirm both
-jobs pass on the latest commit. A new push cancels superseded runs only
-on the same pull request.
-The `checks` job covers the dialect, bilingual documentation, charts and
-release metadata. It also rejects broken fixtures and replays a failed
-differential case. It tests the upgrade, benchmark and streaming harnesses
-offline and rejects altered inventory evidence on sealing and repacking.
-Run it without a compiler from the repository root.
-
-```sh
-./scripts/ci.sh check
-python3 tests/ci_checks.py
-python3 tests/release_checks.py
-```
-
-The `core` job uses the [prebuilt compiler](#build) to build the CLI and
-test harness, checks both Rattle verdicts and runs the native tests.
-It then reuses the same executable for the standalone CLI suite, including
-streaming and spills, differential and planner comparisons and a self-upgrade
-with 22 behavioral cases plus discovery. `--discovery both --current-inventory`
-checks each side against the exact source inventory, so identical omissions fail. This offline
-comparison needs no baseline, jq or jaq.
-
-In GitHub Actions, `RJAQ_CI_FORWARD=1` also checks the upgrade from the
-pinned Linux x86-64 release. To replay it locally, run `python3 scripts/ci_forward.py`
-from the repository root after `./scripts/ci.sh core`. It downloads 0.17.0
-with curl, verifies its SHA-256 before execution and compares it with the
-same proof-checked CLI using `--agent-cli both --discovery after`. Even if
-the versions match, only the candidate must list the current options.
-Each run checks a fresh report for 22 passes and one discovery addition.
-
-Run `./scripts/ci.sh core` to use a local compiler. A planner mismatch
-saves the case in `out/core/planner/failure.json` and the input in
-`out/core/planner/input.jsonl`. Normally, replay both `ordinary` and
-`optimized`. For a group-limit check, run only `direct` because the
-whole-input wrapper cannot enforce the limit. Pass the saved arguments
-to `program` and feed it the saved input. Compare the exit status in the
-report and the adjacent stdout and stderr files with the expected results.
-An upgrade failure prints the
-case, report directory and replay command. Supply the case name and a new
-directory. Release verification compares two distinct executables, the
-previous release and the candidate, to produce a fresh `upgrade.json`.
-It also checks the upstream suite and performance.
+[Reproduce the CI jobs locally and investigate failures](development.md#pull-request-checks).
 
 ### Offline general queries
 
-Run this optional suite from the repository root on Linux with GNU time.
-It runs separately from the AI benchmarks and release checks. For a single
-build, omit `--before "$BEFORE"` from both commands below. For a self-check,
-set `BEFORE=./bazel-bin/rjaq`. Choose an available logical CPU for `taskset`.
-
-```sh
-bazel build //:rjaq
-python3 tests/bench_queries.py
-BEFORE=./out/v0.14.0/rjaq-linux-x86_64
-taskset -c 26 python3 scripts/bench-queries.py --suite general --rjaq ./bazel-bin/rjaq \
-  --before "$BEFORE" --repeat 5 --seed 617 > general.jsonl
-python3 scripts/bench-queries.py --suite general --rjaq ./bazel-bin/rjaq \
-  --before "$BEFORE" --repeat 5 --seed 617 --check-report general.jsonl
-```
-
-`copy`, `dynamic`, `update`, `sort` and `input` share a [shuffled trace](../tests/group_scale.py)
-of 200,000 records (7,469,780 bytes). `int` reads empty stdin. After each run,
-including warmup, Python checks the exit status, empty stderr and exact
-stdout bytes against independently computed answers. Elapsed time includes
-GNU time, process startup, reading, writing to a regular file and process
-exit. Fixture generation and output checks happen outside the timer.
-
-Each JSONL row identifies the case and role (`rjaq` or `before`).
-`positions` gives the zero-based slot in the shuffled warmup round followed
-by each measured round. `samples` holds elapsed milliseconds and peak RSS
-in MiB per run. `ms` and `peak_MiB` are separate medians rounded to three
-decimal places. With the same executable paths and options, `--check-report`
-checks coverage, commands, order, digests, samples and medians without
-timing the queries again.
-
-The [paired sample](benchmarks/general-0de13da.jsonl) used commit `0de13da`
-and the local `v0.14.0` release binary. Both print `rjaq 0.14.0` and have
-distinct `binary_sha256` values. The host was a Linux x86-64 KVM guest
-(AMD EPYC 9K65, 32 logical CPUs, CPU 26, Python 3.15.3, GNU time 1.9).
-CPU affinity leaves host contention, clock frequency and cache state
-uncontrolled. Treat these samples as a local check.
+[Measure general queries and validate a saved report](development.md#offline-general-queries).
 
 ### Comparing filter spellings
 
-The `equivalent` suite uses the same timing and validation procedure.
-It shuffles all 14 commands per build together in each round. Omit
-`--before "$BEFORE"` for a single build.
-
-```sh
-BEFORE=./out/v0.14.0/rjaq-linux-x86_64
-taskset -c 26 python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
-  --before "$BEFORE" --repeat 5 --seed 617 > equivalent.jsonl
-python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
-  --before "$BEFORE" --repeat 5 --seed 617 --check-report equivalent.jsonl
-```
-
-Each `family` shares one input. Python checks the answer for every `variant`,
-including the final LF. The reference filters are `.usage.total` (4 path
-variants, answer 314), `.rows | map(.n) | add` (4 sums, answer 16384) and
-`group_by(.call_id) | length` (6 group queries, answer 100000).
-For each build, `time_ratio` and `rss_ratio` divide the variant's unrounded
-median by the corresponding median for `canonical_id` in that family.
-Ratios are rounded to 6 decimal places. The full-input control
-`group.ordinary` has `control` set to true and is excluded from optimization
-targets.
-
-The [paired baseline](benchmarks/equivalent-dbb7fb1.jsonl) used `dbb7fb1`
-and the local `v0.14.0` release on the host above. These queries had the
-three largest peak RSS ratios in both builds after excluding the control,
-ordered by the current build.
-
-| Query | `rjaq` | `before` |
-| --- | ---: | ---: |
-| `group_by(. \| .call_id) \| length` | 19.316× | 19.351× |
-| `group_by(.call_id) \| . \| length` | 15.408× | 15.435× |
-| `(group_by(.call_id) \| length) \| .` | 15.407× | 15.441× |
-
-Matching output on these inputs does not establish that the filters
-produce the same errors or report them in the same order. Timing alone
-cannot identify the execution plan.
+[Compare equivalent filters on the same input](development.md#comparing-filter-spellings).
 
 ### Local verification and benchmarks
 
-Before a release, use a clean, trusted checkout on a quiet Linux x86-64
-machine with AVX2, the [build prerequisites](#build), the test tools above,
-GNU time and curl. Allow space under `TMPDIR` for large inputs and spill
-files. To check the upgrade to 0.18.0 separately, run these commands.
-Set `BEFORE` to the verified 0.17.0 release and use a fresh output directory.
-Both programs support preflight.
-Only 0.18.0 lists options. These checks do not seal an archive.
-
-```sh
-./scripts/ci.sh verify
-./scripts/ci.sh bench
-python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
-```
-
-GitHub Actions enables `RJAQ_CI_SCALE=1` in the required `core` job.
-To replay only the scale stage, run `python3 scripts/ci_scale.py` from the
-repository root after `./scripts/ci.sh core`. It uses the verified CLI and
-the same workloads as `bench`, checks the pinned 0.10.0 control before use,
-then removes the temporary reports. Allow room in `TMPDIR` for large inputs
-and spills. The log reports elapsed time and samples free space on the
-whole scratch filesystem once a second. Other processes affect this reading.
-CI produces no release receipt or published performance measurements.
-
-To investigate input-fold RSS on Linux, replay the 8192-row and 65536-row
-cases on the same host with the verified build and a fixed control.
-
-```sh
-python3 tests/replay_input_rss.py ./bazel-bin/rjaq --pairs 8 --pages > candidate.jsonl
-python3 tests/replay_input_rss.py "$BEFORE" --pairs 8 --pages > control.jsonl
-```
-
-Each line records the executable digest, both peaks in launch order and
-growth in KiB (large minus small). The order alternates. Any failed pair
-makes the replay exit 1 after recording all pairs. Peaks must be below
-8192 KiB and growth must not exceed 2048 KiB. Only GNU time decides these
-checks. Optional `--pages` adds the child's `smaps_rollup` snapshot with
-the highest observed RSS, or `null` if unavailable. Compare `AnonHugePages`
-between runs. A snapshot can miss a peak and cannot establish the cause of
-an earlier failure. This diagnostic is separate from CI.
-
-Run release verification only on a clean, committed candidate with its own
-version and formula. The version must exceed the previous tag reachable
-from the candidate's parent. For example, at [the 0.16.0 release commit](https://github.com/Constantine3/rjaq/commit/9a192ca4336db0fefc0c5d82cd9c221c36441012)
-the preceding tag is `v0.15.1`. Later commits still printing 0.16.0 already
-have `v0.16.0` in their history and cannot repeat that upgrade. The helper
-clears old evidence and checks the previous tag and formula before either
-CI job. The candidate itself can be untagged.
-
-```sh
-./scripts/setup.sh
-tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)
-python3 scripts/release.py verify "$tag"
-```
-
-The [release helper](../scripts/release.py) runs the following steps in order.
-You can also run each step separately to diagnose a failure.
-
-- `./scripts/ci.sh verify` checks the Rattle verdicts for the executable and
-  test harness, runs native, CLI and seeded [differential tests](../tests/differential.py),
-  and checks the pinned jaq inventory. The upstream driver compares 2,183
-  inputs across 261 signatures and 234 names once, checking the signatures
-  against the pinned source. A standalone `./scripts/test.sh --reference`
-  still runs the filter comparisons. Set `JAQ_SOURCE` to reuse a local
-  clone or `JAQ_REFERENCE` to reuse a matching reference binary.
-- `./scripts/ci.sh bench` verifies the SHA-256 of the 0.10.0 baseline,
-  runs the stream, response and group scale tests, and compares the two
-  binaries on budget, summary and trace workloads. Set `RJAQ_BASELINE`
-  to reuse a downloaded binary. Keep other workloads idle while measuring.
-- `tests/upgrade.py` compares the candidate with the previous release.
-  The helper checks both program identities and every case in `upgrade.json`.
-
-The helper writes `out/ci/verification.zip` after all steps pass on the
-same source revision, compiler and executable. Use `--verification DIR`
-or `CI_REPORTS` to choose another report directory. The archive includes
-build identities, native results, differential seeds and counts, the
-per-case upstream report and raw performance samples under `performance/`.
-Each sample pair gives elapsed milliseconds and peak RSS in MiB.
-The reports also record throughput, spill bytes and merge passes.
-Starting with 0.16.0, the archive includes the [MIT license](../LICENSE)
-and [third-party notices](../THIRD_PARTY_NOTICES.md) in `licenses/`. Keep
-this directory with the binary when redistributing it. New archives
-include both the English and Simplified Chinese notices. When repacking
-an extracted archive, keep the complete directory and its original files.
-Use the instructions from the corresponding tag for older releases.
-
-A failed comparison leaves the seed, arguments, input, stdout, stderr
-and exit statuses under `differential/` for local replay. Running either
-step alone invalidates the local `verified.sha256` manifest. Rerun the full
-command before a release. To check an extracted archive, run
-`sha256sum -c verified.sha256` from its root.
+[Check release readiness and diagnose memory growth](development.md#local-verification-and-benchmarks).
 
 ## Linux release rehearsal
 
-See [freezing a branch and running Release CI](release-ci.md) to keep development
-on the main branch moving during verification.
-
-Use a full checkout with the previous release tag, a working pinned compiler
-and a dedicated Linux Homebrew prefix with its dependencies. Allow space
-under `TMPDIR` for a clean Bazel build and a private copy of the prefix.
-Start by updating the program version, both guides and the release notes.
-Describe a user-visible change and link a regression test, measurement or
-installation check. The [release helper](../scripts/release.py) can update
-the formula from the proof-checked binary.
-
-```sh
-./scripts/setup.sh
-tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)
-python3 scripts/release.py formula "$tag"
-```
-
-Review and commit the changes after the dialect and documentation checks.
-Run the following commands on that clean revision. To reuse a successful
-local verification archive from that revision, skip the first command and pass
-`--verification DIR` pointing to the extracted reports.
-
-```sh
-python3 scripts/release.py verify "$tag"
-python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
-```
-
-Before sealing the archive, `verify` runs the [upgrade comparison](../tests/upgrade.py)
-against the previous tag. It checks the old binary against that tag's formula
-before running it. Set `BEFORE` to a local copy to skip that download.
-The performance comparison still uses 0.10.0.
-
-```sh
-python3 scripts/release.py verify "$tag" --previous-binary "$BEFORE"
-python3 -m json.tool out/ci/upgrade.json
-unzip -p out/ci/verification.zip upgrade.json | cmp - out/ci/upgrade.json
-```
-
-Inspect `upgrade.json` for the commit, source tree, both versions, executable
-digests and ordered results. Reports through 0.17.0 keep schema 2 and 22
-cases, including the documented 0.14.0 to 0.15.0 file transitions and the
-first `--explain` addition where applicable. Later candidates require schema 3
-and a final `discovery` row. The helper pins each side by tag. It expects
-an `addition` from 0.17.0 or when new names appear, and a `pass` for
-unchanged inventories. Keep the published set fixed when extending the
-source list. For example, an upgrade from 43 to 44 names requires only
-43 on the older side. Removing a name fails. For each supported side
-the helper checks the count and SHA-256 of the sorted names
-joined by LF without a trailing LF. No errors or timeouts are allowed.
-The manifest covers the report. Repacking checks the same identities and
-outcomes again. Archives without this report require fresh verification.
-Starting a new `verify` run invalidates the prior `release.json` for that tag.
-
-The dry run never publishes. It rejects inconsistent metadata and exercises
-the [negative tests](../tests/release_checks.py). It compares two new source
-exports with independent Bazel output directories, then checks the result
-against the verified binary. Investigate any difference between `build-1`
-and `build-2` before claiming reproducibility.
-
-The helper tests direct installation, a clean Homebrew install and an
-upgrade. It uses separate copies of the supplied prefix with private caches
-and configuration. It seeds the original formula URLs with the staged
-downloads. Pass `--previous-binary FILE` to reuse a local asset matching the
-previous tag's formula. Both paths run the formula tests and verify the
-installed executable. The build record in `out/$tag/release.json` identifies
-the tested tree, Rattle revision and checksums.
-
-To rerun just the installation checks, use the same clean checkout, staged
-binary and `SHA256SUMS`. Set `BEFORE` to the previous release asset. Keep
-`TMPDIR` short enough for Homebrew's Unix sockets. If Homebrew reports
-`Inherited sandbox permits writes to` for the private copy, set `TMPDIR` to a
-short, writable scratch directory outside `/tmp` and retry with Homebrew's
-sandbox enabled.
-
-```sh
-python3 scripts/release.py installed "$tag" --brew-template /path/to/linuxbrew --previous-binary "$BEFORE"
-```
-
-The command needs no compiler. It prints the stage, tag, digest and cases
-for `direct`, `fresh`, `upgrade-before` and `upgrade-after`. Each stage
-checks the private executable, raw NUL bytes, a structured compile error,
-sequence recovery and preservation of the destination on failure.
-Starting with 0.17.0 it also requires silent `--check` success.
-Each stage runs `--capabilities` on the executable inside that prefix.
-Releases through 0.17.0 must reject the flag with the expected usage error.
-Later releases must list exactly the expected long names on every installation path.
-An upgrade checks the previous and candidate tags separately, so an option
-introduced by the candidate is required only after the upgrade.
-
-A failure names the stage, case and differing result. Only a successful
-`dry-run` writes the `installed` summary in `release.json`. Each stage includes
-the inventory count and digest, or `null` for a verified legacy response.
-An installation replay preserves the receipt on success and clears it on
-failure. Installation checks leave `verification.zip` untouched.
-
-After tagging the same tree locally, run `python3 scripts/release.py check "$tag"`
-on that commit. Publish `rjaq-linux-x86_64`, its `SHA256SUMS` file and
-`verification.zip` from the staged directory. Include the archive checksum
-from `verification_sha256` in the release notes. Verify the published binary
-using the direct installation steps and check the archive against that checksum.
+Follow the [Linux release runbook](releasing.md) for local verification,
+installation checks and publication. [Release CI](release-ci.md) validates
+the frozen branch automatically.
 
 ## Scope
 

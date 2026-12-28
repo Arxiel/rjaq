@@ -121,6 +121,37 @@ def check_archive(gallery):
                 raise ValueError(f"{REPORT} historical {name} / {tool} differs from {archive}")
 
 
+def check_development_links(pairs):
+    """Keep existing bookmarks useful even when both translations change together."""
+    from doc_pairs import anchors
+
+    moved = (
+        ("build", "构建"),
+        ("native-rattle-requirements", "原生-rattle-要求"),
+        ("formal-verification-with-rattle", "rattle-形式化验证"),
+        ("examples-of-checked-contracts", "已验证的合约示例"),
+        ("limits-of-the-proofs", "证明的适用范围"),
+        ("tests", "测试"),
+        ("compare-two-local-builds", "对比两个本地构建"),
+        ("structured-events", "结构化事件"),
+        ("pull-request-checks", "拉取请求检查"),
+        ("offline-general-queries", "离线通用查询基准"),
+        ("comparing-filter-spellings", "比较过滤器的不同写法"),
+        ("local-verification-and-benchmarks", "本地验证与基准测试"),
+    )
+    for language, suffix in enumerate(("", ".zh-CN")):
+        guide = [pair[language] for pair in pairs["docs/guide"]]
+        entries = anchors(guide)
+        for route in moved:
+            fragment = route[language]
+            target = f"development{suffix}.md#{fragment}"
+            if fragment not in entries or not any(
+                not kind and label.strip() and url == target
+                for kind, label, url in link_targets(visible_text(guide[entries[fragment]].prose))
+            ):
+                raise ValueError(f"docs/guide{suffix}.md#{fragment} must link to {target}")
+
+
 def check_community():
     """Check GitHub's default files as well as the links used in the PR editor."""
     from doc_pairs import anchors, sections
@@ -231,6 +262,7 @@ def main():
     success = True
     try:
         pairs = paired_sections(report_pending=True)
+        check_development_links(pairs)
         check_notices(pairs["THIRD_PARTY_NOTICES"])
         check_form_links(Path(".github/ISSUE_TEMPLATE/compatibility.yml"),
                          REPOSITORY_BLOB + "main/docs/compatibility")

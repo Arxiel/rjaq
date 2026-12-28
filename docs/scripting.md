@@ -110,6 +110,37 @@ event order, field types, locations and framing. The [field rules](../tests/upgr
 and [failure examples](../tests/upgrade_checks.py) cover both tagged and
 untagged statistics, sequence recovery and terminal diagnostics.
 
+## Exit status after in-place edits
+
+With `-i`, rjaq replaces each file it processes successfully. If you add
+`-e`, the exit status can be 1 or 4 even after a successful replacement.
+This example writes only to a temporary directory.
+
+With `-e`, the last value emitted **across all inputs** determines the
+status. A final `false` or `null` gives 1, any other value gives 0, and
+no output at all gives 4. A fully filtered last file leaves the previous
+result in effect. Here both runs empty `b.json`, but only the first run
+emits a value (`2` into `a.json`).
+
+```sh
+(
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -f "$d/a.json" "$d/b.json" && rmdir "$d"' EXIT
+  printf '2\n' > "$d/a.json"
+  printf '1\n' > "$d/b.json"
+  status=0
+  rjaq -cei 'select(.>1)' "$d/a.json" "$d/b.json" || status=$?
+  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
+  printf '1\n' > "$d/b.json"
+  status=0
+  rjaq -cei 'select(.>1)' "$d/b.json" || status=$?
+  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
+)
+# exit 0, b.json bytes 0
+# exit 4, b.json bytes 0
+```
+
 ## JSON input with a BOM or NUL
 
 Check the exit status before replacing a file with captured output.
@@ -151,6 +182,193 @@ from the valid JSON escape `\u0000` inside a string.
 | 1, then a file with a BOM before 2 | 5, `31 0a` | 5, `31 0a` |
 | Raw NUL after 1 | 5, `31 0a` | 0, `31 0a 32 0a` |
 | Escaped NUL in a string | 0, `22 5c 75 30 30 30 30 22 0a` | 0, `22 5c 75 30 30 30 30 22 0a` |
+
+## NUL-delimited output
+
+Without `-a`, `--raw-output0` writes unquoted strings terminated by a
+`0x00` framing byte and rejects any string containing a decoded NUL.
+Check the exit status of `rjaq` before reading captured bytes, and keep
+binary output in files because shell variables cannot hold NUL bytes.
+The subshell below uses a disposable directory and keeps the failing
+statuses visible.
+
+```sh
+(
+  d=$(mktemp -d) || exit 1
+  trap 'rm -f "$d/input.json" "$d/raw.bin" "$d/out.bin" "$d/quoted.bin"; rmdir "$d"' EXIT
+  printf '%s\n' '["ok","a\u0000b","tail"]' > "$d/input.json" || exit 1
+  rc=0
+  rjaq --raw-output0 '.[]' "$d/input.json" > "$d/raw.bin" || rc=$?
+  echo "$rc"
+  # 2
+  od -An -tx1 "$d/raw.bin"
+  # 6f 6b 00
+  printf 'keep\n' > "$d/out.bin" || exit 1
+  rc=0
+  rjaq --raw-output0 -o "$d/out.bin" '.[]' "$d/input.json" || rc=$?
+  echo "$rc"
+  # 2
+  od -An -tx1 "$d/out.bin"
+  # 6b 65 65 70 0a
+  rjaq -a --raw-output0 '.[]' "$d/input.json" > "$d/quoted.bin"
+  echo "$?"
+  # 0
+  od -An -tx1 "$d/quoted.bin"
+  # 22 6f 6b 22 00 22 61 5c 75 30 30 30 30 62 22 00
+  # 22 74 61 69 6c 22 00
+)
+```
+
+In `input.json`, `\u0000` is a valid JSON escape that decodes to a NUL
+character inside the second string. Redirecting stdout without `-a`
+flushes the earlier result (`6f 6b 00`), writes a diagnostic to stderr,
+omits `tail` and exits with status 2. Staging output with
+[`-o`](guide.md#output-files-and-exit-status) also exits with status 2, while
+leaving an existing `out.bin` intact (`6b 65 65 70 0a`). Adding `-a`
+exits with status 0 and emits three quoted strings, encoding the
+embedded NUL as the ASCII escape `\u0000` (`5c 75 30 30 30 30`) so only
+each trailing `00` byte marks a record boundary.
+
+## Repeated argument names
+
+For valid inputs, if the same name is bound more than once with `--arg`,
+`--rawfile`, `--slurpfile` or `--argjson`, rjaq 0.17.0 applies them in that
+fixed order, whatever order they appear in on the command line, and the last
+binding in that fixed application order wins. So `--argjson` wins over the
+other three and `--slurpfile` wins over `--rawfile` and `--arg`. Repeating
+the same option keeps the last value. Both `$x` and
+`$ARGS.named.x` see the winning value:
+
+```sh
+rjaq -nc --arg x alpha --arg x beta '[$x,$ARGS.named.x]'
+# ["beta","beta"]
+rjaq -nc --argjson x 1 --arg x beta '[$x,$ARGS.named.x]'
+# [1,1]
+```
+
+jq 1.8.2 differs: for valid inputs it takes the first binding on the command
+line, so it keeps `alpha` in the first command, and when `--arg` comes before
+`--argjson` it also keeps the `--arg` value. Do not rely on a repeated name
+when a script must run under both. Give each value its own name and choose
+explicitly in the filter instead, for example
+`rjaq -nc --arg x_text alpha --argjson x_json 2 '$x_json'`, which selects
+the JSON value and prints `2` on rjaq, jq and jaq. In rjaq, an earlier
+binding is still read and checked, so an invalid value or a missing file can
+fail the command even when a later binding wins: `-nc --argjson x 2 --rawfile x missing '[$x,$ARGS.named.x]'` with an absent file exits with
+status 2 on rjaq, with empty stdout and an error on stderr, while jq prints
+`[2,2]` and exits with status 0. An invalid earlier `--argjson x '{' --argjson x 2` fails on rjaq with status 5.
+
+## Output buffering and diagnostics
+
+```sh
+printf '%s\n' '{"ids":[3,5]}' | rjaq --unbuffered -c '.ids[]'
+# 3
+# 5
+printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
+# [["a",0],1]
+# {"kind":"diagnostic","line":1,"column":9,"path":["a",1],"file":"<stdin>","category":"input","message":"Expected another array element at line 1, column 9","status":5,"code":"invalid_input"}
+```
+
+With `--unbuffered`, even a single input that yields multiple outputs flushes
+each result separately. The default can batch until the record ends. Slurping
+still waits for input to finish and staged groups remain private until all
+groups succeed. File replacement still waits for success.
+
+In the last example the first line goes to stdout and the second to stderr.
+Place `--json-errors` first so it is active if a later option fails. Each
+uncaught CLI error produces a single JSON line with `kind` set to `diagnostic`,
+a `category` of `usage`, `compile`, `io`, `input` or `evaluation`, a `message`
+and numeric exit `status`. When available, `file` identifies the input or
+filter that failed. Since 0.18.0, an `io` diagnostic for a failed
+`--rawfile` or `--slurpfile` binding includes the supplied path in `file`,
+even for invalid JSON in a slurp file. If rjaq cannot create, flush or rename
+the temporary file for `-o`, rjaq 0.15.0 reports the destination in `file`
+exactly as supplied. The same applies to the single `usage` diagnostic
+when `-i` and `-o` conflict.
+
+Some diagnostics also include a stable string `code`. If it is missing or
+unknown, use `category` and `status`. Avoid parsing `message`.
+
+| `code` | Meaning |
+|---|---|
+| `unsupported_group_plan` | The query or input mode cannot enforce the requested group limit. |
+| `group_limit_exceeded` | A new key would exceed `--max-groups`. |
+| `group_budget_exceeded` | A row or other required state cannot fit in `--max-group-bytes`. |
+| `spill_disabled` | The next step needs a spill that `--no-spill` forbids. |
+| `spill_io_error` | A spill file operation failed. Check the directory and disk. |
+| `invalid_filter` | The filter or an imported module failed to compile. |
+| `invalid_input` | Parsing an input record failed, including a recovered `--seq` record. |
+
+The code identifies the operation that failed. An accumulator shares
+space with live buffers and can exhaust the remaining budget. Enabling
+spill may free enough space in that case, but cannot fit a single row
+larger than the entire budget. `group_budget_exceeded` alone does not
+predict whether retrying with spill will work.
+
+A recovered record keeps `recoverable` set to `true` and `status` set to `0`.
+User errors from `error(...)` and statistics never receive these codes.
+
+For filter syntax errors, use `file` and the zero-based UTF-8 `byte` to
+locate the error in the full source, including comments and declarations.
+Since 0.15.0, a syntax error in the body of a module loaded with `import`
+or `include` identifies the resolved module path. Starting with 0.18.0, rjaq also
+locates errors in that module's header, including metadata and import aliases.
+For nested modules the location points to the file with the syntax error.
+An offset in `message` can be relative to the parsed body or metadata.
+
+For JSON records, `line` is the first line of the record,
+counted from 1, and the byte offset starts at the beginning of that line.
+Stream errors include the reader's line, `column` and `path`. A column can
+be 0 at a line break.
+
+In this mode `--group-stats` adds a kind of `group-stats` to its counters.
+`--stream-errors` still emits recoverable errors as data on stdout. Expected
+`-e` statuses, explicit filter writes to stderr, the REPL and the test-file
+runner keep their own behavior. See the [compatibility notes](compatibility.md#scripting-options).
+
+## Standard input and a lone dash
+
+Among file names, or after `--args`, rjaq skips a lone `-` without a message.
+With no input files it still reads stdin. If a file is named too, the piped
+records are not read. The usual exit status rules for files, filters and `-e`
+still apply.
+
+Once the filter is given, a `-` after `--` counts as a file named `-`, or as a
+string for `--args`. For example, `rjaq -c . -- -` reads the file named `-`.
+In `rjaq -c -- -` the dash is the filter, so compilation fails with status 3.
+Run these examples in an empty directory.
+
+```sh
+echo 23 > a.json
+echo 42 > ./-
+echo 7 | rjaq -c . - a.json
+# 23
+echo 7 | rjaq -c . /dev/stdin a.json
+# 7
+# 23
+rjaq -c . ./-
+# 42
+rjaq -nc --args '$ARGS.positional' -- -
+# ["-"]
+```
+
+jq 1.8.2 treats `-` differently, so check scripts that you port from it.
+With `7` on stdin and the two files above, each command exits with status 0
+and prints:
+
+| Arguments | rjaq | jq |
+| --- | --- | --- |
+| `-c . -` | `7` | `7` |
+| `-c . - a.json` | `23` | `7`, `23` |
+| `-c . -- -` | `42` | `7` |
+| `-c . ./-` | `42` | `42` |
+| `-nc --args '$ARGS.positional' -` | `[]` | `["-"]` |
+| `-nc --args '$ARGS.positional' -- -` | `["-"]` | `["-"]` |
+
+To read stdin together with files, replace `-` with `/dev/stdin`. Write `./-`
+for a file named `-`, and put `--` after the filter to pass the string `-`.
+Each of these gives the same result in jq. The [option tests](../tests/flags.py)
+pin the rjaq results for a lone `-`.
 
 ## Preflight and diagnostics from 0.17.0
 
