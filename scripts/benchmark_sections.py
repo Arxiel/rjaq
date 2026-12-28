@@ -9,7 +9,7 @@ languages, after resolving each actual URL. Keep repeated and shared links.
 import json
 from pathlib import Path
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 
 from benchmark_history import DIRECTORY, LIVE, load_inventory
 import doc_pairs as docs
@@ -19,6 +19,8 @@ MAP = Path("scripts/benchmark-sections.json")
 REPORT = "docs/ai-benchmarks.md"
 TEMPLATE = ".github/PULL_REQUEST_TEMPLATE.md"
 FORM = ".github/ISSUE_TEMPLATE/performance.yml"
+TRANSLATION = "docs/ai-benchmarks.zh-CN.md"
+TOPICS = "docs/benchmark-history/"
 SURVEY = docs.REPOSITORY_BLOB + "main/" + REPORT + "#choosing-comparison-tools"
 
 
@@ -53,7 +55,7 @@ def check_locales(mapping):
     expect(f"{MAP} historical locales", archives, mapping)
 
 
-def check_editor():
+def check_editor(localized):
     # These URLs are visible while drafting a PR and absent from rendered Markdown.
     comments = docs.COMMENT.findall(Path(TEMPLATE).read_text(encoding="utf-8"))
     urls = [url for text in comments for url in re.findall(r"https://[^\s<>]+", text)
@@ -71,28 +73,66 @@ def check_editor():
     links = [(bool(re.search(r"[\u4e00-\u9fff]", label)), url)
              for kind, label, url in docs.link_targets(docs.visible_text(text))
              if not kind and re.search(r"\w", label)]
-    expect(f"{FORM} comparisons", [(False, SURVEY), (True, SURVEY)], links)
+    expect(f"{FORM} comparisons", [(False, SURVEY), (True, localized)], links)
 
 
-def targets(source, section, pairs, destinations):
-    """Keep each occurrence. '#' is the report root and '@' is an immutable blob."""
+def targets(source, section, pairs, destinations, history):
+    """Normalize checked localized fragments to the corresponding English heading."""
     for kind, label, target in docs.link_targets(docs.visible_text(section.prose)):
         if kind not in ("", "a") or (not kind and not label.strip()):
             continue
         value = docs.resolve(source, target, label, pairs, destinations)
         if isinstance(value, str):
             if value.startswith(docs.REPOSITORY_BLOB) and (
-                    source == REPORT or REPORT in value or source.removesuffix(".md").removesuffix(".zh-CN")
+                    source in history or REPORT in value or source.removesuffix(".md").removesuffix(".zh-CN")
                     in ("docs/guide", "docs/roadmap")):
+                if kind:
+                    raise ValueError(f"{source}: expected a visible Markdown link for {target}")
                 yield "@" + value.removeprefix(docs.REPOSITORY_BLOB)
             continue
-        path, query, _ = value
-        if path == REPORT or (Path(path).is_relative_to(DIRECTORY) and path not in LIVE):
-            if query or path != REPORT and urlsplit(target).fragment:
+        path, query, index = value
+        if path in history or (Path(path).is_relative_to(DIRECTORY) and path not in LIVE):
+            if kind or query or path not in history and urlsplit(target).fragment:
                 raise ValueError(f"{source}: invalid benchmark target {target}")
             if source.startswith(".github/") and not target.startswith(docs.REPOSITORY_BLOB + "main/"):
                 raise ValueError(f"{source}: expected an absolute main URL for {target}")
-            yield "#" + unquote(urlsplit(target).fragment) if path == REPORT else path
+            if path in history:
+                # doc_pairs.resolve checks the *actual* path and fragment before
+                # returning the English page and a locale-independent position.
+                slugs = list(destinations[path])
+                if index and not 1 <= index <= len(slugs):
+                    raise ValueError(f"{source}: inconsistent heading at {target}")
+                slug = slugs[index - 1] if index else ""
+                yield "#" + slug if path == REPORT else path + ("#" + slug if slug else "")
+            else:
+                yield path
+
+
+def layout(mapping, pairs):
+    """Each section has one owner. The overview retains every original bookmark."""
+    topics = mapping.get("topics")
+    expected = mapping.get("sections")
+    if not isinstance(expected, dict) or not isinstance(topics, dict) or REPORT not in topics:
+        raise ValueError(f"{MAP}: missing topics or sections")
+    if "choosing-comparison-tools" not in expected:
+        raise ValueError(f"{MAP}: missing comparison survey")
+    for slug, row in expected.items():
+        if (not isinstance(row, list) or not row or type(row[0]) is not int or not 1 <= row[0] <= 6
+                or not all(isinstance(value, str) for value in row[1:])):
+            raise ValueError(f"{MAP}: invalid section {slug}")
+    owners, translated = {}, {}
+    for page, rows in topics.items():
+        if (page not in pairs or page.endswith(".zh-CN.md") or page != REPORT and not page.startswith(TOPICS)
+                or not isinstance(rows, dict) or not rows):
+            raise ValueError(f"{MAP}: missing or invalid topic pair {page}")
+        for slug, localized in rows.items():
+            if slug in owners or not isinstance(localized, str) or not localized:
+                raise ValueError(f"{MAP}: invalid or duplicate destination for {slug}")
+            owners[slug], translated[slug] = page, localized
+    expect(f"{MAP} topics", sorted(expected), sorted(owners))
+    expect(f"{MAP} registered topics", sorted(page for page in pairs if page.startswith(TOPICS)),
+           sorted(p for page in topics if page != REPORT for p in (page, pairs[page])))
+    return owners, translated
 
 
 def check_sections(inventory=None):
@@ -100,53 +140,76 @@ def check_sections(inventory=None):
     if inventory is None:
         inventory = load_inventory()
     mapping = json.loads(MAP.read_text(encoding="utf-8"), object_pairs_hook=unique)
-    if not isinstance(mapping, dict) or set(mapping) != {"report", "archives", "unlinked", "sections", "incoming"}:
+    keys = {"report", "archives", "unlinked", "sections", "incoming", "topics"}
+    if not isinstance(mapping, dict) or set(mapping) != keys:
         raise ValueError(f"{MAP}: expected a section map")
-    expect(f"{MAP} report", {"en": REPORT, "zh-CN": None, "pending": 342}, mapping.get("report"))
+    expect(f"{MAP} report", {"en": REPORT, "zh-CN": TRANSLATION}, mapping.get("report"))
     check_locales(mapping.get("archives"))
     pages, pairs = docs.discover(False)
     destinations = {name: docs.anchors(items) for name, items in pages.items()}
-    if REPORT not in pages or REPORT in pairs:
-        raise ValueError(f"{REPORT}: review the pending translation and section map in #342")
-    report = pages[REPORT]
-    slugs = destinations[REPORT]
-    expected = mapping.get("sections")
-    if not isinstance(expected, dict):
-        raise ValueError(f"{MAP}: missing sections")
-    expect(f"{REPORT} headings", list(expected), list(slugs))
-    expect(f"{REPORT} heading count", len(expected), len(report) - 1)
-    expect(f"{REPORT} preamble", [], list(targets(REPORT, report[0], pairs, destinations)))
+    owners, translated = layout(mapping, pairs)
+    topics, expected = mapping["topics"], mapping["sections"]
+    history = set(topics) | {pairs[name] for name in topics}
+
+    def links(page, section):
+        return list(targets(page, section, pairs, destinations, history))
+
     linked = []
-    for index, (slug, row) in enumerate(expected.items(), 1):
-        where = f"{REPORT}#{slug}"
-        expect(where, index, slugs[slug])
-        links = list(targets(REPORT, report[index], pairs, destinations))
-        expect(where, row, [report[index].level, *links])
-        linked.extend(link for link in links if link.startswith(f"{DIRECTORY}/"))
+    for en in topics:
+        overview = en == REPORT
+        slugs = [s for s in expected if overview or owners[s] == en]
+        for page in (en, pairs[en]):
+            items = pages[page]
+            start = 1 if overview else 2
+            aliases = [s if page == en else translated[s] for s in slugs]
+            expect(f"{page} headings", aliases, list(destinations[page])[start - 1:])
+            expect(f"{page} heading count", len(aliases) + start, len(items))
+            expect(f"{page} preamble", [], links(page, items[0]))
+            if not overview:
+                if "<!-- release-benchmark:" in Path(page).read_text(encoding="utf-8"):
+                    raise ValueError(f"{page}: the release marker belongs only in {REPORT}")
+                expect(f"{page} title", [1, "#"], [items[1].level, *links(page, items[1])])
+            for index, (slug, alias) in enumerate(zip(slugs, aliases), start):
+                where = f"{page}#{alias}"
+                expect(where, index, destinations[page][alias])
+                row, owner = expected[slug], owners[slug]
+                if owner != en:
+                    # A moved heading must take readers to this exact topic section.
+                    row = [row[0], owner + "#" + slug]
+                elif overview and index == 1:
+                    row = [*row, *(name for name in topics if name != REPORT)]
+                actual = links(page, items[index])
+                expect(where, row, [items[index].level, *actual])
+                if not overview:
+                    # A translated heading or a URL alone is not a translated section.
+                    body = docs.visible_text(items[index].prose.partition("\n")[2])
+                    prose = docs.LINK.sub(r"\2", body)
+                    if not re.search(r"[A-Za-z]" if page == en else r"[\u4e00-\u9fff]", prose):
+                        raise ValueError(f"{where}: missing localized section text")
+                if page == en:
+                    linked.extend(link for link in actual if link.startswith(f"{DIRECTORY}/"))
     expect(f"{MAP} unlinked files", mapping.get("unlinked"), sorted(inventory.keys() - set(linked)))
     if extra := set(linked) - inventory.keys():
         raise ValueError(f"{REPORT}: unregistered data {sorted(extra)}")
 
-    # A translation of the report is pending #342. Both source languages still
-    # point to its English fragments. Validate each URL before comparing routes.
     incoming = mapping.get("incoming")
     if not isinstance(incoming, dict):
         raise ValueError(f"{MAP}: missing incoming links")
     for source in incoming:
-        if source not in pairs or source.endswith(".zh-CN.md"):
+        if source not in pairs or source.endswith(".zh-CN.md") or source in history:
             raise ValueError(f"{MAP}: missing source pair for {source}")
     for source, items in pages.items():
-        if source == REPORT:
+        if source in history:
             continue
         en = pairs[source] if source.endswith(".zh-CN.md") else source
-        links = [link for item in items for link in targets(source, item, pairs, destinations)]
+        routes = [link for item in items for link in links(source, item)]
         # A verified homepage highlight links via the localized comparison page,
         # which always retains the three routes into the historical report.
-        if en == "README.md" and not links and (DIRECTORY / "stable.json").is_file():
+        if en == "README.md" and not routes and (DIRECTORY / "stable.json").is_file():
             page = "docs/stable-comparison" + source.removeprefix("README")
             if any(not kind and label.strip() and target == page for item in items
                    for kind, label, target in docs.link_targets(docs.visible_text(item.prose))):
                 continue
-        expect(source, incoming.get(en, []), links)
-    check_editor()
-    return len(report) - 1, len(linked), len(set(linked))
+        expect(source, incoming.get(en, []), routes)
+    check_editor(docs.REPOSITORY_BLOB + "main/" + TRANSLATION + "#" + translated["choosing-comparison-tools"])
+    return len(expected), len(linked), len(set(linked))

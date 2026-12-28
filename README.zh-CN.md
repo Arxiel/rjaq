@@ -46,7 +46,7 @@ rjaq --version
 
 ## 性能对比
 
-[查看性能对比](docs/stable-comparison.zh-CN.md)或查阅[历史测试和原始样本](docs/ai-benchmarks.md#stable-releases)。
+[查看性能对比](docs/stable-comparison.zh-CN.md)或查阅[历史测试和原始样本](docs/ai-benchmarks.zh-CN.md#历史稳定版)。
 
 ## 智能体工作流
 

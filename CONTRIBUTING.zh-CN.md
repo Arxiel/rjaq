@@ -95,14 +95,14 @@ python3 tests/release_checks.py
 - 两种语言共用同一张 [rjaq 标志](docs/rjaq-logo.png)。
   [图表生成脚本](scripts/benchmark_charts.py)用陶土橙突出 rjaq，浅色模式用
   `#B8745D`，深色模式用 `#D9957E`。
-  修改图表样式或[稳定版对比表](docs/ai-benchmarks.md#stable-releases)后，运行
+  修改图表样式或[历史对比表](docs/ai-benchmarks.zh-CN.md#历史稳定版)后，运行
   `python3 scripts/benchmark_charts.py`，再检查中英文文档。
 - 优化时请遵循[项目维护说明](AGENTS.zh-CN.md)，对比改动前后的构建，记录各自的提交和 SHA-256
   摘要，把原始样本保存在 `docs/benchmarks/` 中，同时报告性能提升和退化。
 
 ## 选择对比工具
 
-每次做基准测试或设计评审时，都要按本次任务[重新调研对比工具](docs/ai-benchmarks.md#choosing-comparison-tools)。
+每次做基准测试或设计评审时，都要按本次任务[重新调研对比工具](docs/ai-benchmarks.zh-CN.md#选择对照工具)。
 查阅上游最新文档和发布记录，补充新发现的相关项目。记录日期、项目网址、确切版本或提交、
 命令、实测行为和局限，说明 rjaq 应借鉴或避免哪些做法。
 
@@ -110,8 +110,8 @@ python3 tests/release_checks.py
 将标签、提交、构建标识和摘要保存在机器可读的证据中。新增的 README 亮点、基准报告正文、
 表格和图表只写工具名和观察日期，省去版本号。两种语言的 README 都可以精选经验证的优势，
 注明工作负载和条件，直接链接到包含较慢结果、排除项和原始数据的完整对比。
-源码构建和历史测量要分别标注。[#310](https://github.com/Constantine3/rjaq/issues/310)
-迁移要求版本号的校验前，请保留原有历史链接。
+源码构建和历史测量要分别标注。将 [#310](https://github.com/Constantine3/rjaq/issues/310)
+的当前横评与历史表格及其原始发行版信息分开保存。
 
 在相同条件下运行每个适用的工具。每个工具在每项用例上都要给出经核验的结果或排除依据。
 各工具的原生等价写法与完全相同的命令分组列出，只对核验一致的结果排名。

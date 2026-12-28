@@ -8,6 +8,16 @@
     "README.md",
     "SECURITY.md",
     "THIRD_PARTY_NOTICES.md",
+    "docs/ai-benchmarks.md",
+    "docs/benchmark-history/event-paths.md",
+    "docs/benchmark-history/grouped-and-filtered-sums.md",
+    "docs/benchmark-history/grouping-and-spill.md",
+    "docs/benchmark-history/indexed-summaries-and-selection.md",
+    "docs/benchmark-history/paths-and-projections.md",
+    "docs/benchmark-history/planning-and-memory.md",
+    "docs/benchmark-history/sums-and-folds.md",
+    "docs/benchmark-history/traces-and-joins.md",
+    "docs/benchmark-history/upgrades-and-tools.md",
     "docs/compatibility.md",
     "docs/development.md",
     "docs/guide.md",
@@ -26,7 +36,5 @@
     "docs/guide.md": 850,
     "docs/ai-benchmarks.md": 350
   },
-  "pending": {
-    "docs/ai-benchmarks.md": 342
-  }
+  "pending": {}
 }

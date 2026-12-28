@@ -114,7 +114,7 @@ Explain any limit change in the PR with before and after counts in both language
 - Reuse the [rjaq logo](docs/rjaq-logo.png) in both languages. The
   [chart generator](scripts/benchmark_charts.py) highlights rjaq in terracotta
   (`#B8745D` in light mode and `#D9957E` in dark mode). After changing the chart style or
-  [stable comparison](docs/ai-benchmarks.md#stable-releases), run
+  [historical comparison](docs/ai-benchmarks.md#stable-releases), run
   `python3 scripts/benchmark_charts.py` and check both languages again.
 - For optimizations, follow [AGENTS.md](AGENTS.md). Compare both builds,
   record their revisions and SHA-256 digests, save raw samples under
@@ -134,8 +134,8 @@ version numbers in new README highlights, benchmark prose, tables and charts.
 Both READMEs may feature selected verified strengths with the workload,
 conditions and a link to the full comparison, including slower results,
 exclusions and raw data. Label source builds and historical runs separately.
-Keep the existing historical link intact until [#310](https://github.com/Constantine3/rjaq/issues/310)
-migrates the check that requires its version number.
+Keep the live comparison from [#310](https://github.com/Constantine3/rjaq/issues/310)
+separate from the historical tables and their original release identities.
 
 Run each applicable tool under the same conditions. Show a checked result or
 the evidence for exclusion for every tool and case. Keep native equivalents

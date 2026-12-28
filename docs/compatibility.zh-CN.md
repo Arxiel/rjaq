@@ -4,7 +4,7 @@
 
 [English](compatibility.md) | 简体中文
 
-[使用指南](guide.zh-CN.md) · [升级脚本](scripting.zh-CN.md) · [AI 基准测试](ai-benchmarks.md)
+[使用指南](guide.zh-CN.md) · [升级脚本](scripting.zh-CN.md) · [AI 基准测试](ai-benchmarks.zh-CN.md)
 
 正式版的差异见[脚本调用选项](#脚本调用选项)、[jaq 类型转换](#jaq-类型转换)、
 [流式过滤器](#流式过滤器)和 [JSON 文本序列](#json-文本序列)。

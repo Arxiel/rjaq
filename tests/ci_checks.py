@@ -184,6 +184,14 @@ def check_inventory(work, check):
             shutil.copy(ROOT / path.relative_to(work), path)
         if not migrating:
             zh.write_text(translation)
+    for name in ("docs/ai-benchmarks.md", "docs/benchmark-history/grouping-and-spill.md"):
+        en = work / name
+        zh = en.with_suffix(".zh-CN.md")
+        for page in (en, zh):
+            page.unlink()
+        check(1, f"Missing required documentation pair: {name} and {zh.relative_to(work)}")
+        for page in (en, zh):
+            shutil.copy(ROOT / page.relative_to(work), page)
     check(0, "Benchmark charts are up to date")
 
 
@@ -308,8 +316,11 @@ printf true
     check(1, "is not a checked archive target")
     for page, original in originals.items():
         page.write_text(original)
-    reject(docs / "ai-benchmarks.md", "#scale-with-the-number-of-groups", "#missing-archive-section",
-           "is not a checked archive target")
+    for suffix in ("", ".zh-CN"):
+        reject(docs / f"benchmark-history/grouping-and-spill{suffix}.md", "#scale-with-the-number-of-groups",
+               "#missing-archive-section", "is not a checked archive target")
+    reject(docs / "ai-benchmarks.zh-CN.md", "grouping-and-spill.zh-CN.md#溢写到磁盘",
+           "grouping-and-spill.zh-CN.md#嵌套分组与输出", "docs/ai-benchmarks.zh-CN.md#溢写到磁盘")
     reject(docs / "release-ci.zh-CN.md", "(releasing.zh-CN.md)", "(missing-release.zh-CN.md)",
            "docs/release-ci.zh-CN.md -> missing-release.zh-CN.md")
     switch = "[简体中文](guide.zh-CN.md)"
@@ -679,7 +690,6 @@ def check_benchmarks(work, check):
     log = work / f"docs/benchmarks/v{version}.jsonl"
     label = f"rjaq {version}"
     link = f"[{label}](benchmarks/v{version}.jsonl)"
-    comparison = f"[{label}](docs/ai-benchmarks.md#stable-releases)"
     docs = [work / name for name in ("README.md", "README.zh-CN.md")]
     row = dict(program="rjaq", version=label, sha256=digest, bytes=7 * 2**20,
                samples=[[5, 2], [1, 6], [3, 4]])
@@ -690,10 +700,14 @@ def check_benchmarks(work, check):
         switch = "[English](README.md) | 简体中文" if doc == docs[1] else "English | [简体中文](README.zh-CN.md)"
         return f"# rjaq\n\n{switch}\n\n"
 
+    def comparison(doc):
+        target = "ai-benchmarks.zh-CN.md#历史稳定版" if doc == docs[1] else "ai-benchmarks.md#stable-releases"
+        return f"[{label}](docs/{target})"
+
     def fixture(kind="current", cli=version, package=version, asset=digest, rows=None):
         report.write_text(re.sub(r"release-benchmark: (current|historical)", "release-benchmark: " + kind, text))
         for doc, suffix in zip(docs, ("", ".zh-CN")):
-            doc.write_text(home(doc) + f"{comparison} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
+            doc.write_text(home(doc) + f"{comparison(doc)} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
                            f"![chart](docs/public-benchmarks{suffix}.svg)\n")
         source.write_text(re.sub(r'println!\("rjaq [0-9.]+"\)', f'println!("rjaq {cli}")', original))
         formula.write_text(f'  version "{package}"\n  sha256 "{asset}"\n')
@@ -715,6 +729,28 @@ def check_benchmarks(work, check):
     report.write_text(report.read_text().replace("30.12 / 2.32", "90.12 / 2.32", 1))
     check(1, "differs from docs/benchmarks/")
     shutil.copy(ROOT / "docs/ai-benchmarks.md", report)
+    suite = "| `public` | 24 | 12 | 5 |"
+    assert suite in report.read_text()
+    report.write_text(report.read_text().replace(suite, suite.replace("12", "11")))
+    check(1, "changed the archived suites")
+    shutil.copy(ROOT / "docs/ai-benchmarks.md", report)
+    localized = report.with_suffix(".zh-CN.md")
+    original_zh = localized.read_text()
+    for old, new, diagnostic in [
+        ("30.12 / 2.32", "90.12 / 2.32", "differs from docs/ai-benchmarks.md"),
+        ("读取消息数和最终 token 数", "读取角色", "changed the historical workloads"),
+        ("![公开数据集](public-benchmarks.zh-CN.svg)", "<!-- ![公开数据集](public-benchmarks.zh-CN.svg) -->",
+         "must link public-benchmarks.zh-CN.svg"),
+        ("![公开数据集](public-benchmarks.zh-CN.svg)", "`![公开数据集](public-benchmarks.zh-CN.svg)`",
+         "must link public-benchmarks.zh-CN.svg"),
+        ("public-benchmarks.zh-CN.svg", "public-benchmarks.svg", "must link public-benchmarks.zh-CN.svg"),
+        ("[完整对比](stable-comparison.zh-CN.md)", "完整对比", "must link the full comparison"),
+        ("### 测量记录", "### 测量记录\n<!-- release-benchmark: historical -->", "single marker"),
+    ]:
+        assert old in original_zh
+        localized.write_text(original_zh.replace(old, new, 1))
+        check(1, diagnostic)
+    localized.write_text(original_zh)
     originals = [page.read_text() for page in docs]
     for page, prior, heading in zip(docs, originals, ("## Benchmarks", "## 性能对比")):
         page.write_text(prior.replace(heading + "\n\n", heading + "\n\n999.25 ms\n\n"))
@@ -741,7 +777,7 @@ def check_benchmarks(work, check):
     valid_legacy()
     # A text-only highlight is checked against the samples too.
     for doc in docs:
-        doc.write_text(home(doc) + f"{comparison} 3.00 ms\n")
+        doc.write_text(home(doc) + f"{comparison(doc)} 3.00 ms\n")
     valid_legacy()
     for doc in docs:
         doc.write_text(doc.read_text().replace("3.00 ms", "99.00 ms"))
@@ -767,7 +803,7 @@ def check_benchmarks(work, check):
     for targets in ([docs[0]], [docs[1]], docs):
         fixture()
         for doc in targets:
-            doc.write_text(doc.read_text().replace(comparison, comparison.replace(label, "rjaq 7.7.7")))
+            doc.write_text(doc.read_text().replace(comparison(doc), comparison(doc).replace(label, "rjaq 7.7.7")))
         check(1, f"{targets[0].name} must link the benchmark to the {label} comparison")
     fixture()
     docs[1].write_text(docs[1].read_text().replace(".zh-CN.svg", ".svg"))
