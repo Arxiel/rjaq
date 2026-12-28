@@ -160,6 +160,25 @@ def fixtures(jaq_release=False):
     yield 'strptime("%s")', "-1", [1969, 11, 31, 23, 59, 59, 3, 364]
     yield 'strptime("%F %T.%f")', "1970-01-01 01:02:03.123456789", [1970, 0, 1, 1, 2, 3.123456789, 4, 0]
     yield 'try strptime("%Y") catch null', "2024", None
+    for iso, civil, expected in [
+        ("2020-W01-2", "2019-12-31", [2019, 11, 31, 0, 0, 0, 2, 364]),
+        ("2020-W53-5", "2021-01-01", [2021, 0, 1, 0, 0, 0, 5, 0]),
+        ("2069-W01-1", "2068-12-31", [2068, 11, 31, 0, 0, 0, 1, 365]),
+        ("2069-W01-2", "2069-01-01", [2069, 0, 1, 0, 0, 0, 2, 0]),
+        ("2099-W53-4", "2099-12-31", [2099, 11, 31, 0, 0, 0, 4, 364]),
+        ("2099-W53-5", "2100-01-01", [2100, 0, 1, 0, 0, 0, 5, 0]),
+    ]:
+        for week, calendar, value in [
+            ("%G-W%V-%u", "%F", iso),
+            ("%g-W%V-%u", "%F", iso[2:]),
+            ("%g-W%V-%u", "%Y-%m-%d", iso[2:]),
+        ]:
+            yield f'strptime("{week} {calendar}")', f"{value} {civil}", expected
+            yield f'strptime("{calendar} {week}")', f"{civil} {value}", expected
+    yield 'try strptime("%G-W%V-%u") catch null', "2021-W53-1", None
+    for year in ("10000", "-10000"):
+        yield 'try strptime("%G-W%V-%u %5Y-%m-%d") catch null', f"2020-W01-3 {year}-01-01", None
+        yield 'try strptime("%F %5G") catch null', f"2020-01-01 {year}", None
     expected_date = [2024, 1, 29, 1, 2, 3, 4, 59]
     for alias in ("F", "T", "R", "D", "r", "X", "x", "c"):
         pattern = f"%F %T %%{alias}"
