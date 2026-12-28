@@ -8,6 +8,55 @@ first. [Release CI](release-ci.md) checks a frozen branch while development
 continues on the main branch. It cannot publish. Maintainers must complete
 local verification before publishing manually.
 
+## Choose the version
+
+Compare the proposed release with the last published stable tag. Choose the
+highest applicable change below. Roadmap targets remain provisional.
+Issue counts, elapsed time and a green build alone never trigger a release.
+
+| Change users can verify | Version decision |
+| --- | --- |
+| Documentation, tests, CI, a benchmark refresh or internal refactoring alone | Keep the current version. |
+| Restore documented behavior, fix installation or improve a specific query within its existing contract | Increment the patch number. Include a reproducer or paired measurements. |
+| Add a flag, query feature, format or supported platform, deprecate an interface, or meet a new workload or resource guarantee | Increment the minor number and reset the patch number to zero. Demonstrate the new capability at its boundary. |
+| Require a change to a previously supported script | During `0.x`, use the next minor release and call out the break. After `1.0.0`, increment the major number and reset both lower numbers to zero. |
+
+An isolated fix for a wrong result, lost data or a broken installation can
+ship as a patch before a planned feature. Keep unrelated features out of that
+patch. Back a single-query speedup with reproducible measurements. A new resource
+guarantee also needs a stated limit and a regression check at that limit.
+Report slowdowns and increases in memory or disk use alongside improvements.
+
+Review existing invocations for changes to defaults, input parsing, output
+bytes and order, file replacement, exit status, structured diagnostics and
+resource limits. For a break, identify affected scripts, give old and new
+commands and test the migration. Prefer an opt-in transition. A deprecation
+must name the replacement and the earliest release that can remove the old
+behavior. Never replace the files of an already published version.
+
+The `0.x` rules are rjaq policy. Adopt `1.0.0` only after maintainers approve
+a documented public interface with regression coverage, supported platforms,
+an upgrade path, a deprecation policy and a maintenance commitment. Then use
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) for that interface.
+
+## Decide when to ship
+
+Record the previous tag, proposed version, user outcome and reason for the
+version choice in the candidate PR. Link the acceptance tests, required items
+and any deferred work. An isolated patch can use its regression report.
+For a milestone, finish the required scope on `main` and verify the combined
+result with `checks` and `core`. Optional tasks and later milestones can proceed
+independently. Block the release for a known wrong result, data loss, a failed
+install or upgrade, an unplanned compatibility break, or a failed required check.
+If the scope changes, reassess the version and record the decision.
+
+Freeze the reviewed candidate on `release/*`. Follow the procedure below and
+[Release CI](release-ci.md) on the same revision. Verify the upgrade from
+the previous stable release, complete benchmarks, reproducible builds, and
+fresh and upgraded Homebrew installs. Review both languages, examples,
+changelogs and charts. A changed candidate needs fresh evidence. Publish only
+with maintainer approval, then verify the public download and installation.
+
 ## Prepare the candidate
 
 Use a full checkout with the previous release tag, a working pinned compiler

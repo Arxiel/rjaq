@@ -24,10 +24,13 @@ The [milestone](https://github.com/Constantine3/rjaq/milestone/8) has no release
 - Count repeated keys without spilling when the counts fit the grouping budget.
   Sum array lengths without keeping the contents of every message.
 - Read one CSV or TSV column or count fields without buffering skipped columns.
-  Once the scanner lands, add an optional `--max-row-bytes` limit. The default stays unlimited.
+  Add an optional `--max-row-bytes` limit. The default stays unlimited.
 - Compare memory and spill across two builds, then replay the agreed limits in required CI.
 - Fix XML exports and in-place edits so adjacent text cannot form `]]>`.
   Escape bare `&` in text and attributes while preserving existing references.
+
+The new row limit makes this a minor release. Freeze the candidate after the
+required work in the tracker passes on `main`. The proposals below can ship later.
 
 ## Proposals
 
@@ -47,7 +50,8 @@ Follow the [code of conduct](../CODE_OF_CONDUCT.md) and
 [report security issues privately](../SECURITY.md).
 See the [MIT license](../LICENSE) and [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Each release needs evidence of a user-visible improvement.
+Under the [version policy](releasing.md#choose-the-version), compatible fixes and local optimizations can ship as `0.x` patches.
+New capabilities, resource guarantees and breaking changes require a minor release. [Check release readiness](releasing.md#decide-when-to-ship).
 See the [changelog](../CHANGELOG.md) for upgrade notes,
 [GitHub Releases](https://github.com/Constantine3/rjaq/releases) for downloads
 and checksums, and the [comparison](stable-comparison.md) for timing and peak memory.
