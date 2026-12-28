@@ -8,8 +8,8 @@
     "path": [
       "Measuring rjaq on AI logs [1]"
     ],
-    "en": "fbc984c71911ddb9d9e50c1b445bd6e5b4b1307b6bfe2700c5b01919b1df4fdb",
-    "zh-CN": "6d537299000abfac052c0581a99eff3cdde0af715b8314372b909377f11499ee"
+    "en": "c62443ec300bcbf6d0530428a001bdf497a7eb6a5849e07ab3118e18492413cd",
+    "zh-CN": "f5c515c15800cb4d145ff40580a939c975c6e5c1161299929433d6c9c4d1bbce"
   },
   {
     "path": [
@@ -732,7 +732,15 @@
       "Measuring rjaq on AI logs [1]",
       "Counting repeated keys under a grouping budget [1]"
     ],
-    "en": "901a6b5747d46308a794e71f16959e2d9d683cd77cb4b99232624bb2bb57a6a5",
-    "zh-CN": "0986f58af1d29dc1071c43152f89b9999f905259395eca881ccee2a694473b28"
+    "en": "9f91015fe7d08c9d363702d0d25e145d60085e43e2780e163d0f9d51009aa1fe",
+    "zh-CN": "d135eca285fe21c7f867179b3f4dca476cb34c344570dfad97bb9ab60a8167db"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "Summing array lengths in wide records [1]"
+    ],
+    "en": "c3d887db901f270c29c780c7f47e600486e8e72e3d8c3285461d1d5d54ff47a5",
+    "zh-CN": "3008a974ad68e66faef56217fcc9291d9080c5e06ab0398ec810511946ffedee"
   }
 ]

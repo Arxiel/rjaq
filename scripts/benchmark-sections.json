@@ -123,6 +123,9 @@
     },
     "docs/benchmark-history/repeated-counts.md": {
       "counting-repeated-keys-under-a-grouping-budget": "受限分组预算下的重复键计数"
+    },
+    "docs/benchmark-history/slurped-lengths.md": {
+      "summing-array-lengths-in-wide-records": "宽记录中的数组长度求和"
     }
   },
   "sections": {
@@ -436,12 +439,25 @@
       "docs/benchmarks/repeated-counts/survey/repeat.json",
       "docs/benchmarks/repeated-counts/survey/source-only.json",
       "docs/benchmarks/repeated-counts/paths.example.json"
+    ],
+    "summing-array-lengths-in-wide-records": [
+      2,
+      "docs/benchmarks/slurped-lengths/measure/builds.json",
+      "docs/benchmarks/slurped-lengths/final/manifest.json",
+      "docs/benchmarks/slurped-lengths/final/samples.jsonl",
+      "docs/benchmarks/slurped-lengths/final/summary.json",
+      "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json",
+      "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.json",
+      "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.jsonl",
+      "docs/benchmarks/slurped-lengths/probes/manifest.json",
+      "docs/benchmarks/slurped-lengths/probes/probes.jsonl"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",
       "#filtered-sums-over-nested-fields",
       "#streaming-slurped-add-with-a-default",

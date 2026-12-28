@@ -10,6 +10,9 @@
 
 ## 尚未发布
 
+- 对 `map(.messages | length) | add` 这类一次读入后求和的查询，现可校验选中的数组而不保留其元素。
+  [宽记录测试](docs/ai-benchmarks.zh-CN.md#宽记录中的数组长度求和)的峰值 RSS 从 10,852 KiB 降至 2,408 KiB。
+  `question` 小样的耗时从 2.51 ms 增至 2.63 ms。普通求值仍可能保留整个数组。
 - 指定 `--max-group-bytes` 后，直接执行 `group_by(.status) | map(length)`
   可以在内存里累计重复键的计数。[30,000 行的示例](docs/ai-benchmarks.zh-CN.md#受限分组预算下的重复键计数)
   现在用 64 KiB 预算和 `--no-spill` 即可成功。不同键较多时仍可能需要磁盘空间。
