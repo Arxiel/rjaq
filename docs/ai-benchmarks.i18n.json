@@ -8,8 +8,8 @@
     "path": [
       "Measuring rjaq on AI logs [1]"
     ],
-    "en": "f3fd8fe719d0d7fcd64f0ee71f0c847f8552a59fe9af072036b7c221a1030651",
-    "zh-CN": "515d6442ea3a8c0249e7a706a9e28c8c2b776a823641591335530da90528b442"
+    "en": "d7b1ebc7eb55c68898fd154ccffe70e71b9a416b062cdaa6d2a3972724591ce4",
+    "zh-CN": "e65cdbffd28cbd5696dcd51ad038b11cbe6c3b9b263e276880a75630cef1d398"
   },
   {
     "path": [
@@ -738,25 +738,33 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Counting repeated keys under a grouping budget [1]"
+      "[Counting repeated keys under a grouping budget](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget) [1]"
     ],
-    "en": "9f91015fe7d08c9d363702d0d25e145d60085e43e2780e163d0f9d51009aa1fe",
-    "zh-CN": "d135eca285fe21c7f867179b3f4dca476cb34c344570dfad97bb9ab60a8167db"
+    "en": "0e4c952c8c54ca872ffc0adad1e080fb34f4855f34a590b0cceaa6ca89448efa",
+    "zh-CN": "18bfb02bc24060895d0adf716430c2244335a9e86f4292343a86f78acdf5f7bb"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Summing array lengths in wide records [1]"
+      "[Summing array lengths in wide records](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records) [1]"
     ],
-    "en": "d5e591b633aee7b82c89e89389a29aaa85fbe2b5ca2f00ebad7e5da0d006d64b",
-    "zh-CN": "7bf1ea4803e6379720a6c85d7e44c992c8e08b323ac99494305c4019fd208b30"
+    "en": "3106a1c58b8dbec97aba47f02be062a51e6306550a1e5eed32a263dd2fea79a4",
+    "zh-CN": "8bd133b43a9a6adcaba1d6762d77ffcc064c7a142dc40b0f2f1d558fed2e8c17"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Skipping wide CSV and TSV fields [1]"
+      "[Skipping wide CSV and TSV fields](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields) [1]"
     ],
-    "en": "df790f9b0333d355aac1d21e8e8c1e88ef885cf8e0e75d4396719c00c72ffb1a",
-    "zh-CN": "ac91447d77e0e5a447441188d73573f6773399b36c048e8878e7f0a7fec5ad1c"
+    "en": "9d0938e8659b8a95b310411dbddcefa1fe43eacf091d65c7c1c8c3bbfed8c1f1",
+    "zh-CN": "b3dc7d7dd97b819a189dc7430e0767f9cd39104c9024dc1693935fc81a6ee5a1"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill) [1]"
+    ],
+    "en": "b6fc0ab6fa6022283d6483f3becf36ed154098c6d5cf0f67c5389515165f9cd4",
+    "zh-CN": "037f6b8dbcd2743fc3ca4b8688a68cf686b689dc3dd192614f8eb09d6c4f46b0"
   }
 ]

@@ -1,0 +1,825 @@
+{
+ "controls_sha256": "021e5e117ec15b68bf3689962972f4a0ae2dfc593e74c730d56a0ba36a5ce44b",
+ "extra": {
+  "aiofiles": {
+   "asset": "https://files.pythonhosted.org/packages/bc/8a/340a1555ae33d7354dbca4faa54948d76d89a27ceef032c8c3bc661d003e/aiofiles-25.1.0-py3-none-any.whl",
+   "sha256": "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695",
+   "source": "https://pypi.org/project/aiofiles/25.1.0/",
+   "version": "25.1.0"
+  },
+  "flatjsonl": {
+   "asset": "https://github.com/vearutop/flatjsonl/releases/download/v0.10.8/linux_amd64.tar.gz",
+   "binary_sha256": "84adb635f68f4775a526ceaca7a9122265feeb0170cec2659dcb44c572298326",
+   "docs": "https://github.com/vearutop/flatjsonl/blob/v0.10.8/README.md",
+   "project": "vearutop/flatjsonl",
+   "published_at": "2026-12-11T15:30:21Z",
+   "sha256": "5f215a5e94e4c21e48d4630c72c75fa74cf8846000a635a91dc8d04526d43f21",
+   "size": 17731407,
+   "source": "https://github.com/vearutop/flatjsonl/releases/tag/v0.10.8",
+   "tag": "v0.10.8",
+   "version": "0.10.8"
+  },
+  "jonq": {
+   "asset": "https://github.com/duriantaco/jonq/releases/download/v0.3.4/jonq-0.3.4-py3-none-any.whl",
+   "docs": "https://github.com/duriantaco/jonq/blob/v0.3.4/README.md",
+   "launcher_sha256": "0f9a7933295215748b4a6e34bc8b3c1de974d9006342202282ec7a7755c34f53",
+   "launcher_source": "#!/usr/bin/python3.11 -IBS\nfrom pathlib import Path\nimport sys, os\nhome=Path(__file__).resolve().parent\nos.environ['PATH']=str(home)+':/usr/bin:/bin'\nsys.path.insert(0,str(home.parent/'site'))\nfrom jonq.main import entrypoint\nsys.exit(entrypoint())\n",
+   "project": "duriantaco/jonq",
+   "published_at": "2026-04-30T01:08:34Z",
+   "sha256": "04dea0e0fe2b47587724bcfbc512d3c14a7d52dc55d21f543eb59c22f2aee65d",
+   "size": 49202,
+   "source": "https://github.com/duriantaco/jonq/releases/tag/v0.3.4",
+   "tag": "v0.3.4",
+   "version": "0.3.4"
+  },
+  "jq": {
+   "sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+   "source": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+   "version": "1.8.2"
+  },
+  "orjson": {
+   "asset": "https://files.pythonhosted.org/packages/cd/cc/c0874f13819ae346d69ca00d074d464710b494abd4442bdebf75ac404a98/orjson-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "sha256": "89bcf2d4bc6c9a7e1763c8cf534f38712e66b76a0fefda7fb7785462f0d635e4",
+   "source": "https://pypi.org/project/orjson/3.13.0/",
+   "version": "3.13.0"
+  },
+  "python": {
+   "sha256": "cbbc2302257d877db3f18d8f7ad306f46a681f483f7d364ecab1501f63dbeb25",
+   "version": "3.11.6"
+  },
+  "site_sha256": "c8a6198dd0b7f797bbb413da24004cd1b8c6da568a970299a4571810bfb110d1"
+ },
+ "extra_sha256": "d66cad44904a19c8782101c8aa61d5a046bc8822a85f5f654f013b6508d82781",
+ "profiles": {
+  "dasel": {
+   "default": [
+    "-i",
+    "json",
+    "-o",
+    "json",
+    "--compact",
+    "(messages[0].usage.total_tokens ?? false).if (typeOf($this) == \"bool\") { if ($this) { true } else { 0 } } else { $this }"
+   ],
+   "event": null,
+   "full": [
+    "-i",
+    "json",
+    "-o",
+    "json",
+    "--compact",
+    "$this"
+   ],
+   "value": [
+    "-i",
+    "json",
+    "-o",
+    "json",
+    "--compact",
+    "messages[0].content"
+   ]
+  },
+  "dsq": {
+   "default": [
+    "{input}",
+    "select case when coalesce(json_type(messages,'$[0].usage.total_tokens'),'null') in ('false','null') then 0 else ifnull(json_quote(json_extract(messages,'$[0].usage.total_tokens')),0) end as t from {} order by rowid"
+   ],
+   "event": null,
+   "full": [
+    "{input}",
+    "select json_object('messages',json(messages)) as t from {} order by rowid"
+   ],
+   "value": [
+    "{input}",
+    "select json_quote(json_extract(messages,'$[0].content')) as t from {} order by rowid"
+   ]
+  },
+  "duckdb": {
+   "default": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=2; SET memory_limit='2GB'; SELECT CASE WHEN cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IS NULL OR cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IN ('false','null') THEN '0' ELSE cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) END FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ],
+   "event": null,
+   "full": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=2; SET memory_limit='2GB'; SELECT to_json(t) FROM read_ndjson('{input}', maximum_object_size=70000000) t"
+   ],
+   "value": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=2; SET memory_limit='2GB'; SELECT cast(json_extract(messages,'$[0].content') as varchar) FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ]
+  },
+  "duckdb-eight": {
+   "default": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=8; SET memory_limit='2GB'; SELECT CASE WHEN cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IS NULL OR cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IN ('false','null') THEN '0' ELSE cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) END FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ],
+   "event": null,
+   "full": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=8; SET memory_limit='2GB'; SELECT to_json(t) FROM read_ndjson('{input}', maximum_object_size=70000000) t"
+   ],
+   "value": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=8; SET memory_limit='2GB'; SELECT cast(json_extract(messages,'$[0].content') as varchar) FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ]
+  },
+  "duckdb-single": {
+   "default": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=1; SET memory_limit='2GB'; SELECT CASE WHEN cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IS NULL OR cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) IN ('false','null') THEN '0' ELSE cast(json_extract(messages,'$[0].usage.total_tokens') as varchar) END FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ],
+   "event": null,
+   "full": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=1; SET memory_limit='2GB'; SELECT to_json(t) FROM read_ndjson('{input}', maximum_object_size=70000000) t"
+   ],
+   "value": [
+    "-batch",
+    "-noheader",
+    "-list",
+    ":memory:",
+    "-c",
+    "SET threads=1; SET memory_limit='2GB'; SELECT cast(json_extract(messages,'$[0].content') as varchar) FROM read_ndjson('{input}', columns={messages:'JSON'}, maximum_object_size=70000000)"
+   ]
+  },
+  "flatjsonl": {
+   "default": [
+    "-input",
+    "{input}",
+    "-raw",
+    "/dev/stdout",
+    "-get-key",
+    ".messages.[0].usage.total_tokens",
+    "-verbosity",
+    "0",
+    "-concurrency",
+    "1"
+   ],
+   "event": null,
+   "full": [
+    "-input",
+    "{input}",
+    "-raw",
+    "/dev/stdout",
+    "-get-key",
+    ".",
+    "-verbosity",
+    "0",
+    "-concurrency",
+    "1"
+   ],
+   "value": [
+    "-input",
+    "{input}",
+    "-raw",
+    "/dev/stdout",
+    "-get-key",
+    ".messages.[0].content",
+    "-verbosity",
+    "0",
+    "-concurrency",
+    "1"
+   ]
+  },
+  "fq": {
+   "default": [
+    "-c",
+    "-R",
+    "fromjson | .messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "-R",
+    "fromjson | ."
+   ],
+   "value": [
+    "-c",
+    "-R",
+    "fromjson | .messages[0].content"
+   ]
+  },
+  "fx": {
+   "default": [
+    "--strict",
+    "x=>{const v=x.messages?.[0]?.usage?.total_tokens;return JSON.stringify(v===false||v==null?0:v)}"
+   ],
+   "event": null,
+   "full": [
+    "--strict",
+    "x=>JSON.stringify(x)"
+   ],
+   "value": [
+    "--strict",
+    "x=>JSON.stringify(x.messages[0].content)"
+   ]
+  },
+  "gojq": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "jaq": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "jdx": {
+   "default": [
+    "--non-interactive",
+    "-i",
+    "ndjson",
+    "-o",
+    "ndjson",
+    "-Q",
+    ".[*].messages[0].usage.total_tokens // 0",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "--non-interactive",
+    "-i",
+    "ndjson",
+    "-o",
+    "ndjson",
+    "-Q",
+    ".[*]",
+    "{input}"
+   ],
+   "value": [
+    "--non-interactive",
+    "-i",
+    "ndjson",
+    "-o",
+    "ndjson",
+    "-Q",
+    ".[*].messages[0].content",
+    "{input}"
+   ]
+  },
+  "jello": {
+   "default": [
+    "-Sc",
+    "((lambda t: 0 if t is None or t is False else t)(x['messages'][0].get('usage',{}).get('total_tokens')) for x in _)",
+    "-f",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "-Sc",
+    "(x for x in _)",
+    "-f",
+    "{input}"
+   ],
+   "value": [
+    "-Sc",
+    "(x['messages'][0]['content'] for x in _)",
+    "-f",
+    "{input}"
+   ]
+  },
+  "jg": {
+   "default": [
+    "--porcelain",
+    "-f",
+    "jsonl",
+    "[*].messages[0].usage.total_tokens",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "--porcelain",
+    "-f",
+    "jsonl",
+    "[*]",
+    "{input}"
+   ],
+   "value": [
+    "--porcelain",
+    "-f",
+    "jsonl",
+    "[*].messages[0].content",
+    "{input}"
+   ]
+  },
+  "jj": {
+   "default": [
+    "-l",
+    "-n",
+    "..#.messages.0.usage.total_tokens"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-l",
+    "-n",
+    "..#.@this"
+   ],
+   "value": [
+    "-l",
+    "-n",
+    "..#.messages.0.content"
+   ]
+  },
+  "jonq": {
+   "default": [
+    "{input}",
+    "select messages[0].usage.total_tokens",
+    "--ndjson",
+    "-r"
+   ],
+   "event": null,
+   "full": [
+    "{input}",
+    "select *",
+    "--ndjson",
+    "-f",
+    "jsonl"
+   ],
+   "value": [
+    "{input}",
+    "select messages[0].content",
+    "--ndjson",
+    "-f",
+    "jsonl"
+   ]
+  },
+  "jp": {
+   "default": [
+    "-c",
+    "-f",
+    "{input}",
+    "messages[0].usage.total_tokens || `0`"
+   ],
+   "event": null,
+   "full": [
+    "-c",
+    "-f",
+    "{input}",
+    "@"
+   ],
+   "value": [
+    "-c",
+    "-f",
+    "{input}",
+    "messages[0].content"
+   ]
+  },
+  "jq": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "jql": {
+   "default": [
+    "-s",
+    "-i",
+    "\"messages\"[0]\"usage\"\"total_tokens\"",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "-s",
+    "-i",
+    ".",
+    "{input}"
+   ],
+   "value": [
+    "-s",
+    "-i",
+    "\"messages\"[0]\"content\"",
+    "{input}"
+   ]
+  },
+  "jsift": {
+   "default": [
+    "--file",
+    "{input}",
+    "SELECT",
+    "messages[0].usage.total_tokens"
+   ],
+   "event": null,
+   "full": [
+    "--file",
+    "{input}",
+    "SELECT",
+    "*"
+   ],
+   "value": [
+    "--file",
+    "{input}",
+    "SELECT",
+    "messages[0].content"
+   ]
+  },
+  "logq": {
+   "default": [
+    "query",
+    "select coalesce(messages[0].usage.total_tokens,0) as t from it",
+    "--table",
+    "it:jsonl={input}",
+    "--output",
+    "json"
+   ],
+   "event": null,
+   "full": [
+    "query",
+    "select * from it",
+    "--table",
+    "it:jsonl={input}",
+    "--output",
+    "json"
+   ],
+   "value": [
+    "query",
+    "select messages[0].content as t from it",
+    "--table",
+    "it:jsonl={input}",
+    "--output",
+    "json"
+   ]
+  },
+  "mlr": {
+   "default": [
+    "--ijsonl",
+    "put",
+    "-q",
+    "v=haskey($messages[1],\"usage\") ? $messages[1][\"usage\"][\"total_tokens\"] : 0; if (is_null(v) || (is_bool(v) && v == false)) { v=0; } print json_stringify(v)",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "--ijsonl",
+    "put",
+    "-q",
+    "v=$*; print json_stringify(v)",
+    "{input}"
+   ],
+   "value": [
+    "--ijsonl",
+    "put",
+    "-q",
+    "v=$messages[1][\"content\"]; print json_stringify(v)",
+    "{input}"
+   ]
+  },
+  "polars": {
+   "default": [
+    "-c",
+    "import sys, json\nsys.path.insert(0,sys.argv[1])\nimport polars as pl\ndf=pl.scan_ndjson(sys.argv[2], credential_provider=None)\nfor v in df.select(pl.col(\"messages\").list.first().struct.field(\"usage\").struct.field(\"total_tokens\")).collect().to_series(): print(json.dumps(0 if v is None or v is False else v, separators=(',',':')))",
+    "{polars_root}",
+    "{input}"
+   ],
+   "event": null,
+   "full": [
+    "-c",
+    "import sys, json\nsys.path.insert(0,sys.argv[1])\nimport polars as pl\ndf=pl.scan_ndjson(sys.argv[2], credential_provider=None)\ndf.sink_ndjson(sys.stdout.buffer, maintain_order=True)",
+    "{polars_root}",
+    "{input}"
+   ],
+   "value": [
+    "-c",
+    "import sys, json\nsys.path.insert(0,sys.argv[1])\nimport polars as pl\ndf=pl.scan_ndjson(sys.argv[2], credential_provider=None)\nfor v in df.select(pl.col(\"messages\").list.first().struct.field(\"content\")).collect().to_series(): print(json.dumps(v, separators=(',',':')))",
+    "{polars_root}",
+    "{input}"
+   ]
+  },
+  "qj": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "qq": {
+   "default": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".[] | .messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".[] | ."
+   ],
+   "value": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".[] | .messages[0].content"
+   ]
+  },
+  "qsv": {
+   "default": [
+    "sqlp",
+    "SKIP_INPUT",
+    "SELECT coalesce((messages[1]).usage.total_tokens,0) AS t FROM read_ndjson('{input}')",
+    "--format",
+    "jsonl",
+    "--streaming",
+    "--quiet"
+   ],
+   "event": null,
+   "full": [
+    "sqlp",
+    "SKIP_INPUT",
+    "SELECT * FROM read_ndjson('{input}')",
+    "--format",
+    "jsonl",
+    "--streaming",
+    "--quiet"
+   ],
+   "value": [
+    "sqlp",
+    "SKIP_INPUT",
+    "SELECT (messages[1]).content AS t FROM read_ndjson('{input}')",
+    "--format",
+    "jsonl",
+    "--streaming",
+    "--quiet"
+   ]
+  },
+  "sjq": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "sq": {
+   "default": [
+    "sql",
+    "--text",
+    "--no-header",
+    "select case when coalesce(json_type(messages,'$[0].usage.total_tokens'),'null') in ('false','null') then 0 else ifnull(json_quote(json_extract(messages,'$[0].usage.total_tokens')),0) end from data order by rowid"
+   ],
+   "event": null,
+   "full": [
+    "sql",
+    "--text",
+    "--no-header",
+    "select json_object('messages',json(messages)) from data order by rowid"
+   ],
+   "value": [
+    "sql",
+    "--text",
+    "--no-header",
+    "select json_quote(json_extract(messages,'$[0].content')) from data order by rowid"
+   ]
+  },
+  "tq": {
+   "default": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    "."
+   ],
+   "value": [
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "tq-raised": {
+   "default": [
+    "--max-token-bytes",
+    "134217728",
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--max-token-bytes",
+    "134217728",
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "--max-token-bytes",
+    "134217728",
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    "."
+   ],
+   "value": [
+    "--max-token-bytes",
+    "134217728",
+    "-i",
+    "jsonl",
+    "-o",
+    "json",
+    "-c",
+    ".messages[0].content"
+   ]
+  },
+  "trdsql": {
+   "default": [
+    "-ijson",
+    "-oraw",
+    "select case when coalesce(json_type(messages,'$[0].usage.total_tokens'),'null') in ('false','null') then 0 else ifnull(json_quote(json_extract(messages,'$[0].usage.total_tokens')),0) end from `{input}` order by rowid"
+   ],
+   "event": null,
+   "full": [
+    "-ijson",
+    "-oraw",
+    "select json_object('messages',json(messages)) from `{input}` order by rowid"
+   ],
+   "value": [
+    "-ijson",
+    "-oraw",
+    "select json_quote(json_extract(messages,'$[0].content')) from `{input}` order by rowid"
+   ]
+  },
+  "yq": {
+   "default": [
+    "-p=json",
+    "-o=json",
+    "-I=0",
+    "-N",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-p=json",
+    "-o=json",
+    "-I=0",
+    "-N",
+    "."
+   ],
+   "value": [
+    "-p=json",
+    "-o=json",
+    "-I=0",
+    "-N",
+    ".messages[0].content"
+   ]
+  },
+  "zq": {
+   "default": [
+    "-c",
+    ".messages[0].usage.total_tokens // 0"
+   ],
+   "event": [
+    "--stream",
+    "-c",
+    "select(length == 2 and .[0][0] == \"messages\" and .[0][-1] == \"total_tokens\") | .[1]"
+   ],
+   "full": [
+    "-c",
+    "."
+   ],
+   "value": [
+    "-c",
+    ".messages[0].content"
+   ]
+  }
+ },
+ "stable": "489839584b5315c78ac089c1725896773e4104f76b0af24f0be8585e6eceb6b9"
+}

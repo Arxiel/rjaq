@@ -18,6 +18,8 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md)
 
+[Paired measurements](benchmark-history/paired-builds.md)
+
 ## Upgrade measurements for group and projection queries
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md#upgrade-measurements-for-group-and-projection-queries)
@@ -540,14 +542,10 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md#timing-and-memory)
 
-## Counting repeated keys under a grouping budget
+## [Counting repeated keys under a grouping budget](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
 
-[Repeated keys and spill](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
+## [Summing array lengths in wide records](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records)
 
-## Summing array lengths in wide records
+## [Skipping wide CSV and TSV fields](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
 
-[Array length totals](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records)
-
-## Skipping wide CSV and TSV fields
-
-[Delimited columns](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
+## [Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill)

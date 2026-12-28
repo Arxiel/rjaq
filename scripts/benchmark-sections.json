@@ -130,6 +130,9 @@
     },
     "docs/benchmark-history/delimited-projection.md": {
       "skipping-wide-csv-and-tsv-fields": "跳过宽大的-csv-和-tsv-字段"
+    },
+    "docs/benchmark-history/paired-builds.md": {
+      "comparing-long-log-memory-and-spill": "对比长日志内存和落盘"
     }
   },
   "sections": {
@@ -482,6 +485,23 @@
       "docs/benchmarks/delimited-projection/extras/raised.json",
       "docs/benchmarks/delimited-projection/extras/escaped.json",
       "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json"
+    ],
+    "comparing-long-log-memory-and-spill": [
+      2,
+      "docs/benchmarks/paired-builds/prior.json",
+      "docs/benchmarks/paired-builds/stable.json",
+      "docs/benchmarks/paired-builds/peers-json/matrix.json",
+      "docs/benchmarks/paired-builds/peers-json/commands.json",
+      "docs/benchmarks/paired-builds/peers-json/screen/rows.jsonl",
+      "docs/benchmarks/paired-builds/peers-json/sources.json",
+      "docs/benchmarks/paired-builds/peers-json/timing/rows.jsonl",
+      "docs/benchmarks/paired-builds/peers-json/timing/manifest.json",
+      "docs/benchmarks/paired-builds/peers-json/options-screen.json",
+      "docs/benchmarks/paired-builds/peers-json/options-timing.json",
+      "docs/benchmarks/paired-builds/peers-json/screen/manifest.json",
+      "docs/benchmarks/paired-builds/peers-json/paths.example.json",
+      "docs/benchmark-history/delimited-projection.md",
+      "docs/benchmark-history/repeated-counts.md"
     ]
   },
   "incoming": {

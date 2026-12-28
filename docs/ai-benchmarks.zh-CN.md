@@ -18,6 +18,8 @@
 
 [重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md) · [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md) · [分隔文本列](benchmark-history/delimited-projection.zh-CN.md)
 
+[双构建测量](benchmark-history/paired-builds.zh-CN.md)
+
 ## 分组与投影查询的升级对照
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md#分组与投影查询的升级对照)
@@ -523,14 +525,10 @@ map(.question | length) | add
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md#耗时与内存)
 
-## 受限分组预算下的重复键计数
+## [受限分组预算下的重复键计数](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)
 
-[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)
+## [宽记录中的数组长度求和](benchmark-history/slurped-lengths.zh-CN.md#宽记录中的数组长度求和)
 
-## 宽记录中的数组长度求和
+## [跳过宽大的 CSV 和 TSV 字段](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)
 
-[数组长度求和](benchmark-history/slurped-lengths.zh-CN.md#宽记录中的数组长度求和)
-
-## 跳过宽大的 CSV 和 TSV 字段
-
-[分隔文本列](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)
+## [对比长日志内存和落盘](benchmark-history/paired-builds.zh-CN.md#对比长日志内存和落盘)
