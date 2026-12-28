@@ -288,6 +288,29 @@ impl Grouping {
             && self.stats.first().is_some_and(|s| !s.eager_map)
     }
 
+    // Only a direct key projection, length and map(select(.flag)) | length.
+    // A different lookup might fail later, in sorted rather than input order.
+    pub(super) fn summary_flag(&self, tail: Option<&Expr>) -> Option<&super::Field> {
+        if tail.is_some() || self.test.is_some() || !matches!(self.end, End::Array)
+            || !matches!(self.output, Output::Object(_)) { return None; }
+        let [path] = self.keys.as_slice() else { return None; };
+        let [Value::Str(key)] = path.as_slice() else { return None; };
+        let [first, total, hits] = self.stats.as_slice() else { return None; };
+        let Some(condition::Test::Truth(flag)) = &hits.test else { return None; };
+        if !matches!(first.kind, Kind::Nth(0)) || first.test.is_some() || first.eager_map
+            || !matches!(first.field.path.as_slice(), [Value::Str(name)] if name == key)
+            || first.field.length || first.field.default.is_some() || first.field.literal.is_some()
+            || !matches!(total.kind, Kind::Count) || total.eager_map || total.test.is_some()
+            || !total.field.identity() || !matches!(hits.kind, Kind::Count)
+            || !hits.eager_map || !hits.field.identity()
+            || !matches!(flag.path.as_slice(), [Value::Str(_)]) || flag.length
+            || flag.default.is_some() || flag.literal.is_some()
+        {
+            return None;
+        }
+        Some(flag)
+    }
+
     pub(super) fn payload(&self, key: &Value, row: &Value) -> Payload {
         if matches!(self.output, Output::Count) { return Payload::KeyOnly; }
         if let Some(fields) = &self.packed && let Some(data) = fields.read(row) { return data; }
@@ -449,6 +472,7 @@ pub(super) struct Sorted<'a, 'b, 'e> {
     depth: usize,
     each: bool,
     last: Option<Value>,
+    tally: Option<(usize, usize)>,
     values: Vec<Progress>,
     nested: Vec<Option<Sorter>>,
     count: usize,
@@ -508,7 +532,7 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
     ) -> Self {
         let each = stage.as_mut().is_some_and(|s| std::mem::take(&mut s.each));
         if !each && let Some(s) = &mut stage { s.open(false); }
-        Self { grouping, budget, stage, depth, each, next, parts: None, last: None, values: Vec::new(),
+        Self { grouping, budget, stage, depth, each, next, parts: None, last: None, tally: None, values: Vec::new(),
                retained: 0, folded: 0, nested: Vec::new(), count: 0, error: None, collected: Collected::new(grouping.end, 0) }
     }
 
@@ -539,6 +563,7 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
     fn account(&mut self) -> Result<(), Failure> {
         let b = self.budget;
         let mut n = self.last.as_ref().map_or(0, heap);
+        if self.tally.is_some() { n = n.saturating_add(super::spill::tally_bytes()); }
         for progress in &self.values { n = n.saturating_add(progress.retained()); }
         if (self.parts.is_some() || (!b.no_spill && n > b.allowance(self.retained)))
             && self.drain_add()?
@@ -611,7 +636,19 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
             }
         }
         if self.nested.is_empty() {
-            let v = g.output.project(values)?;
+            let v = if let Some((total, hits)) = self.tally.take() {
+                let Output::Object(names) = &g.output else { return Err("missing summary names".into()); };
+                let key = self.last.take().ok_or("missing summary key")?;
+                // Avoid copying the representative key or allocating a vector
+                // of progress states. Keep duplicate-name replacement order.
+                let mut obj = Value::object(Vec::new());
+                for (name, v) in names.iter().zip([key, builtins::size(total), builtins::size(hits)]) {
+                    json::insert(&mut obj, Value::Str(name.clone()), v);
+                }
+                obj
+            } else {
+                g.output.project(values)?
+            };
             if let Some(stage) = &mut self.stage { return stage.value(self.budget, depth, &v); }
             return self.collect(v);
         }
@@ -662,7 +699,7 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
     #[unconfined]
     fn close(&mut self) -> Result<(), Failure> {
         if self.last.is_none() { return Ok(()); }
-        self.last = None;
+        if self.tally.is_none() { self.last = None; }
         self.budget.charge(&self.budget.stats.accumulator, self.retained, 0);
         self.retained = 0;
         if self.error.is_some() || matches!(self.grouping.output, Output::Count) {
@@ -684,7 +721,7 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
             self.close()?;
             self.count = self.count.saturating_add(1);
             self.last = Some(key);
-            if self.error.is_none() {
+            if self.error.is_none() && !matches!(row, Payload::Tally(..)) {
                 self.values = g.stats.iter().map(|s| {
                     if matches!(s.kind, Kind::Groups(_)) {
                         Progress { state: State::Total(Value::Null), map_error: None }
@@ -702,6 +739,12 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
         let mut packed = None;
         let row = match row {
             Payload::KeyOnly => return self.account(),
+            Payload::Tally(total, hits) => {
+                let (n, matched) = self.tally.get_or_insert((0usize, 0usize));
+                *n = n.saturating_add(total);
+                *matched = matched.saturating_add(hits);
+                return self.account();
+            }
             Payload::Count(n) => {
                 let Some(Progress { state: State::Count(count), .. }) = self.values.first_mut() else {
                     return Err("missing group count".into());
