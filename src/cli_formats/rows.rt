@@ -124,6 +124,19 @@ impl Scan {
         self.column = self.column.saturating_add(1);
     }
 
+    // A pending escape, quote or CR must consume its lookahead in step.
+    // In TSV the tab delimiter already falls in the control-byte range.
+    fn plain(&mut self, bytes: &[u8], separator: u8, query: RowQuery) -> usize {
+        if self.pending.is_some() || bytes.len() < 32 { return 0; }
+        let stop = if separator == b',' && !self.inside { b',' } else { 0 };
+        let n = json::plain_span(bytes, stop);
+        let Some(prefix) = bytes.get(..n) else { return 0; };
+        if !prefix.is_empty() && self.keep(query) {
+            self.bytes.extend_from_bytes(prefix);
+        }
+        n
+    }
+
     // Return true only on an unquoted LF. Never consume the next record.
     fn step(&mut self, c: u8, separator: u8, query: RowQuery) -> bool {
         let keep = self.keep(query);
@@ -198,7 +211,13 @@ impl RowQuery {
             started = true;
             let mut used = 0;
             let mut done = false;
-            while let Some(&byte) = chunk.get(used) {
+            while let Some(rest) = chunk.get(used..) {
+                let Some(&byte) = rest.first() else { break; };
+                let n = row.plain(rest, separator, self);
+                if n > 0 {
+                    used = crate::cursor::advance(used, n, chunk.len());
+                    continue;
+                }
                 // cursor::advance proves both progress and used <= chunk.len().
                 used = crate::cursor::advance(used, 1, chunk.len());
                 if row.step(byte, separator, self) {
@@ -381,9 +400,11 @@ fn skipped_fields_never_allocate_a_value_buffer() {
     for sep in [b',', b'\t'] {
         for query in [RowQuery::Count, RowQuery::Column(1), RowQuery::Column(usize::MAX)] {
             let mut scan = Scan::default();
+            assert_eq!(scan.plain(&[b'x'; 256], sep, query), 256);
             for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
             assert_eq!(scan.bytes.capacity(), 0);
             for c in [sep, b'7', sep] { assert!(!scan.step(c, sep, query)); }
+            assert_eq!(scan.plain(&[b'x'; 256], sep, query), 256);
             for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
             assert_eq!(scan.bytes.capacity(), 0);
             let expected = match query {
@@ -392,6 +413,36 @@ fn skipped_fields_never_allocate_a_value_buffer() {
                 _ => "null",
             };
             assert_eq!(json::stringify(&scan.finish(query)).as_str(), expected);
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn plain_spans_keep_delimiters_and_pending_bytes_at_refills() {
+    use std::io::{BufReader, Cursor};
+    for width in [32usize, 33, 64, 65, 8192] {
+        for pad in [width.saturating_sub(1), width, width.saturating_add(1)] {
+            let body = "x".repeat(pad);
+            for (format, text) in [
+                ("csv", format!("{},7,\r\n\"{},{}\"\"more\r\nend\",8\r\n{},9", body, body, body, body)),
+                ("tsv", format!("{}\\tmore\t7\t\r\n{}\\n{}\t8\r\n{}\t9\\", body, body, body, body)),
+            ] {
+                for query in [RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1)] {
+                    let mut full = BufReader::new(Cursor::new(text.as_bytes().to_vec()));
+                    let mut fast = BufReader::with_capacity(width, Cursor::new(text.as_bytes().to_vec()));
+                    while let Some(v) = next(format, &mut full).unwrap() {
+                        let Value::Array(row) = v else { panic!(); };
+                        let expected = match query {
+                            RowQuery::Count => crate::builtins::size(row.len()),
+                            RowQuery::Column(i) => row.get(i).cloned().unwrap_or(Value::Null),
+                        };
+                        let result = query.read(format, &mut fast).unwrap().unwrap();
+                        assert_eq!(json::stringify(&result), json::stringify(&expected));
+                    }
+                    assert!(query.read(format, &mut fast).unwrap().is_none());
+                }
+            }
         }
     }
 }
