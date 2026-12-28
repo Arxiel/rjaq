@@ -146,6 +146,51 @@ def chart_path(group, suffix):
     return Path(f"docs/stable-{key}-benchmarks{suffix}.svg")
 
 
+def survey(data, zh):
+    """Describe the selected commands. Keep each measurement tied to its own verified group."""
+    groups = {g["id"]: g for g in data["groups"]}
+    tools = {r["tool"] for g in groups.values() for r in g["rows"]}
+    excluded = {(g["workload"], r["tool"]) for g in groups.values() for r in g["rows"]
+                if r["status"] == "excluded"}
+    parts = []
+    if "swe-outcomes" in groups:
+        group = groups["swe-outcomes"]
+        ms = {r["tool"]: r["ms"] for r in group["rows"] if r["status"] == "verified"}
+        if group["mode"] == "same-cli" and group["transport"] == "stdin-file" and {"qj", "rjaq"} <= ms.keys():
+            parts.append(f"用同一条命令从标准输入按模型汇总 SWE-smith 记录，qj 耗时中位数为 "
+                         f"{ms['qj']:.2f} ms，rjaq 为 {ms['rjaq']:.2f} ms。"
+                         "通过文件名读取时，另测一组 rjaq 作为对照。" if zh else
+                         f"Grouping SWE-smith attempts by model with the same filter and redirected input took "
+                         f"a median of {ms['qj']:.2f} ms with qj and {ms['rjaq']:.2f} ms with rjaq. "
+                         "The filename group has its own rjaq baseline.")
+    if {"yq", "qq", "polars", "duckdb", "qsv", "dsq"} <= tools:
+        parts.append("分组时，yq 先提取 `model` 和 `resolved`。qq 用 JSON 模式一次读入全部记录，"
+                     "避开 JSONL 模式的长行限制。DuckDB 和 Polars 直接读取文件，计时包括查询和输出。"
+                     "qsv 和 dsq 按各自的输出格式单独核验字节和顺序。" if zh else
+                     "For grouping, yq projects `model` and `resolved` first. "
+                     "qq slurps JSON to avoid the JSONL reader’s line limit. "
+                     "DuckDB and Polars read files directly. Timings include the query and serialization. "
+                     "We check qsv and dsq bytes and order against each tool’s native output format.")
+    if all((task, tool) in excluded for task in ("swe-messages", "bfcl-turns")
+           for tool in ("dasel", "jp", "jql", "jj")) and ("swe-outcomes", "jg") in excluded:
+        parts.append("统计总数时，dasel 和 jp 的命令要先把多条记录转成一个数组，转换后的结果未纳入对比。"
+                     "jql 返回各行的索引，jj 返回各行的长度。按模型分组时，jg 提取了分组所需的字段。"
+                     "这三项都还需要另行汇总。" if zh else
+                     "For the two totals, dasel and jp required conversion to a single array. "
+                     "We excluded the converted runs. jql returned indices and jj returned lengths per record. "
+                     "For the model breakdown, jg extracted the grouping fields. "
+                     "Each of the last three commands still needed a separate aggregation.")
+    if {"logq", "sq", "jdx"} <= tools and {("bfcl-turns", "sq"), ("projection", "jdx")} <= excluded:
+        parts.append("logq 直接读文件。sq 从标准输入读 JSONL 时会丢弃数组，因而无法统计消息数和对话轮数。"
+                     "jdx 只测长记录，整数用 YAML 标量输出以保留行尾换行符。"
+                     "对照小样中，jdx 的通配符返回整个数组，无法逐条提取所需的值。" if zh else
+                     "logq reads files directly. The sq JSONL reader drops arrays from redirected input, "
+                     "so we excluded message and turn counts. We ran jdx only on the wide record, "
+                     "using YAML scalar output for the integer and its final newline. "
+                     "Its wildcard returned the whole array in our JSONL probe.")
+    return parts
+
+
 def reproduce(zh):
     """The replay uses local paths. They never enter the public run manifest."""
     command = (
@@ -188,6 +233,16 @@ def reproduce(zh):
          "for your topology and a new output directory. Inspect `wall_ns`, `peak_kib`, exit codes and output hashes "
          "for each trial."),
         f"```sh\n{command}\n```",
+        ("分组的输出键依次为 `model`、`attempts`、`solved`。仅键序不同也算字节不符。"
+         "要检查 gojq 的键序，可将 rjaq 的分组结果传给 `jq -cS .`，再将其摘要与 gojq 的实际摘要比较。"
+         "下列命令逐项显示预期摘要、各轮退出码和实际摘要，首轮为预热。zq 的退出码也在其中。" if zh else
+         "Grouping expects keys in the order `model`, `attempts`, `solved`. "
+         "Even a change in key order counts as a byte mismatch. "
+         "To check gojq key order, pipe the rjaq grouping result through `jq -cS .` and compare "
+         "its digest with gojq’s. The command below shows each expected digest, exit code and "
+         "output digest, including all zq exits. The first run is the warm-up."),
+        "```sh\njq -c 'select(.group == \"swe-outcomes\") | "
+        "[.tool, .expected_sha256, [.samples[] | [.exit, .stdout]]]' docs/benchmarks/stable.jsonl\n```",
     ]
 
 
@@ -215,6 +270,7 @@ def report(data, suffix):
                      "线段为最小值至最大值，横轴使用对数刻度。" if zh else
                      "Expand a group for its command, all results and exclusions. The plots show verified medians "
                      "as dots and the full range as lines on logarithmic axes.")
+        parts.extend(survey(data, zh))
         for key in dict.fromkeys(g["workload"] for g in data["groups"]):
             case = WORKLOADS[key]
             parts.append(f'## {case["title"][zh]}')
