@@ -1,0 +1,70 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]"
+    ],
+    "en": "1feebbba13ab57629cdb349746f6e21ab9969c9e73e236423689c88190bcaa27",
+    "zh-CN": "6dc8c41fc41939f992a903b5edfc09182376e21bcaf2e2683b3465e6bdead12f"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Count SWE-smith messages [1]"
+    ],
+    "en": "3c30097b689e5f709381ea3e13ee7f9df7cf0f332c9e0c82eb198e8f55f10aeb",
+    "zh-CN": "cad5deb14be0fe8980406b95dace632a8bf64104752f44bf5a94555d759a3af5"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Group SWE-smith attempts by model [1]"
+    ],
+    "en": "b4d73dc5d93a3f9ea1552e83581df1ebf851a8bdfc18afe9c3e2c314812cc650",
+    "zh-CN": "9f0bfe11c775058ea264e402ef79cfb04c3b63edf1f62c568ea71eecfa7b7635"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Count BFCL turns [1]"
+    ],
+    "en": "4d02c64e276e6303db05874260ea076c250638cf27ac3c2a140dbb01a5baa4c5",
+    "zh-CN": "417f72f85ecdd713c175f8e0e28f47aff0b012b880987a33979b76706a19b50c"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Project JSONL token counts [1]"
+    ],
+    "en": "b4f9f7d0cfa4efbb343065d544b33decae80f034549cca0b800c459f0dfb719b",
+    "zh-CN": "5c01bbe4437e9d8bfd50dfdd5a2ecd34abe27d1b974d6c303e20b3cb33a55276"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Skip a 64 MiB trailing field [1]"
+    ],
+    "en": "2c9be7ac61c2344d750c486a15a682be50b2d43384f7edc1fe9200a03c1b154d",
+    "zh-CN": "9df0a7d43933837b1372ffc8c91396e06b3fac4489f6f510c8f57d49c2b3a153"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Reproduce this comparison [1]"
+    ],
+    "en": "2fe77bf4cd57b769eb0f888ec60f337224cb1f4214cc7d69a688b3f7a839cb1f",
+    "zh-CN": "fbfcbab70ff7f5bc61019883c26315410558d4d41b0daa456bd7aec2e8e53752"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Archive [1]"
+    ],
+    "en": "eab02c7575c60fc54e5078cd7d163800d6625690f75b14ebfa46b4dff15174c0",
+    "zh-CN": "21d50dd12bea1635836f1cc19788efaeadf7f704aa28d9524ae8f8757136efcf"
+  }
+]

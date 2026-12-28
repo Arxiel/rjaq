@@ -597,7 +597,7 @@ rjaq -s length examples/ai/trace.jsonl
 # 10
 ```
 
-对每条消息的 token 数求和，以下三种写法等价。
+以下三种写法都能合计示例中各条消息的 token 数。
 
 ```sh
 data='{"messages":[{"tokens":120},{"tokens":8}]}'

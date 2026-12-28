@@ -24,7 +24,8 @@
 单项改动或一次发布如果没有影响简介、示例或证据，就无需修改 README。
 
 两种语言要在同一次改动中更新。逐节核对含义，并核对命令、示例、链接、平台、限制、
-版本和数据。提交前，在仓库根目录运行 `python3 scripts/check-readmes.py`，并人工审阅译文。
+版本和数据。对每对有改动的文档，按[翻译评审步骤](CONTRIBUTING.zh-CN.md#翻译评审)
+逐节核对并刷新记录，提交前从仓库根目录运行 `python3 scripts/check-readmes.py`。
 
 ## 记录变更和测量结果
 
@@ -59,7 +60,10 @@
 将 `docs/benchmarks/stable.json` 的小写 SHA-256 摘要和一个 LF 换行符写入
 `docs/benchmarks/stable-run.sha256`。将这份审查记录与清单、原始样本一同保存。
 没有横评时不要保留这三个文件。运行 `python3 scripts/benchmark_charts.py`
-更新双语报告、图表和 README 的性能对比部分。若首页有改动，审阅两种语言的内容后运行
+更新双语报告、图表和 README 的性能对比部分。先逐对审阅改动后的中英文，再刷新记录。
+若横评有改动，运行
+`python3 scripts/check-readmes.py --refresh docs/stable-comparison.md docs/stable-comparison.zh-CN.md`。
+若首页也有改动，另行运行
 `python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md`。
 无论首页是否改动，都要运行 `python3 scripts/check-readmes.py`。
 核实公开发布的程序及其实测结果后，才能在首页介绍性能。

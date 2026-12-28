@@ -300,7 +300,8 @@ GitHub Actions 通过 `RJAQ_CI_FORWARD=1` 额外检查从固定 Linux x86-64 发
 
 ### 离线通用查询基准
 
-在装有 GNU time 的 Linux 上，从仓库根目录运行这组可选测试。它独立于 AI 基准和发布检查。
+在装有 GNU time 的 Linux 上，可以从仓库根目录单独运行以下查询，无需同时运行 AI 基准。
+发布 CI 会对候选版和上一发行版分别运行 `general` 和 `equivalent` 两组测试。
 只测一个构建时，从下面两条命令中都去掉 `--before "$BEFORE"`。要用同一个程序自检，
 可设置 `BEFORE=./bazel-bin/rjaq`。请为 `taskset` 选择一个可用的逻辑 CPU。
 

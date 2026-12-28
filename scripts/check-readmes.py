@@ -314,6 +314,8 @@ def main(refresh=None):
     try:
         readme_demo.main(["--check"])
         check_reviews(pairs, refresh)
+        if refresh is None:
+            print(f"Checked {len(pairs)} bilingual review files, {sum(map(len, pairs.values()))} sections")
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1

@@ -153,9 +153,15 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 请求评审前，对照两侧差异，核查否定、默认值、限制、单位、顺序、代码、
 错误文本、限定条件和性能退化。可运行命令及其输出须逐字节一致。
-[逐节评审试点](https://github.com/Constantine3/rjaq/issues/346)覆盖两份 README。
+
+`scripts/doc-pages.json` 中的每对文档都采用
+[README 试点](https://github.com/Constantine3/rjaq/issues/346)的评审记录格式，自动生成的 Markdown 报告也在内。
+请将英文路径登记在 `required` 下。评审记录与两份文档同目录，文件名将英文页的 `.md` 后缀替换为 `.i18n.json`。
+移动文档时，同步更新路径和链接，并一同移动评审记录。
+拆分页面后，逐对审阅拆分后的页面，删除已不存在页面的记录。
+
 请人工对照两种语言，包括图片说明、折叠示例、输出和新增的横评亮点。
-审阅改动后，在仓库根目录运行以下命令，只刷新这一对页面的记录。
+在仓库根目录只刷新已审阅的一对页面，英文路径在前。以下以首页为例。
 
 ```sh
 python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
@@ -170,8 +176,8 @@ python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
 `# true` 等预期输出。
 
 校验和刷新记录前，脚本都会先检查结构、链接、示例、终端演示图和基准证据。
-CI 只读记录，其他页面仍须通过现有检查。逐对审阅并刷新后，不带参数运行
-`python3 scripts/check-readmes.py`，一次核对所有已登记的记录。刷新只记录人工审阅结果，
+CI 只读记录。如有记录缺失、过期或没有对应的文档，检查就会失败。
+逐对审阅并刷新后，不带参数运行 `python3 scripts/check-readmes.py`，一次核对所有记录。刷新只记录人工审阅结果，
 无法判断译文是否同义，也不会执行示例。`core` 任务会用实际程序运行首个示例。
 
 在 Linux 上运行 `python3 scripts/check-readmes.py`、`./scripts/ci.sh check`、

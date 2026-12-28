@@ -187,10 +187,18 @@ when changing a constraint, default or example. Use the
 Before requesting review, compare the paired diff for negation, defaults,
 limits, units, ordering, code, error text, qualifications and performance
 regressions. Keep runnable commands and their output byte-for-byte equivalent.
-The [section review pilot](https://github.com/Constantine3/rjaq/issues/346)
-covers the two READMEs. Check both languages by hand, including image
-descriptions, expandable examples, output and any new benchmark highlights.
-After reviewing a change, refresh only this pair from the repository root.
+
+Every pair in `scripts/doc-pages.json` uses the review format from the
+[README pilot](https://github.com/Constantine3/rjaq/issues/346), including
+generated Markdown reports. Register the English path under `required`.
+Keep the review beside the pages, replacing the English `.md` suffix with
+`.i18n.json`. When moving a pair, update its path and links and move its
+review file too. After a split, review each resulting pair and remove
+records for pages that no longer exist.
+
+Check both languages by hand, including image descriptions, expandable
+examples, output and any new benchmark highlights. From the repository
+root, refresh just the pair you reviewed, English first. For example,
 
 ```sh
 python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
@@ -207,9 +215,9 @@ code fences and expected output such as `# true`.
 
 Both modes validate structure, links, examples, terminal illustrations and
 benchmark evidence before checking or refreshing the record. CI reads the
-record without rewriting it. Other pages keep their existing checks.
+records without rewriting them. It rejects missing, stale or orphaned records.
 Refresh each reviewed pair separately, then run `python3 scripts/check-readmes.py`
-without arguments to check all enrolled records together.
+without arguments to check all records together.
 A refresh records your review. It cannot verify meaning or run the example.
 The `core` job runs the first example against the executable.
 

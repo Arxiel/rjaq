@@ -362,8 +362,9 @@ It also checks the upstream suite and performance.
 
 ### Offline general queries
 
-Run this optional suite from the repository root on Linux with GNU time.
-It runs separately from the AI benchmarks and release checks. For a single
+On Linux with GNU time, you can run the queries below from the repository
+root without running the AI benchmarks. Release CI runs both `general` and
+`equivalent` on the candidate and the previous release. For a single
 build, omit `--before "$BEFORE"` from both commands below. For a self-check,
 set `BEFORE=./bazel-bin/rjaq`. Choose an available logical CPU for `taskset`.
 
