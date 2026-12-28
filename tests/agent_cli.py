@@ -377,6 +377,124 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(source.read_bytes(), b"1\n")
                     self.assertEqual(set(source.parent.iterdir()), {source})
 
+    def test_xml_file_rejects_multiple_roots(self):
+        source = b"<log><a/><b/></log>\n"
+        message = "cannot write multiple root elements to an XML file"
+        for dest, args, data in [
+            ("out.xml", [".c[]", "in.xml"], b""),
+            ("out.xml", [".c", "in.xml"], b""),
+            ("out.xml", [".", "in.xml", "in.xml"], b""),
+            ("out", ["--to", "xml", "[[.c[0]], [.c[1]]]", "in.xml"], b""),
+            ("out.xml", ["select(.t) | {t}"], b'{"t":"a"}\n{"t":"b"}\n'),
+        ]:
+            for exists in (False, True):
+                with self.subTest(args=args, exists=exists), tempfile.TemporaryDirectory() as tmp:
+                    files = {"in.xml": source}
+                    if exists:
+                        files[dest] = b"<old/>\n"
+                    for name, value in files.items():
+                        Path(tmp, name).write_bytes(value)
+                    p = run(self.program, ["--json-errors", "-o", dest, *args], data, cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file=dest, message=message))
+                    self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
+
+    def test_xml_file_rejects_root_level_character_data(self):
+        import xml.etree.ElementTree as ET
+
+        source = b'<log><item id="1"/></log>\n'
+        message = "cannot write character data outside the XML root element"
+        queries = [
+            '.c[0], "tail"',
+            '"head", .c[0]',
+            '[[.c[0]], [["tail"]]]',
+            '.c[0], null',
+            '.c[0], {cdata:" "}',
+            '.c[0], "&#x20;"',
+            '.c[0], "\\u00a0"',
+        ]
+        for query in queries:
+            for exists in (False, True):
+                with self.subTest(query=query, exists=exists), tempfile.TemporaryDirectory() as tmp:
+                    files = {"in.xml": source}
+                    if exists:
+                        files["out.xml"] = b"<old/>\n"
+                    for name, value in files.items():
+                        Path(tmp, name).write_bytes(value)
+                    p = run(self.program, ["--json-errors", "--to", "xml", "-o", "out.xml",
+                                           query, "in.xml"], cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file="out.xml", message=message))
+                    self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "in.xml")
+            path.write_bytes(source)
+            p = run(self.program, ["--to", "xml", "-i", '.c[0], "tail"', path])
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(p.stderr, f"Error: {path}: {message}\n".encode())
+            self.assertEqual(path.read_bytes(), source)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+            data = b'" \\t"\n{"t":"r","c":["text",{"cdata":" "}]}\n"\\r\\n"\n'
+            p = run(self.program, ["--to", "xml", "-o", "out.xml", "."], data, cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+            ET.parse(Path(tmp, "out.xml"))
+
+        for args, expected in [
+            (["--to", "xml", '.c[0], "tail"'], b'<item id="1"/>\ntail\n'),
+            (["-r", '[.c[0], "tail"] | toxml'], b'<item id="1"/>tail\n'),
+        ]:
+            p = run(self.program, ["--from", "xml", *args], source)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
+    def test_xml_encoding_errors_precede_root_count(self):
+        direct = "select(.ok) | {t}"
+        plan = run(self.program, ["--explain", "--to", "xml", direct])
+        self.assertEqual(json.loads(plan.stdout)["plan"], "direct")
+        for args, data, message in [
+            (["-n", '[{comment:"--"},{t:"a"},{t:"b"}]'], b"", "invalid XML comment content"),
+            (["-n", '({t:"a"},{t:null})'], b"", "expected XML string"),
+            ([direct], b'{"ok":true,"t":"a"}\n{"ok":true,"t":null}\n', "expected XML string"),
+        ]:
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, "out.xml").write_bytes(b"<old/>\n")
+                p = run(self.program, ["--json-errors", "-o", "out.xml", *args], data, cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                    status=2, file="<stdin>", message=message))
+                self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()},
+                                 {"out.xml": b"<old/>\n"})
+
+    def test_xml_roots_are_per_destination(self):
+        one = b"<log><a/></log>\n"
+        two = b"<log><a/><b/></log>\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, data in [("a.xml", one), ("b.xml", two), ("c.xml", one)]:
+                Path(tmp, name).write_bytes(data)
+            edit = ["--to", "xml", "-i"]
+            p = run(self.program, [*edit, ".c[]", "a.xml", "b.xml", "c.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(p.stderr, b"Error: b.xml: cannot write multiple root elements to an XML file\n")
+            self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()},
+                             {"a.xml": b"<a/>\n", "b.xml": two, "c.xml": one})
+            prolog = b'<?xml version="1.0"?>\n<!--ok-->\n<?note here?>\n<!DOCTYPE log>\n'
+            Path(tmp, "a.xml").write_bytes(prolog + two)
+            p = run(self.program, [*edit, ".", "a.xml", "b.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+            self.assertEqual(Path(tmp, "a.xml").read_bytes(), prolog + two)
+            self.assertEqual(Path(tmp, "b.xml").read_bytes(), two)
+
+        for args, expected in [
+            (["--to", "xml", ".c[]"], b"<a/>\n<b/>\n"),
+            (["--to", "xml", ".c"], b"<a/><b/>\n"),
+            (["-r", ".c | toxml"], b"<a/><b/>\n"),
+        ]:
+            p = run(self.program, ["--from", "xml", *args], two)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
     def test_toml_file_rejects_multiple_results(self):
         direct = "select(.port) | {port}"
         plan = run(self.program, ["--explain", "--to", "toml", direct])
@@ -625,6 +743,135 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual(source.read(), data, args)
         return p
 
+    def test_row_limit_preflight_and_discovery(self):
+        for args in (["--max-row-bytes"], ["--max-row-bytes", "5", "--run-tests"],
+                     *[["--max-row-bytes", x, "--from", "csv", "."] for x in
+                       ("", "0", "-1", "1.5", "5k", "18446744073709551616")]):
+            p = self.run_unread(["--json-errors", *args], b"7,abc\n")
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(json.loads(p.stderr)["category"], "usage")
+        limit = ["--json-errors", "--max-row-bytes", "5"]
+        for flags in ([], ["--check"], ["--explain"]):
+            for fmt in ("json", "raw", "raw0", "logfmt", "cbor", "xml", "toml", "yaml", "yaml-stream"):
+                p = self.run_unread([*limit, *flags, "--from", fmt, "-n", "inputs"], b"keep")
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                # Reject the row limit on a recognized format. An unknown format also exits 2.
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", file="<stdin>",
+                    category="usage", status=2, message="--max-row-bytes requires CSV or TSV input"))
+            p = self.run_unread([*limit, *flags, ".", "missing.csv", "later.json"], b"keep")
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(json.loads(p.stderr)["file"], "later.json")
+        for flag in ("--check", "--explain"):
+            p = self.run_unread([*limit, flag, "--from", "csv", ".[0]"], b"7,abc\n")
+            self.assertEqual((p.returncode, p.stderr), (0, b""))
+            if flag == "--explain":
+                self.assertEqual(json.loads(p.stdout)["max_row_bytes"], 5)
+            else:
+                self.assertEqual(p.stdout, b"")
+
+    def test_row_limit_record_coordinates_and_lazy_consumers(self):
+        for fmt, first, late, line in [
+            ("csv", b'0,"a"\r\n', b"7,abcz", 2),
+            ("csv", b'0,"\n"\n', b'7,"a\nz', 3),
+            ("tsv", b"0\ta\\n\r\n", b"7\tabcz", 2),
+        ]:
+            for flags, query, output in [
+                ("-c", ".[0]", b"0\n"), ("-c", "length", b"2\n"),
+                ("-c", ".[0] | .", b"0\n"), ("-nc", "inputs | .[0]", b"0\n"),
+                ("-nc", "input[0], input[0]", b"0\n"),
+                ("-cs", ".", b""), ("-ncs", "input", b""),
+            ]:
+                args = ["--json-errors", "--max-row-bytes", "5", "--from", fmt, flags, query]
+                with self.subTest(fmt=fmt, query=query, line=line):
+                    p = run(self.program, args, first + late)
+                    self.assertEqual((p.returncode, p.stdout), (5, output))
+                    event = json.loads(p.stderr)
+                    self.assertEqual(event, dict(kind="diagnostic", category="input", code="invalid_input",
+                        status=5, file="<stdin>", line=line, byte=5,
+                        message=f"input starting at line {line}: --max-row-bytes 5 exceeded at byte offset 5"))
+            args = ["--json-errors", "--max-row-bytes", "5", "--from", fmt, "-nc"]
+            p = run(self.program, [*args, "input[0]"], first + late)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"0\n", b""))
+            p = run(self.program, [*args, "(try input catch null), inputs"], b"abcdef\n1\n")
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"null\n", b""))
+            p = run(self.program, [*args, 'try input catch error("other")'], late)
+            event = json.loads(p.stderr)
+            self.assertEqual((p.returncode, p.stdout, event["category"]), (5, b"", "evaluation"))
+            self.assertTrue(event.keys().isdisjoint({"line", "byte", "code"}))
+
+    def test_row_limit_without_eof(self):
+        for fmt, sep in (("csv", b","), ("tsv", b"\t")):
+            for query, first in ((".[0]", b"0\n"), ("length", b"2\n")):
+                args = [self.program, "--json-errors", "--max-row-bytes", "5", "--from", fmt, "-c", query]
+                with self.subTest(fmt=fmt, query=query), subprocess.Popen(
+                    args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(b"0" + sep + b"ok\n7" + sep + b"abcz")
+                        p.stdin.flush()
+                        self.assertEqual(p.wait(timeout=5), 5)
+                        self.assertEqual(p.stdout.read(), first)
+                        error = json.loads(p.stderr.read())
+                        self.assertEqual((error["line"], error["byte"]), (2, 5))
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
+        args = [self.program, "--max-row-bytes", "5", "--from", "csv", "-c", ".[0]"]
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+            try:
+                p.stdin.write(b"7,abc\r")
+                p.stdin.flush()
+                self.assertFalse(select.select([p.stdout], [], [], 0.1)[0])
+                p.stdin.write(b"\n")
+                p.stdin.flush()
+                self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                self.assertEqual(os.read(p.stdout.fileno(), 64), b"7\n")
+                self.assertEqual(p.communicate(timeout=5), (b"", b""))
+                self.assertEqual(p.returncode, 0)
+            finally:
+                if p.poll() is None:
+                    p.kill()
+
+    def test_row_limit_atomic_files_and_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp, "x.csv")
+            src.write_bytes(b"0,ok\n7,abcz\n")
+            dest = Path(tmp, "y.json")
+            dest.write_bytes(b"unchanged\n")
+            flags = ["--json-errors", "--max-row-bytes", "5", "-c"]
+            for mode in (["-i"], ["-o", dest.name]):
+                p = run(self.program, [*flags, *mode, ".[0]", src.name], cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                event = json.loads(p.stderr)
+                self.assertEqual((event["file"], event["line"], event["byte"]), (src.name, 2, 5))
+            p = run(self.program, [*flags, "-i", ".[0]", src.name, dest.name], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, json.loads(p.stderr)["file"]), (2, b"", dest.name))
+            self.assertEqual(src.read_bytes(), b"0,ok\n7,abcz\n")
+            self.assertEqual(dest.read_bytes(), b"unchanged\n")
+            self.assertEqual(set(Path(tmp).iterdir()), {src, dest})
+            folder = Path(tmp, "dir.csv")
+            folder.mkdir()
+            for mode, query in [("-c", "length"), ("-c", "."), ("-nc", "inputs"), ("-cs", ".")]:
+                p = run(self.program, [*flags, mode, query, folder.name], cwd=tmp)
+                event = json.loads(p.stderr)
+                self.assertEqual((p.returncode, event["category"], event["file"]), (2, "io", folder.name))
+                self.assertTrue(event.keys().isdisjoint({"line", "byte", "code"}))
+
+            def constrain():
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+                resource.setrlimit(resource.RLIMIT_AS, (320 << 20, 320 << 20))
+
+            # A sparse unfinished field is larger than the process budget.
+            with src.open("wb") as f:
+                f.write(b'7,"')
+                f.truncate(512 << 20)
+            for query in ("length", ".[0]", ".[1]", "."):
+                p = subprocess.run([self.program, *flags, query, src], capture_output=True,
+                                   stdin=subprocess.DEVNULL, preexec_fn=constrain, timeout=5)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                self.assertEqual(json.loads(p.stderr)["byte"], 5)
+
+
     def test_capabilities(self):
         names = OPTIONS
         p = self.run_unread(["--capabilities"], b'{"private":')
@@ -651,7 +898,7 @@ class AgentCLI(unittest.TestCase):
             "--from-file": ["query.jq"], "--indent": ["2"], "--library-path": ["."],
             "--max-group-bytes": ["4096"], "--max-groups": ["2"], "--output": ["out.json"],
             "--rawfile": ["x", "raw"], "--slurpfile": ["x", "rows"], "--spill-dir": ["."],
-            "--to": ["json"],
+            "--max-row-bytes": ["5"], "--to": ["json"],
         }
         version = run(self.program, ["--version"]).stdout
         for short, long in flags:

@@ -1,4 +1,7 @@
 """Exercise the release guards without a compiler, Homebrew or network."""
+from copy import deepcopy
+from dataclasses import asdict
+from functools import lru_cache
 import io
 import json
 import math
@@ -19,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import release
 import ci_forward
+import ci_scale
+from build_comparison_checks import sample as log_sample
+import long_logs
 import discovery
 import nested_input
 import replay_input_rss
@@ -27,8 +33,10 @@ import upgrade
 from upstream import inventory
 
 
-# Independent fixture for the sorted long names, joined by LF without a trailing LF.
+# Independent fixtures for sorted long names joined by LF without a trailing LF.
+# Keep the published inventory separate from the current source CLI.
 OPTIONS = dict(count=43, sha256="068fafad87b73a1287ee5d854daaba432e36cab27423dd26d78608cea374c71a")
+SOURCE_OPTIONS = dict(count=44, sha256="9e596a9531ed94ec80d63f388fa1870210d1833e3396292bc7216c63db035b56")
 
 
 def check_download_example(path, heading, tag):
@@ -494,7 +502,7 @@ class ForwardChecks(unittest.TestCase):
         rows = [dict(id=c.name, outcome="pass", changed=[], before_errors=[], after_errors=[],
                      timed_out=[False, False]) for c in upgrade.cases()]
         rows.append(dict(rows[0], id="discovery", outcome="addition", changed=["inventory"],
-                         inventories=[None, OPTIONS]))
+                         inventories=[None, SOURCE_OPTIONS]))
         self.report = dict(schema=3, cases=rows, after=dict(self.after, agent_cli=True, discovery=True),
                            before=dict(version="0.17.0", sha256=self.before["sha256"], agent_cli=True, discovery=False))
         self.outputs = set()
@@ -557,7 +565,7 @@ class ForwardChecks(unittest.TestCase):
             "import os\nprint('forward')\nraise SystemExit(int(os.environ['FORWARD_STATUS']))\n")
         env = dict(os.environ, HOME=str(self.root), PATH=f"{self.root}:{os.environ['PATH']}")
         # Exercise this dispatcher in isolation, even during a complete release run.
-        for key in ("RJAQ_CI_UPSTREAM", "RJAQ_CI_FORWARD", "RJAQ_CI_SCALE"):
+        for key in ("RJAQ_CI_UPSTREAM", "RJAQ_CI_FORWARD", "RJAQ_CI_SCALE", "GITHUB_STEP_SUMMARY"):
             env.pop(key, None)
         for enabled, status, expected in [(False, 0, ["upgrade"]), (True, 0, ["forward", "upgrade"]),
                                           (True, 19, ["forward"])]:
@@ -578,8 +586,10 @@ class ForwardChecks(unittest.TestCase):
             dict(good, after=dict(good["after"], sha256="0" * 64)),
             dict(good, cases=rows[:-1]), dict(good, cases=[rows[1], *rows[1:]]),
             dict(good, cases=[dict(rows[0], outcome="fail"), *rows[1:]]),
-            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[OPTIONS, OPTIONS])]),
-            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(OPTIONS, count=42)])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[OPTIONS, SOURCE_OPTIONS])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, OPTIONS])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(SOURCE_OPTIONS, sha256="0" * 64)])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(SOURCE_OPTIONS, count=42)])]),
         ]:
             self.report = report
             with self.assertRaises((OSError, ValueError)):
@@ -1004,7 +1014,7 @@ raise SystemExit(int(os.environ.get("CASE_STATUS", "0")))
         (scripts / "ci-upstream.py").write_text("print('upstream')\nraise SystemExit(19)\n")
         env = dict(os.environ, HOME=str(self.work), PATH=f"{self.work}:{os.environ['PATH']}")
         # Exercise this dispatcher in isolation, even during a complete release run.
-        for key in ("RJAQ_CI_UPSTREAM", "RJAQ_CI_FORWARD", "RJAQ_CI_SCALE"):
+        for key in ("RJAQ_CI_UPSTREAM", "RJAQ_CI_FORWARD", "RJAQ_CI_SCALE", "GITHUB_STEP_SUMMARY"):
             env.pop(key, None)
         for enabled in (False, True):
             if enabled:
@@ -1820,7 +1830,7 @@ class InputFoldChecks(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def timer(self, peaks, **changes):
+    def timer(self, peaks, *, polls=1, **changes):
         raw = iter(peaks)
 
         def run(cmd, *, stdin, timeout, preexec_fn, **kwargs):
@@ -1828,7 +1838,8 @@ class InputFoldChecks(unittest.TestCase):
             self.assertEqual(cmd[7:], ["-c", "-n", "reduce inputs as $r (0; . + ($r.n // 0))"])
             self.assertEqual((timeout, preexec_fn), (120, stream_scale.limits))
             if kwargs["observe"]:
-                kwargs["observe"](1234)
+                for _ in range(polls):
+                    kwargs["observe"](1234)
             peak = next(raw)
             if peak is not None:
                 cmd[5].write_bytes(peak)
@@ -1838,7 +1849,7 @@ class InputFoldChecks(unittest.TestCase):
 
     def test_nested_growth_is_checked_per_filter(self):
         def check(peaks):
-            with patch("sys.argv", ["nested_input.py", "rjaq"]), \
+            with patch("sys.argv", ["nested_input.py", "rjaq"]), patch("sys.stderr", io.StringIO()), \
                     patch.object(stream_scale, "INPUT_ROWS", (1, 2)), \
                     patch.object(stream_scale, "measure", side_effect=[(p, None) for p in peaks]) as measure:
                 nested_input.main()
@@ -1857,6 +1868,47 @@ class InputFoldChecks(unittest.TestCase):
                 self.assertIn(f"from {small[index]} to {peaks[index]} KiB", str(failure.exception))
                 self.assertIn("growth +2049 KiB, limit 2048 KiB", str(failure.exception))
 
+    def test_nested_observations_stay_with_the_failing_filter(self):
+        for last in (4764, 4708, None):
+            with self.subTest(last=last):
+                calls = []
+                err = io.StringIO()
+
+                def measure(program, source, flags, query, expected, *, observe):
+                    calls.append((query, int(expected)))
+                    observe(len(calls))
+                    if len(calls) == 5 and last is None:
+                        raise KeyboardInterrupt
+                    return [2712, 2660, 2912, 2712, last, 2912][len(calls) - 1], None
+
+                def sample(pid, program):
+                    if pid == 5:
+                        return None
+                    return dict(Rss=5000 + pid, Anonymous=604, AnonHugePages=0)
+
+                with patch("sys.argv", ["nested_input.py", "/private/rjaq"]), \
+                        patch("sys.stderr", err), patch.object(stream_scale, "INPUT_ROWS", (1, 2)), \
+                        patch.object(stream_scale, "page_sample", sample), \
+                        patch.object(stream_scale, "measure", measure):
+                    if last == 4708:
+                        nested_input.main()
+                        self.assertEqual((len(calls), err.getvalue()), (6, ""))
+                        continue
+                    if last is None:
+                        with self.assertRaises(KeyboardInterrupt):
+                            nested_input.main()
+                    else:
+                        with self.assertRaisesRegex(SystemExit, r"rows2\.flat, .*growth \+2104 KiB"):
+                            nested_input.main()
+                self.assertEqual(len(calls), 5)
+                self.assertEqual(calls[1][0], calls[4][0])
+                self.assertEqual([n for _, n in calls], [1, 1, 1, 2, 2])
+                value = "unavailable" if last is None else "4764 KiB"
+                self.assertEqual(err.getvalue().splitlines(), [
+                    "1 rows: observations=1, Rss=5002 KiB, Anonymous=604 KiB, AnonHugePages=0 KiB, GNU time=2660 KiB",
+                    f"2 rows: observations=0, smaps_rollup unavailable, GNU time={value}",
+                ])
+
     def test_exact_limits_and_signed_growth(self):
         for small, large, reason in [(2048, 4096, ""), (2048, 4097, "grew by more"),
                                      (8191, 2048, ""), (8192, 6144, "reached 8 MiB"),
@@ -1873,11 +1925,21 @@ class InputFoldChecks(unittest.TestCase):
                     self.assertEqual(error, "")
 
     def test_required_path_keeps_report_and_rejects_one_extra_kib(self):
+        peak = dict(Rss=9000, Anonymous=3200, AnonHugePages=2048)
+        later = dict(Rss=8000, Anonymous=4100, AnonHugePages=0)
+        timer = self.timer([b"2048\n", b"4097\n"], polls=3)
+        samples = [None, peak, later, None, None, None]
         with patch("sys.argv", ["stream_scale.py", "rjaq"]), \
-                patch.object(stream_scale, "timed_run", side_effect=self.timer([b"2048\n", b"4097\n"])) as run, \
-                self.assertRaises(AssertionError) as failure:
+                patch.object(stream_scale, "timed_run", side_effect=timer) as run, \
+                patch.object(stream_scale, "page_sample", side_effect=samples) as observe, \
+                self.assertRaises(stream_scale.MeasurementError) as failure:
             stream_scale.main()
         self.assertEqual(run.call_count, 2)
+        self.assertEqual(observe.call_count, 6)
+        self.assertEqual(str(failure.exception).splitlines()[1:], [
+            "8192 rows: observations=2, Rss=9000 KiB, Anonymous=3200 KiB, AnonHugePages=2048 KiB",
+            "65536 rows: observations=0, smaps_rollup unavailable",
+        ])
         for detail in ("input sum grew by more than 2 MiB RSS", "reduce inputs", "8192 rows: 2048 KiB",
                        "65536 rows: 4097 KiB", "growth +2049 KiB", "limit 2048 KiB"):
             self.assertIn(detail, str(failure.exception))
@@ -1886,6 +1948,57 @@ class InputFoldChecks(unittest.TestCase):
         lines[:2] = self.output.getvalue().splitlines(keepends=True)
         self.assertIn("4.00 MiB peak RSS", lines[1])
         self.assertEqual(release.check_stream("".join(lines).encode()), 16)
+
+    def test_observations_never_decide_the_pair(self):
+        snapshot = dict(Rss=9000, Anonymous=2600, AnonHugePages=2048)
+        for peaks, changes in [
+            ([b"2048", b"4096"], {}), ([b"2048", b"4097"], {}),
+            ([b"8192", b"6144"], {}), ([b"8191", b"2048"], {}),
+            ([b"2048", b"bad"], {}), ([b"2048", b"4096"], dict(stdout=b"wrong")),
+            ([b"2048", b"4096"], dict(returncode=5)),
+        ]:
+            with self.subTest(peaks=peaks, changes=changes):
+                results = []
+                for pages in (None, stream_scale.InputPages("rjaq")):
+                    with patch.object(stream_scale, "page_sample", side_effect=[None, snapshot]), \
+                            patch.object(stream_scale, "timed_run", side_effect=self.timer(peaks, **changes)) as run, \
+                            patch("sys.stdout", io.StringIO()) as output:
+                        pair = stream_scale.input_pair("rjaq", self.source, observe=pages, verbose=True)
+                        self.assertEqual(run.call_count, 2)
+                        results.append((pair, output.getvalue()))
+                self.assertEqual(results[0], results[1])
+
+    def test_bare_program_uses_path_for_observation_only(self):
+        executable = self.source.with_name("fold-probe")
+        executable.touch(mode=0o700)
+        with patch.dict(os.environ, PATH=str(executable.parent)):
+            pages = stream_scale.InputPages(executable.name)
+            self.assertEqual(stream_scale.InputPages("./fold-probe").program, "./fold-probe")
+            self.assertEqual(stream_scale.InputPages(executable).program, executable)
+            self.assertIsNone(stream_scale.InputPages("absent").program)
+        with patch.object(stream_scale, "page_sample", return_value=None) as observe, \
+                patch.object(stream_scale, "timed_run", side_effect=self.timer([b"2100", b"2200"])) as run:
+            stream_scale.input_pair(executable.name, self.source, observe=pages)
+        self.assertEqual([call.args[1] for call in observe.call_args_list], [str(executable)] * 2)
+        self.assertEqual([call.args[0][6] for call in run.call_args_list], [executable.name] * 2)
+
+    def test_pages_require_a_live_matching_child_and_complete_rollup(self):
+        sample = "Rss: 5000 kB\nAnonymous: 2500 kB\nAnonHugePages: 2048 kB\n"
+        for reads, matches in [
+            ([""], []), (["1 2"], []), (["1"], [False]),
+            (["1", FileNotFoundError()], [True]), (["1", PermissionError()], [True]),
+            (["1", sample, "2"], [True]), (["1", sample, "1"], [True, False]),
+            (["1", "Rss: 1 kB\n", "1"], [True, True]),
+            (["1", sample + sample, "1"], [True, True]),
+            (["1", sample.replace("kB", "B"), "1"], [True, True]),
+        ]:
+            with self.subTest(reads=reads), patch.object(Path, "read_text", side_effect=reads), \
+                    patch.object(Path, "samefile", side_effect=matches):
+                self.assertIsNone(stream_scale.page_sample(1234, "rjaq"))
+        with patch.object(Path, "read_text", side_effect=["1", sample, "1"]), \
+                patch.object(Path, "samefile", return_value=True):
+            self.assertEqual(stream_scale.page_sample(1234, "rjaq"),
+                             dict(Rss=5000, Anonymous=2500, AnonHugePages=2048))
 
     def test_missing_or_bad_peak_and_incorrect_program(self):
         for bad in (None, b"", b"0\n", b"-1", b"2.5", b"2100\n2200\n", b"1_024", b"\xff"):
@@ -1913,6 +2026,7 @@ class InputFoldChecks(unittest.TestCase):
             self.assertIn(detail, result.stderr)
         for rows in (8192, 65536):
             self.assertRegex(result.stderr, rf"{rows} rows: \d+ KiB")
+            self.assertRegex(result.stderr, rf"{rows} rows: observations=\d+,")
         self.assertRegex(result.stderr, r"growth [+-]\d+ KiB")
         for private in ("Traceback", str(ROOT), str(self.source.parent), "rjaq-scale-"):
             self.assertNotIn(private, result.stderr)
@@ -1931,12 +2045,87 @@ class InputFoldChecks(unittest.TestCase):
             marker = self.source.with_name(f"late-{pages}")
             markers.append(marker)
             code = f"import time; time.sleep(0.6); open({str(marker)!r}, 'w').close()"
-            observe = (lambda pid: replay_input_rss.page_sample(pid, sys.executable)) if pages else None
+            observe = (lambda pid: stream_scale.page_sample(pid, sys.executable)) if pages else None
             with patch.object(stream_scale, "TIMEOUT", 0.25):
                 result = stream_scale.measure(sys.executable, self.source, [], code, b"", observe=observe)
             self.assertEqual(result, (None, "timed out"))
         time.sleep(0.7)
         self.assertFalse(any(marker.exists() for marker in markers))
+
+    def test_interruption_reports_only_completed_timers_and_never_restarts(self):
+        sample = dict(Rss=5001, Anonymous=2480, AnonHugePages=2048)
+        for failure, stop in ((KeyboardInterrupt, 1), (KeyboardInterrupt, 2), (RuntimeError, 2)):
+            with self.subTest(failure=failure, stop=stop):
+                pages = stream_scale.InputPages("rjaq")
+                timer = self.timer([b"2637", b"3012"])
+                launches = []
+
+                def interrupt(cmd, **kwargs):
+                    launches.append(cmd)
+                    result = timer(cmd, **kwargs)
+                    if len(launches) == stop:
+                        raise failure()
+                    return result
+
+                with patch.object(stream_scale, "page_sample", return_value=sample), \
+                        patch.object(stream_scale, "timed_run", side_effect=interrupt), \
+                        patch("sys.stderr", io.StringIO()) as err, self.assertRaises(failure):
+                    stream_scale.input_pair("rjaq", self.source, observe=pages)
+                self.assertEqual(len(launches), stop)
+                lines = err.getvalue().splitlines()
+                self.assertEqual(len(lines), 2)
+                self.assertIn("8192 rows: observations=1", lines[0])
+                self.assertIn("GNU time=" + ("2637 KiB" if stop == 2 else "unavailable"), lines[0])
+                self.assertIn(f"65536 rows: observations={stop - 1}", lines[1])
+                self.assertIn("GNU time=unavailable", lines[1])
+
+    def test_closed_stderr_does_not_replace_interrupt(self):
+        pages = stream_scale.InputPages("rjaq")
+        with patch.object(stream_scale, "timed_run", side_effect=KeyboardInterrupt) as run, \
+                patch("sys.stderr", io.StringIO()) as err, self.assertRaises(KeyboardInterrupt):
+            err.close()
+            stream_scale.input_pair("rjaq", self.source, observe=pages)
+        self.assertEqual(run.call_count, 1)
+
+    def test_interrupted_observer_stops_the_timed_child(self):
+        self.source.touch()
+        late = self.source.with_name("late")
+        for error in (RuntimeError, KeyboardInterrupt):
+            started = self.source.with_name(error.__name__)
+            code = (f"import time; open({str(started)!r}, 'w').close(); "
+                    f"time.sleep(0.6); open({str(late)!r}, 'w').close()")
+
+            def interrupt(pid):
+                if started.exists():
+                    raise error()
+
+            with self.subTest(error=error), patch.object(stream_scale, "TIMEOUT", 5), self.assertRaises(error):
+                stream_scale.measure(sys.executable, self.source, [], code, b"", observe=interrupt)
+        time.sleep(0.7)
+        self.assertFalse(late.exists())
+
+    def test_timeout_after_timer_exits_with_pipes_still_open(self):
+        self.source.touch()
+        late = self.source.with_name("late")
+        code = ("import os, time; os.fork() and os._exit(0); "
+                f"time.sleep(0.6); open({str(late)!r}, 'w').close()")
+        launch = subprocess.Popen
+        timers = []
+
+        def start(*args, **kwargs):
+            timers.append(launch(*args, **kwargs))
+            return timers[-1]
+
+        def reap(pid):
+            # Give the interpreter time to start even on a busy runner. Only
+            # exercise the expired deadline after GNU time has exited.
+            timers[0].wait(timeout=5)
+
+        with patch.object(subprocess, "Popen", start), patch.object(stream_scale, "TIMEOUT", 0):
+            result = stream_scale.measure(sys.executable, self.source, [], code, b"", observe=reap)
+        self.assertEqual((len(timers), timers[0].returncode, result), (1, 0, (None, "timed out")))
+        time.sleep(0.7)
+        self.assertFalse(late.exists())
 
     def test_file_errors_do_not_disclose_paths(self):
         for obj, action, expected in [(stream_scale, "write_counters", "could not write counter input"),
@@ -1969,12 +2158,214 @@ class InputFoldChecks(unittest.TestCase):
         snapshot = dict(Rss=9000, Anonymous=2600, AnonHugePages=2048)
         with patch("sys.argv", ["replay_input_rss.py", __file__, "--pairs", "1", "--pages"]), \
                 patch.object(stream_scale, "timed_run", run), \
-                patch.object(replay_input_rss, "page_sample", side_effect=[None, snapshot]):
+                patch.object(stream_scale, "page_sample", side_effect=[None, snapshot]):
             replay_input_rss.main()
         row = json.loads(self.output.getvalue())
         self.assertEqual(row["growth_kib"], 4)
         self.assertEqual([s["smaps_kib"] for s in row["samples"]], [None, snapshot])
         self.assertIsNone(row["error"])
+
+
+def peak_fixtures():
+    import hashlib
+    slots = {
+        '8192 rows': 8192 * 1042,
+        '65536 rows': 65536 * 1042,
+        '1024 MiB string': (1 << 30) + len(b'{"prompt":"","usage":{"total_tokens":314}}\n'),
+        '1024 MiB sibling': (1 << 30) + len(b'{"ok":true,"usage":{"blob":"","total":314}}\n'),
+        '1024 MiB sequence': (1 << 30) + len(b'\x1e{"prompt":""}\n\x1e314\n'),
+        '16384 rows': (4096 + len(b'{"id":1,"payload":""},')) * 16384 + 2,
+    }
+    slots['1024 MiB recovery'] = slots['1024 MiB sequence']
+    stream = [[name, [*flags, query], slots[name], hashlib.sha256(expected).hexdigest(), 2560]
+              for name, cases in stream_scale.scenarios().items() for flags, query, expected in cases]
+    nested = []
+    for rows in (8192, 65536):
+        for label, term in (('nested', '$r.usage.total_tokens // 0'), ('flat', '$r.total_tokens // 0'),
+                            ('conditional', 'if $r.usage.total_tokens then $r.usage.total_tokens else 0 end')):
+            nested.append([f'rows{rows}.{label}', ['-n', f'reduce inputs as $r (0; . + ({term}))'],
+                           rows * 1080, hashlib.sha256(f'{rows}\n'.encode()).hexdigest(), 2560])
+    return stream, nested
+
+
+def log_fixture(sha):
+    rows = []
+    for c in log_cases():
+        n = 3 if c.name.startswith(("csv-", "tsv-")) and not c.name.endswith(("-value", "-full")) else 1
+        samples = [dict(turn=i, **log_sample(Path("new"), None, c, c.name == "many-deny")) for i in range(n)]
+        rows.append(long_logs.record(dict(sha256=sha, spec=asdict(c)), samples))
+    return dict(schema="long-logs-1", sha256=sha, case=None, rows=rows)
+
+
+@lru_cache(maxsize=1)
+def log_cases():
+    return long_logs.inventory(None)
+
+
+class LongLogChecks(unittest.TestCase):
+    def test_inventory_and_raw_boundaries(self):
+        sha = "a" * 64
+        valid = log_fixture(sha)
+        self.assertEqual(len(valid["rows"]), 61)
+        self.assertEqual(sum(len(r["samples"]) for r in valid["rows"]), 109)
+        with patch.object(long_logs, "inventory", return_value=log_cases()):
+            def mutate(name, change, ok=False):
+                report = deepcopy(valid)
+                rows = report["rows"]
+                index = next(i for i, r in enumerate(rows) if r["spec"]["name"] == name)
+                change(rows, index)
+                item = rows[index]
+                rows[index] = long_logs.record(dict(sha256=sha, spec=item["spec"]), item["samples"])
+                if ok:
+                    long_logs.validate(report, sha)
+                else:
+                    with self.assertRaisesRegex(ValueError, "--case " + name):
+                        long_logs.validate(report, sha)
+
+            long_logs.validate(valid, sha)
+            for kind in ("missing", "json-8388608-event", "tsv-65536-skip-before", "many-allow"):
+                mutate(kind, lambda rows, i: rows.pop(i))
+                mutate(kind, lambda rows, i: rows.__setitem__(i, rows[i + 1]))
+                mutate(kind, lambda rows, i: rows[i]["spec"]["args"].pop())
+                mutate(kind, lambda rows, i: rows[i]["samples"].pop())
+                mutate(kind, lambda rows, i: rows[i]["samples"][0]["output"].update(rows=0))
+                for field, value in (("exit", False), ("peak_kib", 8192), ("peak_kib", 1.0),
+                                     ("wall_ns", 0), ("blocks_in", True), ("turn", 1)):
+                    mutate(kind, lambda rows, i: rows[i]["samples"][0].update({field: value}))
+
+            def inflate(rows, i):
+                for reading in rows[i]["samples"][:2]:
+                    reading["peak_kib"] += delta
+
+            for delta in (1024, 1025):
+                mutate("csv-2097152-skip-after", inflate, delta == 1024)
+            mutate("json-67108864-full", lambda rows, i: rows[i]["samples"][0].update(peak_kib=100000), True)
+            mutate("two-allow", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(
+                spill_bytes=1000, merge_passes=1, peak_merge_bytes=128))
+            mutate("many-allow", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(spill_bytes=865203))
+            mutate("many-deny", lambda rows, i: rows[i]["samples"][0]["diagnostic"].update(code="unexpected"))
+            for changed in (dict(valid, sha256="b" * 64), dict(valid, case="missing"),
+                            dict(valid, rows=valid["rows"] + valid["rows"][:1])):
+                with self.assertRaises(ValueError):
+                    long_logs.validate(changed, sha)
+
+    def test_focused_replay_and_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program, output = Path(tmp) / "cli", Path(tmp) / "report"
+            program.write_text("fixture")
+            args = ["run", str(program), "--output", str(output), "--sha256", release.sha(program)]
+            key = "tsv-2097152-skip-before-length"
+            self.assertEqual([c.name for c in long_logs.inventory(key)], ["tsv-65536-skip-before-length", key])
+            name = "missing"
+
+            with patch.object(long_logs.paired, "measure") as measure, patch("sys.stderr", io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args[:-1] + ["a" * 64, "--case", name])
+                measure.assert_not_called()
+
+                def replacement(*argv):
+                    result = log_sample(*argv)
+                    replacement = program.with_suffix(".new")
+                    replacement.write_bytes(program.read_bytes())
+                    replacement.replace(program)
+                    return result
+
+                measure.side_effect = replacement
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args + ["--case", name])
+                self.assertIn("CLI changed during sampling", sys.stderr.getvalue())
+                measure.side_effect = KeyboardInterrupt
+                with self.assertRaises(SystemExit):
+                    long_logs.main(args + ["--case", name])
+                self.assertFalse(output.exists())
+                self.assertIn("missing: interrupted", sys.stderr.getvalue())
+
+            with patch.object(long_logs.paired, "measure", side_effect=log_sample), patch("sys.stdout", io.StringIO()):
+                long_logs.main(args + ["--case", name])
+                long_logs.main(["read", str(output), *args[-2:], "--case", name])
+                report = json.loads(output.read_bytes())
+                self.assertEqual([r["spec"]["name"] for r in report["rows"]], [name])
+                self.assertNotIn(tmp, output.read_text())
+                with self.assertRaises(ValueError):
+                    long_logs.validate(report, release.sha(program))
+                with self.assertRaises(ValueError):
+                    long_logs.validate(dict(report, sha256="c" * 64), "c" * 64, name)
+
+    def test_cancel_long_log_child(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            program, started, report = root / "cli", root / "started", root / "report"
+            program.write_text('#!/bin/sh\necho "$$" > "$(dirname "$0")/started"\nexec sleep 30\n')
+            program.chmod(0o700)
+            args = [sys.executable, ROOT / "scripts/long_logs.py", "run", program, "--sha256",
+                    release.sha(program), "--case", "missing", "--output", report]
+            with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                  env=dict(os.environ, TMPDIR=tmp)) as proc:
+                try:
+                    deadline = time.monotonic() + 10
+                    while proc.poll() is None and time.monotonic() < deadline:
+                        if started.exists() and started.read_text().strip():
+                            break
+                        time.sleep(.02)
+                    self.assertTrue(started.exists())
+                    child = int(started.read_text())
+                    proc.terminate()
+                    out, error = proc.communicate(timeout=5)
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertFalse(out)
+                    self.assertIn("--case missing", error)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+            status = Path("/proc") / str(child) / "stat"
+            try:
+                self.assertEqual(status.read_text().split()[2], "Z")
+            except FileNotFoundError:
+                pass
+            self.assertEqual(set(root.iterdir()), {program, started})
+
+    def test_unrounded_receipts(self):
+        sha = "a" * 64
+        for suite, rows in zip(("stream", "nested"), peak_fixtures()):
+            receipt = dict(rows=rows, sha256=sha)
+            ci_scale.check_peaks(receipt, suite, sha)
+            for indices in ([(0, 1)] if suite == "stream" else [(0, 3), (1, 4), (2, 5)]):
+                low, high = indices
+                for small, large, ok in ((2048, 4096, True), (2048, 4097, False), (2660, 4764, False),
+                                         (6143, 8191, True), (6144, 8192, False), (2048, True, False)):
+                    changed = deepcopy(receipt)
+                    changed["rows"][low][-1], changed["rows"][high][-1] = small, large
+                    if ok:
+                        ci_scale.check_peaks(changed, suite, sha)
+                    else:
+                        with self.assertRaises(ValueError):
+                            ci_scale.check_peaks(changed, suite, sha)
+            for bad in ([], rows[:-1], [rows[0]] * len(rows), rows[::-1]):
+                with self.assertRaises(ValueError):
+                    ci_scale.check_peaks(dict(receipt, rows=bad), suite, sha)
+
+    def test_raw_file_is_optional(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(stream_scale, "ARRAY_ROWS", 3), \
+                patch.object(stream_scale, "write_counters", lambda path, n: path.touch()), \
+                patch.object(stream_scale, "measure", return_value=(2560, None)):
+            program = Path(tmp) / "cli"
+            program.write_text("test stub")
+            for suite, flags, size in ((stream_scale, ["--mib", "1"], 16), (nested_input, [], 6)):
+                raw = Path(tmp) / suite.__name__
+                args = [suite.__name__, str(program), *flags]
+                if suite is nested_input:
+                    switch = patch.object(stream_scale, "INPUT_ROWS", (1, 2))
+                    switch.start()
+                    self.addCleanup(switch.stop)
+                with patch("sys.argv", args), patch("sys.stdout", io.StringIO()) as legacy:
+                    suite.main()
+                self.assertFalse(raw.exists())
+                with patch("sys.argv", [*args, "--raw-peaks", str(raw)]), patch("sys.stdout", io.StringIO()) as now:
+                    suite.main()
+                self.assertEqual(legacy.getvalue(), now.getvalue())
+                receipts = json.loads(raw.read_bytes())
+                self.assertEqual(receipts["sha256"], release.sha(program))
+                self.assertEqual([r[-1] for r in receipts["rows"]], [2560] * size)
 
 
 class ScaleJobChecks(unittest.TestCase):
@@ -2003,7 +2394,7 @@ class ScaleJobChecks(unittest.TestCase):
         pin = "1028b81393102d1bf1f898051d6f87b562ed7cc03b77ec49756700eb61f3ad64"
         self.assertEqual(script.read_text().count(pin), 1)
         script.write_text(script.read_text().replace(pin, release.sha(self.root / "control")))
-        for name in ("tests/stream_scale.py", "tests/nested_input.py", "tests/group_response.py",
+        for name in ("tests/stream_scale.py", "tests/nested_input.py", "tests/group_response.py", "scripts/long_logs.py",
                      "tests/group_scale.py", "scripts/bench-ai.py"):
             (self.root / name).write_text(r"""
 import os, sys
@@ -2014,15 +2405,40 @@ if stage == "bench-ai":
                                          ("--trace-scale", "traces")] if flag in sys.argv)
     assert sys.argv[-2:] == ["--repeat", "5" if stage == "budgets" else "3"]
     assert sys.argv[1:5] == ["--rjaq", "bazel-bin/rjaq", "--before", str(Path("control").resolve())]
+elif stage == "long_logs":
+    import hashlib
+    program = Path("bazel-bin/rjaq")
+    assert sys.argv[1:6] == ["run", str(program), "--sha256", hashlib.sha256(program.read_bytes()).hexdigest(), "--output"]
+    assert len(sys.argv) == 7
 else:
     assert sys.argv[1] == "bazel-bin/rjaq"
 with open("calls", "a") as out:
     print(stage, file=out)
-if stage == "stream_scale":
+fail = os.environ["FAIL"]
+if stage in ("stream_scale", "nested_input"):
+    if fail == "bench":
+        assert len(sys.argv) == 2
+    else:
+        assert sys.argv[2] == "--raw-peaks" and len(sys.argv) == 4
+        Path(sys.argv[3]).write_bytes(Path(stage + ".raw").read_bytes())
+if stage == "long_logs":
+    verdict = program.with_suffix(".verdict")
+    if fail == "interrupted":
+        sys.exit(130)
+    if fail in ("swap-both", "swap-verdict", "restore"):
+        verdict.write_text("changed")
+        if fail == "swap-both":
+            program.write_bytes(verdict.read_bytes())
+        if fail == "restore":
+            verdict.write_bytes(program.read_bytes())
+    Path(sys.argv[6]).write_bytes(Path("long-logs").read_bytes())
+elif stage == "stream_scale":
     print(Path("stream").read_text(), end="")
 elif stage == "nested_input":
     if os.environ["FAIL"] == "nested":
         sys.exit(18)
+    if fail != "silent":
+        print(Path("nested").read_text(), end="")
 elif stage == "group_response":
     if os.environ["FAIL"] == "driver":
         sys.exit(19)
@@ -2040,6 +2456,25 @@ else:
 
     def run_core(self, enabled=True, fail=""):
         streams, prefix, stats = scale_text_fixtures()
+        digest = release.sha(self.root / "bazel-bin/rjaq")
+        raw, nested = peak_fixtures()
+        (self.root / "nested").write_text("".join(
+            f"{label}, 2.50 MiB peak RSS, {' '.join(args)}\n" for label, args, *_ in nested))
+        if fail == "same-count":
+            nested[4] = nested[3]
+        elif fail == "inflated":
+            nested[1][-1], nested[4][-1] = 2048, 4097
+        for name, data in (("stream_scale", raw), ("nested_input", nested)):
+            text = json.dumps(dict(sha256=digest, rows=data))
+            (self.root / (name + ".raw")).write_text(" " if fail == "blank" and name == "nested_input" else text)
+        report = log_fixture(digest)
+        if fail == "wrong-scope":
+            report["case"] = "missing"
+        elif fail == "empty-report":
+            report["rows"] = []
+        elif fail == "inflated-group":
+            report["rows"][-2]["samples"][0]["diagnostic"]["spill_bytes"] += 900000
+        (self.root / "long-logs").write_text(json.dumps(report))
         if fail == "small":
             streams = [line.replace("1024 MiB", "1 MiB") for line in streams]
         if fail == "query":
@@ -2054,9 +2489,10 @@ else:
             (self.root / name).write_bytes(jsonl(data))
         scratch = self.root / "scratch"
         env = dict(os.environ, HOME=str(self.root), PATH=f"{self.root}:{os.environ['PATH']}",
-                   TMPDIR=str(scratch), PYTHONPATH=str(ROOT / "scripts"), FAIL=fail,
+                   # Import the validators from the checkout. Run only the drivers as stubs.
+                   TMPDIR=str(scratch), PYTHONSAFEPATH="1", PYTHONPATH=str(ROOT / "scripts"), FAIL=fail,
                    RJAQ_BASELINE=str(self.root / "control"))
-        for key in ("RJAQ_CI_SCALE", "RJAQ_CI_FORWARD", "RJAQ_CI_UPSTREAM"):
+        for key in ("RJAQ_CI_SCALE", "RJAQ_CI_FORWARD", "RJAQ_CI_UPSTREAM", "GITHUB_STEP_SUMMARY"):
             env.pop(key, None)
         if enabled:
             env["RJAQ_CI_SCALE"] = "1"
@@ -2075,8 +2511,55 @@ else:
         p, calls = self.run_core()
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(calls, ["control", "stream_scale", "nested_input", "group_response", "group_scale",
-                                 "budgets", "summaries", "traces"])
+                                 "budgets", "summaries", "traces", "long_logs"])
+        self.assertIn("Verified 61 long-log cases and 109 samples", p.stdout)
+        lines = p.stdout.splitlines()
+        report, = [json.loads(s.removeprefix("Long-log header ")) for s in lines if s.startswith("Long-log header ")]
+        report["rows"] = [json.loads(s.removeprefix("Long-log row ")) for s in lines if s.startswith("Long-log row ")]
+        self.assertEqual(len(report["rows"]), 61)
+        self.assertNotIn(str(self.root), json.dumps(report))
+        long_logs.validate(report, release.sha(self.root / "bazel-bin/rjaq"))
         self.assertIn("Verified 16 stream scenarios, one response, 60 records and 208 samples", p.stdout)
+
+    def test_scale_identity_and_fresh_results(self):
+        for failure, reason in (("blank", "nested_input.py"), ("same-count", "nested peak report inventory"),
+                                ("silent", "nested.txt differs"), ("inflated", "from 2048 to 4097"),
+                                ("empty-report", "--case missing"),
+                                ("wrong-scope", "scope"), ("inflated-group", "many-allow")):
+            with self.subTest(failure=failure):
+                p, _ = self.run_core(fail=failure)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(reason, p.stderr)
+                self.assertNotIn("Verified ", p.stdout)
+        p, _ = self.run_core(fail="interrupted")
+        self.assertEqual(p.returncode, 130)
+        self.assertNotIn("differential", p.stdout)
+        program = self.root / "bazel-bin/rjaq"
+        verdict = program.with_suffix(".verdict")
+        original = program.read_bytes()
+        for failure in ("swap-verdict", "swap-both", "restore"):
+            p, _ = self.run_core(fail=failure)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertNotIn("Verified ", p.stdout)
+            for path in (program, verdict):
+                path.write_bytes(original)
+        # Both files still match after the swap, but differ from the setup pin.
+        self.tool("scripts/test.sh", 'echo changed >> bazel-bin/rjaq\ncp bazel-bin/rjaq bazel-bin/rjaq.verdict')
+        p, calls = self.run_core()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("digest mismatch", p.stderr)
+        self.assertEqual(calls, [])
+
+    def test_bench_invocation_is_unchanged(self):
+        self.run_core(enabled=False)
+        reports = self.root / "bench"
+        reports.mkdir()
+        env = dict(os.environ, RJAQ_CI_SCALE="1", RJAQ_BASELINE=str(self.root / "control"), FAIL="bench")
+        subprocess.run(["bash", "scripts/run-scale.sh", "bazel-bin/rjaq", "bench", "control"],
+                       cwd=self.root, env=env, capture_output=True, check=True)
+        self.assertEqual({p.name for p in reports.iterdir()},
+                         {"build.txt", "stream.txt", "response.txt", "groups.jsonl",
+                          "budgets.jsonl", "summaries.jsonl", "traces.jsonl"})
 
     def test_scale_stream_framing(self):
         p, _ = self.run_core(fail="crlf")

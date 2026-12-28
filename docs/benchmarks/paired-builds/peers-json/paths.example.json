@@ -1,0 +1,120 @@
+{
+ "jq": {
+  "program": "/absolute/path/to/jq/bin/jq"
+ },
+ "jaq": {
+  "program": "/absolute/path/to/jaq/bin/jaq"
+ },
+ "gojq": {
+  "program": "/absolute/path/to/gojq/bin/gojq"
+ },
+ "qj": {
+  "program": "/absolute/path/to/qj/bin/qj",
+  "libstdcxx": "/absolute/path/to/qj/lib/libstdc++.so.6",
+  "libgcc": "/absolute/path/to/qj/lib/libgcc_s.so.1",
+  "libm": "/absolute/path/to/qj/lib/libm.so.6",
+  "libc": "/absolute/path/to/qj/lib/libc.so.6",
+  "loader": "/absolute/path/to/qj/lib/ld-linux-x86-64.so.2"
+ },
+ "sjq": {
+  "program": "/absolute/path/to/sjq/bin/sjq"
+ },
+ "zq": {
+  "program": "/absolute/path/to/zq/bin/zq"
+ },
+ "mlr": {
+  "program": "/absolute/path/to/mlr/bin/mlr"
+ },
+ "duckdb": {
+  "program": "/absolute/path/to/duckdb/bin/duckdb"
+ },
+ "polars": {
+  "program": "/absolute/path/to/polars/unpacked/_polars_runtime_32/_polars_runtime.abi3.so",
+  "python": "/absolute/path/to/polars/bin/python3",
+  "polars_init": "/absolute/path/to/polars/unpacked/polars/__init__.py",
+  "runtime_init": "/absolute/path/to/polars/unpacked/_polars_runtime_32/__init__.py",
+  "runtime_wheel": "/absolute/path/to/polars/wheels/runtime.whl",
+  "polars_wheel": "/absolute/path/to/polars/wheels/polars.whl"
+ },
+ "qsv": {
+  "program": "/absolute/path/to/qsv/bin/qsv",
+  "libssl": "/absolute/path/to/qsv/lib/libssl.so.3",
+  "libcrypto": "/absolute/path/to/qsv/lib/libcrypto.so.3",
+  "libstdcxx": "/absolute/path/to/qsv/lib/libstdc++.so.6",
+  "libwayland": "/absolute/path/to/qsv/lib/libwayland-client.so.0",
+  "libgcc": "/absolute/path/to/qsv/lib/libgcc_s.so.1",
+  "libm": "/absolute/path/to/qsv/lib/libm.so.6",
+  "libc": "/absolute/path/to/qsv/lib/libc.so.6",
+  "loader": "/absolute/path/to/qsv/lib/ld-linux-x86-64.so.2",
+  "libz": "/absolute/path/to/qsv/lib/libz.so.1",
+  "libffi": "/absolute/path/to/qsv/lib/libffi.so.8"
+ },
+ "yq": {
+  "program": "/absolute/path/to/yq/bin/yq"
+ },
+ "fx": {
+  "program": "/absolute/path/to/fx/bin/fx"
+ },
+ "dasel": {
+  "program": "/absolute/path/to/dasel/bin/dasel"
+ },
+ "jql": {
+  "program": "/absolute/path/to/jql/bin/jql"
+ },
+ "jg": {
+  "program": "/absolute/path/to/jg/bin/jg"
+ },
+ "jj": {
+  "program": "/absolute/path/to/jj/bin/jj"
+ },
+ "jp": {
+  "program": "/absolute/path/to/jp/bin/jp"
+ },
+ "qq": {
+  "program": "/absolute/path/to/qq/bin/qq"
+ },
+ "tq": {
+  "program": "/absolute/path/to/tq/bin/tq"
+ },
+ "fq": {
+  "program": "/absolute/path/to/fq/bin/fq"
+ },
+ "jello": {
+  "program": "/absolute/path/to/jello/bin/jello"
+ },
+ "trdsql": {
+  "program": "/absolute/path/to/trdsql/bin/trdsql"
+ },
+ "dsq": {
+  "program": "/absolute/path/to/dsq/bin/dsq"
+ },
+ "jsift": {
+  "program": "/absolute/path/to/jsift/bin/jsift"
+ },
+ "logq": {
+  "program": "/absolute/path/to/logq/bin/logq"
+ },
+ "sq": {
+  "program": "/absolute/path/to/sq/bin/sq"
+ },
+ "jdx": {
+  "program": "/absolute/path/to/jdx/bin/jdx",
+  "libssl": "/absolute/path/to/jdx/lib/libssl.so.3",
+  "libcrypto": "/absolute/path/to/jdx/lib/libcrypto.so.3",
+  "libgcc": "/absolute/path/to/jdx/lib/libgcc_s.so.1",
+  "libm": "/absolute/path/to/jdx/lib/libm.so.6",
+  "libc": "/absolute/path/to/jdx/lib/libc.so.6",
+  "loader": "/absolute/path/to/jdx/lib/ld-linux-x86-64.so.2",
+  "libz": "/absolute/path/to/jdx/lib/libz.so.1"
+ },
+ "duckdb-single": {
+  "program": "/absolute/path/to/duckdb/bin/duckdb"
+ },
+ "duckdb-eight": {
+  "program": "/absolute/path/to/duckdb/bin/duckdb"
+ },
+ "tq-raised": {
+  "program": "/absolute/path/to/tq/bin/tq"
+ },
+ "extra": "/absolute/path/to/extra"
+}

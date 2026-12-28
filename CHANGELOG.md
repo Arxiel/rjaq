@@ -15,6 +15,21 @@ where you can download the binaries and checksums. Dates are in UTC.
   now fit in 64 KiB with `--no-spill`. Many distinct keys can still require
   disk space. At 1 KiB the two-key example used more of the grouping budget.
   Without a budget, the high-cardinality input took longer when read by filename.
+- `--from yaml-stream` can deliver a completed YAML document while the writer
+  keeps the pipe open. In the [4,096-document test](docs/ai-benchmarks.md#reading-yaml-before-eof),
+  peak RSS fell from 11,128 to 2,684 KiB and elapsed time rose from 18.65 to 24.29 ms.
+  Earlier output survives a later input error. Large documents still need memory.
+- Set [`--max-row-bytes N`](docs/scripting.md#limit-the-size-of-a-csv-or-tsv-record)
+  to reject a CSV or TSV record as soon as it exceeds its byte budget,
+  even when a query skips the large field. The default remains unlimited.
+- CSV and TSV readers can skip large fields when counting columns with
+  `length` or selecting one column such as `.[0]`. In the [16 MiB example](docs/ai-benchmarks.md#skipping-wide-csv-and-tsv-fields),
+  peak RSS fell from 35,428 to 2,352 KiB. Returning a large value still needs
+  memory, and reading the full CSV row took 58.23 ms instead of 55.01 ms.
+- Slurped sums such as `map(.messages | length) | add` now validate each
+  selected array without retaining its items. In the [wide-record test](docs/ai-benchmarks.md#summing-array-lengths-in-wide-records),
+  peak RSS fell from 10,852 to 2,408 KiB. A small `question` sum took 2.63 ms
+  instead of 2.51 ms. Ordinary evaluation can still retain the array.
 - With `--max-group-bytes`, a direct `group_by(.status) | map(length)`
   can count repeated keys in memory. The [30,000-row example](docs/ai-benchmarks.md#counting-repeated-keys-under-a-grouping-budget)
   now succeeds with `--no-spill` at 64 KiB. More distinct keys can still
@@ -22,12 +37,30 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML output escapes the closing sign in a literal `]]>` sequence in element
   text, including across adjacent values, so successful exports and edits stay
   well-formed. Attributes and explicit CDATA nodes keep their existing rules.
+- XML file output rejects a second root element before replacing or creating
+  the destination, including roots inside arrays or from separate inputs.
+  Standard output and `toxml` still accept XML fragments.
+- XML file output rejects character data outside the root element before
+  replacing or creating the destination. XML whitespace around one root stays
+  valid, while standard output and `toxml` still accept fragments.
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.
+- XML output rejects a declaration that specifies an encoding other than
+  `UTF-8` (case-insensitive) before replacing a file. Filters can correct the
+  declaration first. Ordinary element attributes named `encoding` are unchanged.
 - XML output writes literal `<` signs in element text as `&lt;`, while keeping
   existing entity references intact. This prevents successful exports and
   in-place edits from producing malformed XML.
+- `strptime` keeps the ISO week year (`%G` or `%g`) separate from the calendar
+  year when parsing `%V`. Dates near New Year now round-trip in either field
+  order, including dates in a valid week 53. A full calendar year also
+  disambiguates the century of a two-digit ISO year.
+
+- `has` and `in` avoid copying matched object fields, map values and array
+  items. A 64 MiB hit saved about 64 MiB of peak memory. Some small hits,
+  misses and general controls ran slower. See the
+  [paired measurements and regressions](docs/ai-benchmarks.md#checking-for-keys-and-indices).
 
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 

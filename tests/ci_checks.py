@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import signal
 import shutil
 import subprocess
 import sys
@@ -150,6 +151,15 @@ def check_inventory(work, check):
             register.write_text(json.dumps(inventory))
             (work / other).unlink()
         if name == "tests/upstream/README.md":
+            # The legacy #380 slot must not let a completed pair bypass review.
+            translation = zh.read_bytes()
+            inventory["required"].remove(name)
+            inventory["pending"][name] = 380
+            register.write_text(json.dumps(inventory))
+            zh.unlink()
+            check(1, f"Translation required for review: {name}")
+            shutil.copy(ROOT / "scripts/doc-pages.json", register)
+            zh.write_bytes(translation)
             target = str(zh.relative_to(work))
             development = work / "docs/development.zh-CN.md"
             original = development.read_text()
@@ -259,6 +269,12 @@ printf true
     check(1, "Unclassified pair: docs/moved/build notes.md")
     inventory["required"].append("docs/moved/build notes.md")
     register.write_text(json.dumps(inventory))
+    review = en.with_suffix(".i18n.json")
+    check(1, "docs/moved/build notes.i18n.json (docs/moved/build notes.md, "
+             "docs/moved/build notes.zh-CN.md): missing review file")
+    assert not review.exists()
+    refresh_fixture(work, (en.relative_to(work), zh.relative_to(work)))
+    reviewed = review.read_bytes()
     for home, target in zip(homes, ("build%20notes.md#build-it-1", "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1")):
         home.write_text(home.read_text() + f"\n[Build](docs/moved/{target}) [First](docs/moved/{target[:-2]})\n")
     refresh_fixture(work)
@@ -386,6 +402,7 @@ printf true
     inventory["required"][-1] = "docs/archive/build notes.md"
     register.write_text(json.dumps(inventory))
     check(0, "Benchmark charts are up to date")
+    assert (docs / "archive" / review.name).read_bytes() == reviewed
     (docs / "archive").rename(moved)
     inventory["required"][-1] = "docs/moved/build notes.md"
     register.write_text(json.dumps(inventory))
@@ -395,8 +412,10 @@ printf true
     zh.unlink()
     check(1, "build notes.md and docs/moved/build notes.zh-CN.md")
     en.unlink()
-    moved.rmdir()
     shutil.copy(ROOT / "scripts/doc-pages.json", register)
+    check(1, "orphaned review file: docs/moved/build notes.i18n.json")
+    review.unlink()
+    moved.rmdir()
     unknown = docs / "unclassified.md"
     unknown.write_text("# New page")
     check(1, "docs/unclassified.md and docs/unclassified.zh-CN.md")
@@ -449,6 +468,104 @@ fi
         raise AssertionError("standalone stage did not stop at the failing suite")
 
 
+def check_core_timings():
+    """Record dispatch without building. Never write to the calling job's summary."""
+    stages = [
+        ("Setup and proof-checked build", ["setup", "cmp-cli"]),
+        ("Native tests and harness verification", ["bazel", "cmp-harness", "--check-native"]),
+        ("Standalone CLI tests", ["--no-build"]),
+        ("Scale and memory", ["ci_scale.py"]),
+        ("Differential tests", ["differential.py"]),
+        ("Planner tests", ["planner.py"]),
+        ("Forward upgrade", ["ci_forward.py"]),
+        ("Same-build upgrade", ["upgrade.py"]),
+        ("Pinned upstream verification", ["ci-upstream.py"]),
+    ]
+    with tempfile.TemporaryDirectory(prefix="core timings ") as tmp:
+        root = Path(tmp)
+        scripts = root / "scripts"
+        scripts.mkdir()
+        shutil.copy(ROOT / "scripts/ci.sh", scripts)
+        calls = root / "calls"
+        summary = root / "step summary.md"
+        (root / "bazel-bin").mkdir()
+        (root / "bazel-bin/rjaq.verdict").touch()
+        for name, key in {
+            "scripts/setup.sh": "stage=setup",
+            "scripts/test.sh": "stage=$1",
+            "bazel": "stage=bazel",
+            "cmp": 'case "$1" in *harness*) stage=cmp-harness;; *) stage=cmp-cli;; esac',
+            "python3": "stage=${1##*/}",
+        }.items():
+            tool = root / name
+            tool.write_text("#!/bin/sh\n" + key + "\n" + r"""
+printf '%s\n' "$stage" >> calls
+if [ "$stage" = ci_scale.py ] && [ "$FAIL" = cancel ]; then
+    # The fixture runs as a foreground child of the isolated core shell.
+    kill -TERM "$PPID"
+    exit 0
+fi
+if [ "$stage" = "$FAIL" ]; then
+    echo "test failure in $stage" >&2
+    exit 19
+fi
+""")
+            tool.chmod(0o755)
+
+        def exercise(hosted, fail="", broken=None):
+            calls.write_text("")
+            summary.write_text("first entry\n")
+            env = dict(HOME=str(root), PATH=f"{root}:{os.environ['PATH']}", FAIL=fail)
+            if hosted:
+                env["GITHUB_STEP_SUMMARY"] = str(broken if broken else summary)
+                for key in ("RJAQ_CI_FORWARD", "RJAQ_CI_SCALE", "RJAQ_CI_UPSTREAM"):
+                    env[key] = "1"
+            run = subprocess.run(["./scripts/ci.sh", "core"], env=env, cwd=root,
+                                 text=True, capture_output=True, timeout=10)
+            expected, rows = [], []
+            for name, commands in stages:
+                if not hosted and commands[0].startswith("ci"):
+                    continue
+                if fail == "cancel" and commands == ["ci_scale.py"]:
+                    expected.extend(commands)
+                    rows.append((name, "interrupted"))
+                    status = -signal.SIGTERM
+                    break
+                failed = fail in commands
+                expected.extend(commands[:commands.index(fail) + 1] if failed else commands)
+                status = (1 if fail == "upgrade.py" else 19) if failed else 0
+                rows.append((name, f"failed ({status})" if failed else "passed"))
+                if failed:
+                    break
+            if run.returncode != status or calls.read_text().splitlines() != expected:
+                raise AssertionError((run, expected, calls.read_text()))
+            if fail and fail != "cancel" and f"test failure in {fail}" not in run.stderr:
+                raise AssertionError(run.stderr)
+            if fail == "ci_scale.py" and "RJAQ_CI_SCALE=1 ./scripts/ci.sh core" not in run.stderr:
+                raise AssertionError("missing scale replay")
+            if fail == "upgrade.py" and "--case CASE --output NEW_DIR" not in run.stderr:
+                raise AssertionError("missing upgrade replay")
+            row = r"\| ([^|\n]+) \| ([^|\n]+) \| [0-9]+\.[0-9]{3} s \|$"
+            if re.findall("^core " + row, run.stderr, re.M) != rows:
+                raise AssertionError(run.stderr)
+            report = summary.read_text()
+            if hosted and not broken:
+                if not report.startswith("first entry\n### Core checks\n") or (
+                        re.findall("^" + row, report, re.M) != rows):
+                    raise AssertionError(report)
+            elif report != "first entry\n":
+                raise AssertionError("unexpected summary")
+
+        exercise(False)
+        exercise(True)
+        for _, commands in stages:
+            for command in commands:
+                exercise(True, command)
+        exercise(True, "cancel")
+        exercise(True, broken=root)
+        fifo = root / "summary.pipe"
+        os.mkfifo(fifo)
+        exercise(True, "ci_scale.py", broken=fifo)
 def check_compiler_mismatch(work):
     """Reject corrupt inputs offline, before building or touching release evidence."""
     tools = work / "bin"
@@ -469,6 +586,7 @@ def check_compiler_mismatch(work):
     marker.write_text("unchanged")
     env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}", HOME=str(work), CI_REPORTS=str(work),
                RJAQ_PREBUILT="1")
+    env.pop("GITHUB_STEP_SUMMARY", None)
     for target in ("compiler.tar.zst", ".rattle/rattle/build/rattle"):
         run = subprocess.run(["./scripts/ci.sh", "core"], cwd=work, env=env, text=True, capture_output=True)
         if run.returncode != 1 or f"{target}: FAILED" not in run.stdout or marker.read_text() != "unchanged":
@@ -928,11 +1046,13 @@ def check_portable_doc_paths():
     print("Portable documentation path checks passed")
 
 def main():
+    check_core_timings()
     check_portable_doc_paths()
     check_maintainer_commands()
     check_release_runbook()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
+    subprocess.run([sys.executable, ROOT / "tests/build_comparison_checks.py"], check=True)
     check_floating_answers()
     for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
                   "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks"):
@@ -942,7 +1062,7 @@ def main():
         work = Path(tmp)
         for directory in ("src", "scripts", "docs", "Formula", ".github", "examples", "tests", "proofs"):
             shutil.copytree(ROOT / directory, work / directory, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), *ROOT.glob("*.i18n.json"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, work)
 
         def check(code, diagnostic):

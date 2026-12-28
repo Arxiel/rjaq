@@ -125,6 +125,8 @@ printf '%s\n' "$row" | rjaq -c 'tocsv | ., (fromcsv | [., map(type)])'
 On this TSV input rjaq reads `-042` as the number `-42`. jaq 3.2.0
 keeps `"-042"` as text. Both writers produce the same TSV bytes.
 
+[`--max-row-bytes N`](scripting.md#limit-the-size-of-a-csv-or-tsv-record) limits each CSV or TSV record as it arrives, counting raw bytes except the final LF or CRLF. The default is unlimited.
+
 ### Construct an XML doctype
 
 Since 0.18.0, `doctype.external` keeps the quotes around each
@@ -211,7 +213,7 @@ rjaq --explain -s --max-group-bytes 4194304 'group_by(.id) | map(length)'
 - `plan` names the reader. Possible values are `records`, `path`, `fields`,
   `direct`, `summary`, `events`, `projected-events` and `aggregate`.
 - `streaming` is true when the reader can process input incrementally.
-  Regular slurp, null input and whole-text YAML, XML and TOML reads report
+  Regular slurp, null input, `--from yaml`, XML and TOML reads report
   false. An incremental fold may still wait for EOF before emitting output.
 - `group_limits` is true if the first grouping table supports limits, even
   when none are set. With `-s`, `length` and `group_by(.k) | length` both
@@ -341,6 +343,18 @@ printf 'a = 1\n' | rjaq -cs --from toml .
 printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
+
+### Read YAML before the pipe closes
+
+Use `rjaq --from yaml-stream --unbuffered -c .` to see each completed document. Send a
+full `...` line or start the next document with `---` and a space, tab or line break.
+A final document without a boundary waits for EOF. With `-nc 'first(inputs)'` the
+process can exit early. Anchors reset per document. A later syntax or UTF-8 error leaves
+earlier output on stdout. If `-i` fails, that file stays intact. Use `--to yaml` for YAML output.
+Memory includes the active document and retained values. `-s` collects the entire file.
+With `.`, `--explain` reports `"plan":"records"` and `"streaming":true`.
+You cannot combine this mode with `--stream` or `--seq`.
+The mode is input only. `--from yaml`, `.yaml`, `.yml` and `fromyaml` still read whole text.
 
 ### Compare raw lines from LF and CRLF files
 

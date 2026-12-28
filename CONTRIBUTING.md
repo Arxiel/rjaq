@@ -173,6 +173,34 @@ For a focused check, run `python3 tests/agent_cli.py ./bazel-bin/rjaq`.
 Use `./scripts/test.sh` for broader coverage. The [development guide](docs/development.md#tests)
 explains how to compare results with jq and jaq.
 
+### Replay the long-log checks
+
+Hosted `core` reuses the proof-checked CLI. To run just its 61 long-log
+cases offline on Linux, use the same build, GNU time and a fresh output
+path. The runner generates local inputs and records 109 samples. Reading
+the report checks the digest and results without running the CLI.
+
+```sh
+cmp bazel-bin/rjaq bazel-bin/rjaq.verdict
+sha=$(sha256sum < bazel-bin/rjaq.verdict | cut -d' ' -f1)
+python3 scripts/long_logs.py run bazel-bin/rjaq --sha256 "$sha" --output logs.json
+python3 scripts/long_logs.py read logs.json --sha256 "$sha"
+```
+
+Add `--case csv-2097152-skip-before` to both commands to inspect that case
+with its 64 KiB control. A focused report cannot pass the full check.
+Keep the first failure and its replay command.
+
+The gate checks exact bytes, row counts and exits. For small outputs,
+each peak must stay below 8,192 KiB. When the skipped field grows from
+64 KiB to 2 MiB, the median of three peaks may grow by at most 1,024 KiB
+for each CSV and TSV projection or field count. Returning a large value
+or a full record has a separate size-dependent bound. With a 65,536-byte
+group budget, two keys must fit in memory. For 30,000 distinct keys,
+spilling must occur when allowed and `--no-spill` must exit 5 with
+`spill_disabled` and no output. The checks use raw KiB and bytes.
+Elapsed time is recorded separately.
+
 ## Translation review
 
 Either language can lead a change. Keep the paired section and its links current
@@ -187,10 +215,18 @@ when changing a constraint, default or example. Use the
 Before requesting review, compare the paired diff for negation, defaults,
 limits, units, ordering, code, error text, qualifications and performance
 regressions. Keep runnable commands and their output byte-for-byte equivalent.
-The [section review pilot](https://github.com/Constantine3/rjaq/issues/346)
-covers the two READMEs. Check both languages by hand, including image
-descriptions, expandable examples, output and any new benchmark highlights.
-After reviewing a change, refresh only this pair from the repository root.
+
+Every pair in `scripts/doc-pages.json` uses the review format from the
+[README pilot](https://github.com/Constantine3/rjaq/issues/346), including
+generated Markdown reports. Register the English path under `required`.
+Keep the review beside the pages, replacing the English `.md` suffix with
+`.i18n.json`. When moving a pair, update its path and links and move its
+review file too. After a split, review each resulting pair and remove
+records for pages that no longer exist.
+
+Check both languages by hand, including image descriptions, expandable
+examples, output and any new benchmark highlights. From the repository
+root, refresh just the pair you reviewed, English first. For example,
 
 ```sh
 python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
@@ -207,9 +243,9 @@ code fences and expected output such as `# true`.
 
 Both modes validate structure, links, examples, terminal illustrations and
 benchmark evidence before checking or refreshing the record. CI reads the
-record without rewriting it. Other pages keep their existing checks.
+records without rewriting them. It rejects missing, stale or orphaned records.
 Refresh each reviewed pair separately, then run `python3 scripts/check-readmes.py`
-without arguments to check all enrolled records together.
+without arguments to check all records together.
 A refresh records your review. It cannot verify meaning or run the example.
 The `core` job runs the first example against the executable.
 

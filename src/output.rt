@@ -7,6 +7,9 @@ use crate::json::{self, Value};
 use crate::{cli_formats, ops};
 use std::io::IsTerminal;
 
+#[derive(Clone, Copy, Drop)]
+pub(crate) enum Document { Toml, Xml }
+
 #[derive(Clone, Drop)]
 pub struct Printer {
     format: String,
@@ -156,7 +159,13 @@ fn yaml_plain(text: &str, pos: YamlPosition) -> bool {
 }
 
 impl Printer {
-    pub fn is_toml(&self) -> bool { self.format == "toml" }
+    pub(crate) fn document<'a>(&self, path: &'a str) -> Option<(&'a str, Document)> {
+        match self.format.as_str() {
+            "toml" => Some((path, Document::Toml)),
+            "xml" => Some((path, Document::Xml)),
+            _ => None,
+        }
+    }
 
     pub fn colored(&self) -> bool {
         !self.colors.is_empty()

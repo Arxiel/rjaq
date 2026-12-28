@@ -141,6 +141,29 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 可单独运行 `python3 tests/agent_cli.py ./bazel-bin/rjaq`，也可用 `./scripts/test.sh`
 运行更完整的测试。与 jq 和 jaq 的对照方法见[开发指南](docs/development.zh-CN.md#测试)。
 
+### 复查长日志用例
+
+托管的 `core` 复用通过证明检查的命令行程序。在 Linux 上单独离线运行这 61 个长日志用例时，
+请使用同一构建、GNU time 和尚不存在的输出路径。脚本在本地生成输入并记录 109 个样本。
+读取报告时会校验摘要和结果，无需运行命令行程序。
+
+```sh
+cmp bazel-bin/rjaq bazel-bin/rjaq.verdict
+sha=$(sha256sum < bazel-bin/rjaq.verdict | cut -d' ' -f1)
+python3 scripts/long_logs.py run bazel-bin/rjaq --sha256 "$sha" --output logs.json
+python3 scripts/long_logs.py read logs.json --sha256 "$sha"
+```
+
+在两条 Python 命令后都加上 `--case csv-2097152-skip-before`，
+可一起复查该用例和 64 KiB 对照。单项报告不能通过完整验收。请保留首次失败结果及其复查命令。
+
+验收逐字节核对输出，并检查行数和退出状态。对于小输出，每次峰值都必须低于 8,192 KiB。
+跳过的字段从 64 KiB 增至 2 MiB 时，CSV 和 TSV 各项列投影或字段计数的三次峰值中位数
+最多可增加 1,024 KiB。返回大值或完整记录时，另按输入大小限制内存。
+分组预算为 65,536 字节时，两个键必须能在内存中处理。遇到 30,000 个不同键时，
+允许溢写则必须发生溢写，使用 `--no-spill` 则必须报告 `spill_disabled`、
+以状态码 5 退出且没有输出。验收使用原始 KiB 和字节数，另记耗时。
+
 ## 翻译评审
 
 英文或中文都可以先改。修改约束、默认值或示例时，同步更新对应章节及链接。
@@ -153,9 +176,15 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 请求评审前，对照两侧差异，核查否定、默认值、限制、单位、顺序、代码、
 错误文本、限定条件和性能退化。可运行命令及其输出须逐字节一致。
-[逐节评审试点](https://github.com/Constantine3/rjaq/issues/346)覆盖两份 README。
+
+`scripts/doc-pages.json` 中的每对文档都采用
+[README 试点](https://github.com/Constantine3/rjaq/issues/346)的评审记录格式，自动生成的 Markdown 报告也在内。
+请将英文路径登记在 `required` 下。评审记录与两份文档同目录，文件名将英文页的 `.md` 后缀替换为 `.i18n.json`。
+移动文档时，同步更新路径和链接，并一同移动评审记录。
+拆分页面后，逐对审阅拆分后的页面，删除已不存在页面的记录。
+
 请人工对照两种语言，包括图片说明、折叠示例、输出和新增的横评亮点。
-审阅改动后，在仓库根目录运行以下命令，只刷新这一对页面的记录。
+在仓库根目录只刷新已审阅的一对页面，英文路径在前。以下以首页为例。
 
 ```sh
 python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
@@ -170,8 +199,8 @@ python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
 `# true` 等预期输出。
 
 校验和刷新记录前，脚本都会先检查结构、链接、示例、终端演示图和基准证据。
-CI 只读记录，其他页面仍须通过现有检查。逐对审阅并刷新后，不带参数运行
-`python3 scripts/check-readmes.py`，一次核对所有已登记的记录。刷新只记录人工审阅结果，
+CI 只读记录。如有记录缺失、过期或没有对应的文档，检查就会失败。
+逐对审阅并刷新后，不带参数运行 `python3 scripts/check-readmes.py`，一次核对所有记录。刷新只记录人工审阅结果，
 无法判断译文是否同义，也不会执行示例。`core` 任务会用实际程序运行首个示例。
 
 在 Linux 上运行 `python3 scripts/check-readmes.py`、`./scripts/ci.sh check`、

@@ -41,6 +41,12 @@ bootstrap. Allow 16 GiB of RAM for the build.
 RJAQ_PREBUILT=1 ./scripts/ci.sh core
 ```
 
+The `core` log shows elapsed time for every stage that ran. The first
+stage includes setup, compilation and the proof comparison. GitHub Actions
+also appends a table to the step summary. A failed stage keeps its exit
+status and replay instructions. Timings depend on caches and runner load
+and stay outside the benchmark and release evidence.
+
 [Setup](../scripts/setup.sh) checks the SHA-256 of the
 [community archive](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)
 before extracting the compiler. It checks the executable against our local
@@ -307,6 +313,52 @@ replace numeric 0. The [upgrade guide](scripting.md) describes the underlying
 scripting behavior. Add `--discovery` to select report schema 3 and pin
 which builds must list their options. This is independent of preflight.
 
+### Compare memory and time by workload
+
+Use the [paired runner](../scripts/compare_builds.py) on Linux with GNU time
+and `prlimit`. Set `BEFORE` and `AFTER` to trusted executables. Supply the
+full source commit for each in `OLD_SHA` and `NEW_SHA`, even if both print
+the same version. Set `OLD_HASH` and `NEW_HASH` to the corresponding
+executable SHA-256 digests from the release or verified build. The runner
+checks both files before the version probes and again after the last case.
+Use a new output file for every run.
+
+```sh
+python3 scripts/compare_builds.py run \
+  --before "$BEFORE" --before-revision "$OLD_SHA" --before-sha256 "$OLD_HASH" \
+  --after "$AFTER" --after-revision "$NEW_SHA" --after-sha256 "$NEW_HASH" \
+  --output pair.json
+python3 scripts/compare_builds.py read pair.json
+python3 tests/build_comparison_checks.py
+```
+
+The default 25 cases use small local files. Add `--full` to run 61 cases.
+The [fixtures](../scripts/paired_cases.py) write at most 64 KiB at a time.
+Both programs read the same regular files on stdin. The cases separate
+missing values, an indexed default, a signed event path, selection of
+a large value and the complete record. Full runs use 8 and 64 MiB JSON
+strings. CSV and TSV each use 64 KiB, 2 MiB and 16 MiB fields before
+or after the identifier. Measure the small field, `length`, the large
+field and the whole row separately.
+
+The full grouping controls count 30,000 records with two keys or 30,000
+distinct keys under a 65,536-byte limit. Check sorted counts and
+`--group-stats` before comparing the matching `--no-spill` run. If the
+first run spilled, disabling spill must give exit 5, `spill_disabled` and
+empty stdout. Missing counters are `null`. A measured zero stays zero.
+
+Each case starts with a warm-up pair, then five pairs in alternating order.
+`--repeats` accepts odd counts from 1 to 9. The report keeps every elapsed
+time in nanoseconds, including process startup, GNU time peak RSS in KiB,
+block I/O counts and available grouping counters. Positive changes in the
+unrounded medians flag regressions. Failed commands keep their outcomes
+and samples without timing comparisons. A successful command that starts
+failing under `--no-spill` is an exit regression. Readback rechecks the
+case list, input and output digests, rows, diagnostics, order and summary
+without running either program. Supply the same revision and digest
+options to `read` to check the recorded identities against independent
+values. Invalid evidence returns a nonzero status.
+
 ### Pull request checks
 
 The [GitHub Actions workflow](../.github/workflows/ci.yml) runs two jobs
@@ -356,8 +408,9 @@ It also checks the upstream suite and performance.
 
 ### Offline general queries
 
-Run this optional suite from the repository root on Linux with GNU time.
-It runs separately from the AI benchmarks and release checks. For a single
+On Linux with GNU time, you can run the queries below from the repository
+root without running the AI benchmarks. Release CI runs both `general` and
+`equivalent` on the candidate and the previous release. For a single
 build, omit `--before "$BEFORE"` from both commands below. For a self-check,
 set `BEFORE=./bazel-bin/rjaq`. Choose an available logical CPU for `taskset`.
 
@@ -472,7 +525,22 @@ makes the replay exit 1 after recording all pairs. Peaks must be below
 checks. Optional `--pages` adds the child's `smaps_rollup` snapshot with
 the highest observed RSS, or `null` if unavailable. Compare `AnonHugePages`
 between runs. A snapshot can miss a peak and cannot establish the cause of
-an earlier failure. This diagnostic is separate from CI.
+an earlier failure.
+
+The Linux scale check samples the two original input folds without a retry.
+It also tracks each pair in the nested, flat and conditional sum checks
+separately. A failure shows only the affected filter's observations.
+If either measurement or the growth check fails, the error keeps both GNU
+time readings and the signed growth in KiB when available. For each input
+it also reports the number of valid observations and the highest observed
+RSS, anonymous memory and anonymous huge pages in KiB from the same snapshot.
+A short-lived child, restricted procfs access or an executable mismatch may
+leave no valid snapshot. The error then reports zero observations and
+unavailable page data. Sampling costs CPU time and may miss the peak.
+On interruption, the diagnostic includes any observations so far and only
+completed timer readings. The interruption still stops the check.
+Successful reports stay unchanged. Omit `--pages` during a separate replay
+to compare without sampling.
 
 Run release verification only on a clean, committed candidate with its own
 version and formula. The version must exceed the previous tag reachable

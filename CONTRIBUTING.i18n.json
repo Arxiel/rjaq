@@ -1,0 +1,87 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]"
+    ],
+    "en": "0b2f612c91fec5d195c1be5ba290fd3b69d1a59913ffa1b2eca054ea476e39a6",
+    "zh-CN": "f330db91df016538fa5ba332e5e8fe026c6903712183a4882e109ef7e5f15d7a"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Find an open task [1]"
+    ],
+    "en": "d692f14420e150fa146847a51b9d0e3e9ffc5d128c02d59707d99a115ee8057e",
+    "zh-CN": "7aecaa31cd1403d63ebe18fb8b437e89fec2a2fd14ae95a833f90806a229809c"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Reproduce a problem without building Rattle [1]"
+    ],
+    "en": "fa611a605a0034a153b009e0ffc981f545bd057989331009880145e21f67859e",
+    "zh-CN": "2dbf4d8172b8be1dc722257ec4067582a91dde636246777b3e50829a9ae927e7"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Prepare a change [1]"
+    ],
+    "en": "dba0e1e8aa79762a9f7393ded2197676988ad877ac4f6a6e5a342c235ca3b8de",
+    "zh-CN": "fa0b32da73d5aef91a93479b3ea0c0279f7c472b4b60790eb540b55fd7bda8fc"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Choose tools for a comparison [1]"
+    ],
+    "en": "07df05cc44d1bef214dc76e8cf6f567b1abf347abedcba5c0ec31c0e24ed9f83",
+    "zh-CN": "6af5347f077775ad0e8445461ffad50fccba09e826be458ef048a0229eaee444"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Test interpreter changes [1]"
+    ],
+    "en": "2f3089172eebca33e78851dfbed0e1e885a8f6764c4f1a22ac9601eee87a6158",
+    "zh-CN": "ce6cd0d99512a5a66af4e1311a10b83fd5f23013e64be32157f90e69ea1e17c6"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Test interpreter changes [1]",
+      "Replay the long-log checks [1]"
+    ],
+    "en": "7b72ae98aba52de12d6b898fa14e2882a956809ca4d04d68545e061d0d773f00",
+    "zh-CN": "1245338c3eb34997084b5f213304b3cdf25a5f86e4e9e29cd3a7005524373104"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Translation review [1]"
+    ],
+    "en": "1d3b672a56baf780b3746b9317f34a87048d28a749583be644c2b9119f508398",
+    "zh-CN": "9f99a1dacb82acb11b812c6b19eeba65fd363a124bda94ca8e802a6e94559590"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Request review [1]"
+    ],
+    "en": "b64e64ab7a969b895b059ff1978d254d369a1fd2fdcbac863d29ae5b05db89c3",
+    "zh-CN": "a3cfef10cbbcf57fc6d850085e6c37cb1e3d164353f2acff8f167a0d6020e3aa"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
+      "Maintainer merge queue [1]"
+    ],
+    "en": "8f79511ed4f000778f228613ea755067ebe0b096b19e1f6ccfd8247d7803d109",
+    "zh-CN": "9931d95534ed6c2229d0219c7ed628a77dc4a1f1c4b4acd0020e58f49cb77c18"
+  }
+]

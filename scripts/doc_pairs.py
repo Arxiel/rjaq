@@ -25,6 +25,9 @@ ARCHIVED_BLOBS = {
     "v0.6.0": {"docs/ai-benchmarks.md#scale-with-the-number-of-groups"},
     "v0.11.0": {"docs/ai-benchmarks.md"},
     "v0.14.0": {"docs/guide.md", "docs/guide.zh-CN.md", "tests/stream_scale.py"},
+    "0104ee9fde1be845faf15ed573096ef7bbee6e6e": {
+        "docs/benchmarks/stable-tools.json", "docs/benchmarks/stable.json", "docs/benchmarks/stable.jsonl",
+    },
     "5eeb86c5cc68dd8dec1fc61529e10beef377a62a": {"docs/benchmarks/v0.14.0.jsonl"},
     "a2b17535d960bd75c0a0a2071c7fb536d6c69963": {"docs/roadmap.md", "docs/roadmap.zh-CN.md"},
     "9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b": {
@@ -124,6 +127,17 @@ def anchors(items):
     return result
 
 
+def documentation_files(suffix):
+    """Use the same repository boundary for pages and review records."""
+    for root, directories, files in os.walk("."):
+        if root == ".":
+            # Git metadata and local build/test output are not documentation.
+            directories[:] = [d for d in directories if d not in {".git", "out", ".rattle"}]
+        for name in files:
+            if name.endswith(suffix):
+                yield (Path(root) / name).as_posix()
+
+
 def discover(report_pending):
     # #334: move an English path from pending to required with its translation.
     # A completed pair stays required even if both files and all links vanish.
@@ -135,12 +149,7 @@ def discover(report_pending):
         print(f"Pending translations: {len(pending)}")
         for page, issue in pending.items():
             print(f"  {page} (#{issue})")
-    paths = set()
-    for root, directories, files in os.walk("."):
-        if root == ".":
-            # Git metadata and local build/test output are not documentation.
-            directories[:] = [d for d in directories if d not in {".git", "out", ".rattle"}]
-        paths.update((Path(root) / name).as_posix() for name in files if name.endswith(".md"))
+    paths = set(documentation_files(".md"))
     pairs = {}
     for en in [*required, *pending]:
         if not en.endswith(".md") or en.endswith(".zh-CN.md"):
@@ -317,6 +326,8 @@ def facts(section, source, pairs, destinations):
 def paired_sections(*, report_pending=False):
     """Return checked (English, Chinese) sections by stem in document order."""
     pages, pairs = discover(report_pending)
+    if unpaired := pages.keys() - pairs.keys():
+        raise ValueError(f"Translation required for review: {min(unpaired)}")
     destinations = {path: anchors(items) for path, items in pages.items()}
     checked = {}
     for path, items in pages.items():

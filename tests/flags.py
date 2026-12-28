@@ -735,6 +735,92 @@ class Flags(unittest.TestCase):
             self.assertEqual(source.read_bytes(), block)
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
+    def test_yaml_stream_reads_only_to_the_document_boundary(self):
+        for boundary in (b"...\n", b"... # end\r", b"---\n", b"--- ", b"\xef\xbb\xbf---\t"):
+            for args in (["--unbuffered", "-c", "."], ["-nc", "first(inputs)"]):
+                with self.subTest(boundary=boundary, args=args), subprocess.Popen(
+                    [self.program, "--from", "yaml-stream", *args],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(b"---\nid: 7\n" + boundary)
+                        p.stdin.flush()
+                        if "--unbuffered" in args:
+                            self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                            self.assertEqual(os.read(p.stdout.fileno(), 4096), b'{"id":7}\n')
+                            self.assertIsNone(p.poll())
+                            out, err = p.communicate(b"8\n...\n", timeout=5)
+                            self.assertEqual((p.returncode, out, err), (0, b"8\n", b""))
+                        else:
+                            self.assertEqual(p.wait(timeout=5), 0)
+                            self.assertEqual((p.stdout.read(), p.stderr.read()), (b'{"id":7}\n', b""))
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
+
+    def test_yaml_stream_uses_the_yaml_grammar_and_per_file_slurp(self):
+        for eol in (b"\n", b"\r\n", b"\r"):
+            src = eol.join([b"\xef\xbb\xbf%YAML 1.2", b"# header", b"---", b"x: |-",
+                            b"  ---", b"  ...", b"... # end", b"---", b"--- 3"])
+            for fmt in ("yaml", "yaml-stream"):
+                self.check(["--from", fmt, "-c", "."], src, b'{"x":"---\\n..."}\nnull\n3\n')
+                self.check(["--from", fmt, "-c", "."], b"---x\n...x\n", b'"---x ...x"\n')
+                self.check(["--from", fmt, "-c", "."], b"7\n... extra\n", status=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            one, two = Path(tmp, "one.yaml"), Path(tmp, "two.yml")
+            one.write_bytes(b"--- 1\n--- 2")
+            two.write_bytes(b"--- 3\n...\n")
+            self.check(["--from", "yaml-stream", "-cs", ".", one, two], expected=b"[1,2]\n[3]\n")
+            self.check(["--from", "yaml-stream", "-nc", "first(inputs)", one, two], expected=b"1\n3\n")
+            self.check(["--from", "yaml-stream", "--to", "yaml", "-i", ". + 1", one])
+            self.assertEqual(one.read_bytes(), b"---\n2\n...\n---\n3\n...\n")
+
+    def test_yaml_stream_late_failure_keeps_stdout_and_preserves_the_file(self):
+        for tail, status in [(b"*old", 5), (b"[", 5), (b"\xff", 2)]:
+            data = b"--- &old 7\n--- " + tail
+            args = ["--from", "yaml-stream"]
+            self.check([*args, "-nc", "first(inputs)"], data, b"7\n")
+            self.check([*args, "-c", "."], data, b"7\n", status)
+            self.check([*args, "-cs", "."], data, status=status)
+            run = subprocess.run([self.program, *args, "--json-errors", "-nc", "inputs"],
+                                 input=data, capture_output=True, timeout=5)
+            self.assertEqual((run.returncode, run.stdout), (status, b"7\n"))
+            error = json.loads(run.stderr)
+            self.assertEqual((error["file"], error["status"], error["category"]),
+                             ("<stdin>", status, "io" if status == 2 else "input"))
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp, "records.yaml")
+                path.write_bytes(data)
+                saved = path.stat()
+                self.check([*args, "-i", "--to", "yaml", ". + 1", path], status=status)
+                self.assertEqual(path.read_bytes(), data)
+                self.assertEqual(path.stat().st_ino, saved.st_ino)
+                self.assertEqual(list(path.parent.iterdir()), [path])
+                if status == 2:
+                    self.check(["-c", ".", path], status=2)
+                    self.check(["--from", "yaml", "-nc", "first(inputs)"], data, status=2)
+
+    def test_yaml_stream_preflight_and_input_only_format(self):
+        for mode in ("--check", "--explain"):
+            with subprocess.Popen([self.program, "--from", "yaml-stream", mode, "."],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+                try:
+                    self.assertEqual(p.wait(timeout=5), 0)
+                    self.assertEqual(p.stderr.read(), b"")
+                    if mode == "--check":
+                        self.assertEqual(p.stdout.read(), b"")
+                    else:
+                        plan = json.load(p.stdout)
+                        self.assertEqual((plan["format"], plan["plan"]), ("yaml-stream", "records"))
+                        self.assertIs(plan["streaming"], True)
+                        self.assertNotIn("max_row_bytes", plan)
+                finally:
+                    if p.poll() is None:
+                        p.kill()
+        for invalid in (["--to", "yaml-stream"], ["--from", "yaml-stream", "--seq"],
+                        ["--from", "yaml-stream", "--stream"]):
+            self.check([*invalid, "--check", "."], status=2)
+
     def test_yaml_document_errors_follow_completed_documents(self):
         for bad in (b"*previous", b"[", b'"unterminated'):
             stream = b"--- &previous 1\n--- " + bad
@@ -1085,6 +1171,36 @@ class Flags(unittest.TestCase):
                     self.assertEqual(source.read_bytes(), original)
                 self.assertEqual(target.read_bytes(), b'<r><_d7 p:k1="42"/></r>\n')
                 self.check(["-c", ".c[0]", target], expected=b'{"t":"_d7","a":{"p:k1":"42"}}\n')
+
+    def test_xml_declaration_matches_utf8_output(self):
+        import xml.etree.ElementTree as ET
+
+        edit = 'if .t then .c = ["café"] else . end'
+        fix = 'if .xmldecl then .xmldecl.encoding = "UTF-8" else . end | ' + edit
+        root = b'<r encoding="latin">ok</r>\n'
+        changed = root.replace(b"ok", "café".encode())
+        with tempfile.TemporaryDirectory() as tmp:
+            source, old, new = (Path(tmp, name + ".xml") for name in ("in", "out", "new"))
+            for encoding in ("ISO-8859-1", "US-ASCII", "UTF-16"):
+                decl = f'<?xml version="1.0" encoding="{encoding}"?>\n'.encode()
+                for args in (["--to", "xml"], ["--to", "xml", "-i"], ["-o", old], ["-o", new]):
+                    with self.subTest(encoding=encoding, args=args):
+                        source.write_bytes(decl + root)
+                        old.write_bytes(b"keep\n")
+                        new.unlink(missing_ok=True)
+                        self.check([*args, edit, source], status=2)
+                        self.assertEqual(source.read_bytes(), decl + root)
+                        self.assertEqual(old.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, old})
+                self.check(["--to", "xml", "-i", fix, source])
+                data = source.read_bytes()
+                self.assertEqual(data, b'<?xml version="1.0" encoding="UTF-8"?>\n' + changed)
+                node = ET.fromstring(data)
+                self.assertEqual((node.text, node.attrib), ("café", {"encoding": "latin"}))
+
+        for attr in ("", ' encoding="UTF-8"', ' encoding="utf-8"'):
+            decl = f'<?xml version="1.0"{attr}?>\n'.encode()
+            self.check(["--from", "xml", "--to", "xml", edit], decl + root, decl + changed)
 
     def test_xml_declaration_and_special_nodes(self):
         for separator in (b" ", b"\t", b"\r", b"\n", b"\r\n"):
@@ -1558,6 +1674,67 @@ class Flags(unittest.TestCase):
         self.check(["-nr", '{("%FF"|@urid):"abc"} | tologfmt'], expected=b'\xff=abc\n')
         for key in ["1", "null", '"a"|tobytes']:
             self.check(["-nr", "{(" + key + "):1}|tologfmt"], status=5)
+
+    def test_delimited_projection_at_buffer_boundaries(self):
+        # Move the quote pair or escaped tab across two different refills.
+        for pos in [8191, 8192, 8193, 16383, 16384, 16385]:
+            padded = "x" * (pos - 3)
+            for fmt, raw, text in [
+                ("csv", b'7,"' + padded.encode() + b'""a,\r\nb",8\r\n',
+                 padded + '"a,\r\nb'),
+                ("tsv", b'7\t/' + padded.encode() + b'\\ta\\nb\t8\r\n',
+                 "/" + padded + "\ta\nb"),
+            ]:
+                with self.subTest(pos=pos, fmt=fmt):
+                    self.check(["--from", fmt, "-c", "length"], raw, b"3\n")
+                    self.check(["--from", fmt, "-c", ".[1]"], raw, json.dumps(text).encode() + b"\n")
+                    self.check(["--from", fmt, "-c", ".[2]"], raw, b"8\n")
+
+
+    def test_projected_delimited_fields(self):
+        for fmt, raw, values in [
+            ("csv", b',7,"true","a""b\r\nc",\r\nfalse,"",+3,,x\r\n4,-5,"end',
+             [[None, 7, "true", 'a"b\r\nc', None], [False, "", 3, None, "x"], [4, -5, "end"]]),
+            ("tsv", b'\t7\ttrue\ta\\tb\t\r\nfalse\t\\n\t+3\t\tx\r\n4\t-5\tend\\',
+             [[None, 7, True, "a\tb", None], [False, "\n", 3, None, "x"], [4, -5, "end\\"]]),
+        ]:
+            flags = ["--from", fmt, "-ce"]
+            self.check([*flags, "length"], raw, b"5\n5\n3\n")
+            self.check([*flags, "length"], b"", b"", 4, quiet=True)
+            for index in [0, 1, 2, 3, 4, 5, 2**63 - 1, 2**64]:
+                column = [row[index] if index < len(row) else None for row in values]
+                expected = b"".join(json.dumps(x).encode() + b"\n" for x in column)
+                self.check([*flags, f".[{index}]"], raw, expected, int(column[-1] is None), quiet=True)
+            self.check([*flags, "def length: 17; length"], raw, b"17\n" * 3)
+            self.check([*flags, ".[0+1]"], raw, b'7\n""\n-5\n' if fmt == "csv" else b'7\n"\\n"\n-5\n')
+            self.check([*flags, "-s", "length"], raw, b"3\n")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory, "data." + fmt)
+                path.write_bytes(raw)
+                self.check(["-c", ".[0]", path], expected=b"null\nfalse\n4\n")
+                self.check(["-c", "length", path], expected=b"5\n5\n3\n")
+
+    def test_delimited_projection_waits_for_a_complete_record(self):
+        for fmt, partial, rest in [("csv", b'7,"a\nb', b'"\r\n'), ("tsv", b'7\tx\r', b'\n')]:
+            for query, expected in [(".[0]", b"7\n"), ("length", b"2\n")]:
+                with self.subTest(fmt=fmt, query=query), subprocess.Popen(
+                    [self.program, "-c", "--from", fmt, query],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(partial)
+                        p.stdin.flush()
+                        self.assertFalse(select.select([p.stdout], [], [], 0.1)[0])
+                        p.stdin.write(rest)
+                        p.stdin.flush()
+                        self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                        self.assertEqual(os.read(p.stdout.fileno(), 64), expected)
+                        self.assertIsNone(p.poll())
+                        self.assertEqual(p.communicate(timeout=5), (b"", b""))
+                        self.assertEqual(p.returncode, 0)
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
 
     def test_delimited_types_and_escape_boundaries(self):
         self.check(["--from", "csv", "-c"], b'-042,"-042",+007,12e2,true,"true",,12#3\r\n',

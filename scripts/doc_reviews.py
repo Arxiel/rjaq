@@ -7,9 +7,8 @@ from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
 
+from doc_pairs import documentation_files
 
-# Enroll further reviewed pairs explicitly. Never infer coverage from existing records.
-ENROLLED = ("README",)
 LANGUAGES = ("en", "zh-CN")
 
 
@@ -92,10 +91,14 @@ def verify(path, expected):
 
 def check_reviews(pairs, refresh=None):
     """Run only after validation of the complete document and evidence set."""
-    names = {stem: [stem + ".md", stem + ".zh-CN.md"] for stem in ENROLLED}
+    # The checked registry defines coverage. A missing record never exempts its pair.
+    names = {stem: [stem + ".md", stem + ".zh-CN.md"] for stem in pairs}
+    orphaned = set(documentation_files(".i18n.json")) - {stem + ".i18n.json" for stem in names}
+    if orphaned:
+        raise ValueError(f"orphaned review file: {min(orphaned)}")
     target = None if refresh is None else list(refresh)
     if target is not None and target not in names.values():
-        raise ValueError("specify one enrolled pair in English, Chinese order")
+        raise ValueError("specify one registered pair in English, Chinese order")
     for stem, pair in names.items():
         # Several pairs can change together. Review them one at a time, then check all.
         if target is not None and target != pair:

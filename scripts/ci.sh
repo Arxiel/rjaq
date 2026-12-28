@@ -29,29 +29,103 @@ if [[ $1 != core ]]; then
         mkdir -p "$reports"
     fi
 fi
+
+# Keep timing in this shell. A stage ends at the next boundary or on exit.
+# All proof comparisons and test commands still run under errexit.
+core_clock() {
+    if [[ -n ${EPOCHREALTIME:-} ]]; then
+        core_now=${EPOCHREALTIME/./}
+    else
+        core_now=$((SECONDS * 1000000))
+    fi
+}
+
+core_record() {
+    local status=$1 elapsed row
+    core_clock
+    elapsed=$(( (core_now - core_start) / 1000 ))
+    if (( elapsed < 0 )); then elapsed=0; fi
+    printf -v row '| %s | %s | %d.%03d s |' "$core_name" "$status" \
+        "$((elapsed / 1000))" "$((elapsed % 1000))"
+    core_rows+=("$row")
+    printf 'core %s\n' "$row" >&2 || :
+}
+
+core_stage() {
+    set +x
+    if [[ -n $core_name ]]; then core_record passed; fi
+    core_name=$1
+    core_clock
+    core_start=$core_now
+    set -x
+}
+
+core_finish() {
+    set +x
+    local result=$1
+    # A broken summary destination must never change a test result.
+    set +e
+    if (( result )); then
+        core_record "failed ($result)"
+        if [[ $core_name == 'Scale and memory' ]]; then
+            echo 'Replay locally with RJAQ_CI_SCALE=1 ./scripts/ci.sh core' >&2
+        fi
+    else
+        if [[ ${core_complete:-} == 1 ]]; then
+            core_record passed
+        else
+            core_record interrupted
+        fi
+    fi
+    if [[ -n ${GITHUB_STEP_SUMMARY:-} && ( ! -e $GITHUB_STEP_SUMMARY || -f $GITHUB_STEP_SUMMARY ) ]]; then
+        printf '%s\n' '### Core checks' '' '| Stage | Result | Elapsed |' \
+            '|---|---|---:|' "${core_rows[@]}" '' >> "$GITHUB_STEP_SUMMARY" ||
+            printf 'Could not append the core timing summary\n' >&2
+    fi
+    exit "$result"
+}
+
+if [[ $1 == core ]]; then
+    core_complete=0
+    core_name=
+    core_rows=()
+    core_stage 'Setup and proof-checked build'
+    trap 'core_finish "$?"' EXIT
+fi
 ./scripts/setup.sh
 cmp "$program" "$program.verdict"
+if [[ $1 == core && ${RJAQ_CI_SCALE:-0} == 1 ]]; then
+    # Pin before running any test suite. The scale stage must still see this build.
+    scale_sha=$(sha256sum < "$program.verdict")
+fi
 if [[ $1 == core || $1 == verify ]]; then
+    if [[ $1 == core ]]; then core_stage 'Native tests and harness verification'; fi
     bazel test //:rjaq_test --test_output=errors --nocache_test_results
     cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
     ./scripts/test.sh --check-native
 fi
 if [[ $1 == core ]]; then
+    core_stage 'Standalone CLI tests'
     ./scripts/test.sh --no-build
     if [[ ${RJAQ_CI_SCALE:-0} == 1 ]]; then
+        core_stage 'Scale and memory'
         echo "::group::Check scale and memory on the verified CLI"
-        python3 scripts/ci_scale.py
+        python3 scripts/ci_scale.py "${scale_sha%% *}"
         echo "::endgroup::"
     fi
+    core_stage 'Differential tests'
     python3 tests/differential.py "$program" --output out/core/differential
+    core_stage 'Planner tests'
     python3 tests/planner.py "$program" --output out/core/planner
 
     if [[ ${RJAQ_CI_FORWARD:-0} == 1 ]]; then
+        core_stage 'Forward upgrade'
         echo "::group::Check the forward upgrade from the pinned rjaq release"
         python3 scripts/ci_forward.py
         echo "::endgroup::"
     fi
 
+    core_stage 'Same-build upgrade'
     # Each replay requires a new report directory, including on a local rerun.
     mkdir -p out/core
     upgrade_dir=$(mktemp -d out/core/upgrade.XXXXXXXX)
@@ -63,10 +137,12 @@ if [[ $1 == core ]]; then
     fi
     # The hosted job installs the pinned upstream tools. Local core stays offline.
     if [[ ${RJAQ_CI_UPSTREAM:-0} == 1 ]]; then
+        core_stage 'Pinned upstream verification'
         echo "::group::Check the pinned upstream inventory and replay the manual"
         python3 scripts/ci-upstream.py
         echo "::endgroup::"
     fi
+    core_complete=1
     exit 0
 fi
 {

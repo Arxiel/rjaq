@@ -114,6 +114,18 @@ assert not list(Path('.').iterdir())
             self.assertEqual(row["before_errors"], ["missing"])
             self.assertEqual(row["after_errors"], ["missing"])
 
+    def test_row_limit_adds_to_the_frozen_inventory(self):
+        self.assertNotIn("--max-row-bytes", discovery.BASE_OPTIONS)
+        self.assertIn("--max-row-bytes", discovery.OPTIONS)
+        old = self.inventory("previous", discovery.BASE_OPTIONS)
+        current = self.inventory("current", discovery.OPTIONS)
+        row, replay = self.check(old, current, "discovery", 0, profile="both", delta=True)
+        self.assertEqual(row["outcome"], "addition")
+        self.assertIn("--max-row-bytes", replay["added"])
+        self.assertEqual(replay["removed"], [])
+        self.assertIn("current-inventory", probe_discovery(old, True, 2, current=True)[2])
+        self.assertEqual(probe_discovery(current, True, 2, current=True)[2], [])
+
     def test_source_inventory_can_grow_without_changing_older_profiles(self):
         prior = self.inventory("prior", discovery.BASE_OPTIONS)
         expanded = discovery.BASE_OPTIONS + ["--z-next"]

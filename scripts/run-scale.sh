@@ -15,8 +15,15 @@ echo "1028b81393102d1bf1f898051d6f87b562ed7cc03b77ec49756700eb61f3ad64  $baselin
 if [[ -z ${RJAQ_BASELINE:-} ]]; then chmod +x "$baseline"; fi
 "$baseline" --version | tee -a "$reports/build.txt"
 sha256sum < "$baseline" | sed 's/  -$/  rjaq-0.10.0/' | tee -a "$reports/build.txt"
-python3 tests/stream_scale.py "$program" | tee "$reports/stream.txt"
-python3 tests/nested_input.py "$program"
+# Only core supplies the proof digest. Bench keeps its existing three arguments
+# and release archive, even when running in a Release CI environment.
+if [[ $# == 4 ]]; then
+    python3 tests/stream_scale.py "$program" --raw-peaks "$reports/stream-peaks.json" | tee "$reports/stream.txt"
+    python3 tests/nested_input.py "$program" --raw-peaks "$reports/nested-peaks.json" | tee "$reports/nested.txt"
+else
+    python3 tests/stream_scale.py "$program" | tee "$reports/stream.txt"
+    python3 tests/nested_input.py "$program"
+fi
 python3 tests/group_response.py "$program" | tee "$reports/response.txt"
 python3 tests/group_scale.py "$program" --groups 200000 1000000 --max-group-bytes 4194304 \
     --group-stats > "$reports/groups.jsonl"
@@ -24,3 +31,6 @@ common=(--rjaq "$program" --before "$baseline" --jq '' --jaq '')
 python3 scripts/bench-ai.py "${common[@]}" --budget-suite --budget-stats --repeat 5 > "$reports/budgets.jsonl"
 python3 scripts/bench-ai.py "${common[@]}" --summary-scale --repeat 3 > "$reports/summaries.jsonl"
 python3 scripts/bench-ai.py "${common[@]}" --trace-scale --repeat 3 > "$reports/traces.jsonl"
+if [[ $# == 4 ]]; then
+    exec python3 scripts/long_logs.py run "$program" --sha256 "$4" --output "$reports/long-logs.json"
+fi

@@ -30,8 +30,9 @@ README edit unless they affect the introduction, examples or evidence.
 
 Update both languages in the same change. Compare the meaning of each
 section, commands, examples, links, platforms, limitations, versions and
-figures. Run `python3 scripts/check-readmes.py` from the repository root
-and review the translated prose before committing.
+figures. Follow the [translation review steps](CONTRIBUTING.md#translation-review)
+for each changed pair, then run `python3 scripts/check-readmes.py` from
+the repository root before committing.
 
 ## Record changes and measurements
 
@@ -78,9 +79,12 @@ the sampler's original rows before recording the lowercase SHA-256 of
 Keep that review record with the manifest and raw samples. Leave all three absent
 when there is no comparison. Run `python3 scripts/benchmark_charts.py`
 to refresh both reports, their charts and the README benchmark sections.
-After reviewing both languages, run
-`python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md`
-if the homepage changed. Run `python3 scripts/check-readmes.py` in all cases.
+Review each changed pair in both languages before refreshing its record.
+For an updated comparison, run
+`python3 scripts/check-readmes.py --refresh docs/stable-comparison.md docs/stable-comparison.zh-CN.md`.
+If the homepage changed, also run
+`python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md`.
+Run `python3 scripts/check-readmes.py` in all cases.
 Leave the homepage free of performance claims until the published binary and its measurements are verified.
 
 Append reviewed historical files to `scripts/benchmark-history.tsv` with
@@ -94,6 +98,10 @@ Active comparison files and their review digest are checked separately. Review t
 inventory diff and run `python3 scripts/check-readmes.py` offline.
 
 ## Version changes
+
+Apply the [version policy](docs/releasing.md#choose-the-version) to the
+changes since the last stable tag. In the candidate PR, record the version
+choice, compatibility impact and evidence for the required scope.
 
 Every version bump must ship a concrete, verifiable improvement. Describe
 the user-visible change in the release notes and include evidence such as

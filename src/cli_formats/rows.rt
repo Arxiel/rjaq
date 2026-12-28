@@ -91,6 +91,217 @@ fn log_row(line: &[u8]) -> Value {
     obj
 }
 
+// A projected reader must still reach the same logical record boundary as
+// next(). A delimiter never allocates a slot for an unrequested column.
+#[derive(Clone, Copy, Drop)]
+pub(crate) enum RowQuery {
+    Full,
+    Count,
+    Column(usize),
+}
+
+#[derive(Default, Drop)]
+struct Scan {
+    fields: Vec<Value>,
+    column: usize,
+    selected: Option<Value>,
+    bytes: Vec<u8>,
+    quoted: bool,
+    inside: bool,
+    // A closing CSV quote, a TSV backslash and an unquoted CR all need
+    // one byte of lookahead, possibly across a buffer boundary.
+    pending: Option<u8>,
+}
+
+impl Scan {
+    fn keep(&self, query: RowQuery) -> bool {
+        matches!(query, RowQuery::Full) || matches!(query, RowQuery::Column(i) if i == self.column)
+    }
+
+    fn end_field(&mut self, query: RowQuery) {
+        if self.keep(query) {
+            let value = field(std::mem::take(&mut self.bytes), self.quoted, false);
+            if matches!(query, RowQuery::Full) {
+                self.fields.push(value);
+            } else {
+                self.selected = Some(value);
+            }
+        }
+        self.quoted = false;
+        self.column = self.column.saturating_add(1);
+    }
+
+    // A pending escape, quote or CR must consume its lookahead in step.
+    // In TSV the tab delimiter already falls in the control-byte range.
+    fn plain(&mut self, bytes: &[u8], separator: u8, query: RowQuery) -> usize {
+        if self.pending.is_some() || bytes.len() < 32 { return 0; }
+        let stop = if separator == b',' && !self.inside { b',' } else { 0 };
+        let n = json::plain_span(bytes, stop);
+        let Some(prefix) = bytes.get(..n) else { return 0; };
+        if !prefix.is_empty() && self.keep(query) {
+            self.bytes.extend_from_bytes(prefix);
+        }
+        n
+    }
+
+    fn accept(
+        &mut self, c: u8, separator: u8, query: RowQuery, limit: &mut Option<RowLimit>,
+    ) -> Result<bool, cli::Failure> {
+        if let Some(cap) = limit { cap.before(self, Some(c))?; }
+        Ok(self.step(c, separator, query))
+    }
+
+    // Return true only on an unquoted LF. Never consume the next record.
+    fn step(&mut self, c: u8, separator: u8, query: RowQuery) -> bool {
+        let keep = self.keep(query);
+        if let Some(previous) = self.pending.take() {
+            if previous == b'"' {
+                if c == b'"' {
+                    if keep { self.bytes.push(c); }
+                    return false;
+                }
+                self.inside = false;
+            } else if previous == b'\\' {
+                if let Some(ch) = escape(c, false) {
+                    if keep { self.bytes.push(ch); }
+                    return false;
+                }
+                if keep { self.bytes.push(previous); }
+            } else if keep && c != b'\n' {
+                self.bytes.push(previous);
+            }
+        }
+        if separator == b',' && c == b'"' {
+            self.quoted = true;
+            if self.inside {
+                self.pending = Some(c);
+            } else {
+                self.inside = true;
+            }
+        } else if self.inside {
+            if keep { self.bytes.push(c); }
+        } else if c == b'\n' {
+            return true;
+        } else if c == separator {
+            self.end_field(query);
+        } else if separator == b'\t' && c == b'\\' {
+            self.quoted = true;
+            self.pending = Some(c);
+        } else if c == b'\r' {
+            self.pending = Some(c);
+        } else if keep {
+            self.bytes.push(c);
+        }
+        false
+    }
+
+    fn finish(mut self, query: RowQuery) -> Value {
+        // Preserve lone CR, a final backslash and the existing CSV EOF rule.
+        if self.keep(query) && let Some(c) = self.pending && c != b'"' {
+            self.bytes.push(c);
+        }
+        self.end_field(query);
+        match query {
+            RowQuery::Full => Value::array(self.fields),
+            RowQuery::Count => crate::builtins::size(self.column),
+            RowQuery::Column(_) => self.selected.unwrap_or(Value::Null),
+        }
+    }
+}
+
+// A CR outside CSV quotes is undecidable at the end of a chunk. Defer
+// charging it until the next byte or EOF, without copying the next field.
+#[derive(Drop)]
+pub(crate) struct RowLimit {
+    max: usize,
+    left: usize,
+    first: usize,
+    line: usize,
+    log: crate::diagnostics::InputLog,
+}
+
+impl RowLimit {
+    pub(crate) fn new(max: usize, log: crate::diagnostics::InputLog) -> Self {
+        Self { max, left: max, first: 1, line: 1, log }
+    }
+
+    fn charge(&mut self) -> Result<(), cli::Failure> {
+        // quota::step proves that zero cannot wrap and a positive count
+        // accepts exactly one byte, even for a limit of usize::MAX.
+        let (left, accept) = crate::quota::step(self.left, false);
+        if !accept {
+            let message = format!("input starting at line {}: --max-row-bytes {} exceeded at byte offset {}",
+                                  self.first, self.max, self.max);
+            self.log.record(&message, Some(crate::diagnostics::Position::Record(self.first, self.max)), None);
+            return Err((5, message));
+        }
+        self.left = left;
+        Ok(())
+    }
+
+    fn before(&mut self, row: &Scan, next: Option<u8>) -> Result<(), cli::Failure> {
+        if row.pending == Some(b'\r') && next != Some(b'\n') {
+            self.charge()?;
+        }
+        let Some(byte) = next else { return Ok(()); };
+        if byte == b'\n' {
+            self.line = self.line.saturating_add(1);
+        }
+        if matches!(byte, b'\r' | b'\n') && (!row.inside || row.pending == Some(b'"')) {
+            // The pending CSV quote closes before this line break. A CR
+            // is reconsidered above. A bare LF ends this record.
+            return Ok(());
+        }
+        self.charge()
+    }
+}
+
+impl RowQuery {
+    pub(crate) fn read(
+        self, format: &str, reader: &mut dyn BufRead, limit: &mut Option<RowLimit>,
+    ) -> Result<Option<Value>, cli::Failure> {
+        if let Some(cap) = limit {
+            cap.left = cap.max;
+            cap.first = cap.line;
+        }
+        let separator = if format == "csv" { b',' } else { b'\t' };
+        let mut row = Scan::default();
+        let mut started = false;
+        loop {
+            let chunk = match reader.fill_buf() {
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                result => result.map_err(crate::io_error)?,
+            };
+            if chunk.is_empty() {
+                if !started { return Ok(None); }
+                if let Some(cap) = limit { cap.before(&row, None)?; }
+                break;
+            }
+            started = true;
+            let mut used = 0;
+            let mut done = false;
+            while let Some(rest) = chunk.get(used..) {
+                let Some(&byte) = rest.first() else { break; };
+                // Charge each raw byte before retaining it when a limit is active.
+                let n = if limit.is_none() { row.plain(rest, separator, self) } else { 0 };
+                if n > 0 {
+                    used = crate::cursor::advance(used, n, chunk.len());
+                    continue;
+                }
+                // cursor::advance proves both progress and used <= chunk.len().
+                used = crate::cursor::advance(used, 1, chunk.len());
+                if row.accept(byte, separator, self, limit)? {
+                    done = true;
+                    break;
+                }
+            }
+            reader.consume(used);
+            if done { break; }
+        }
+        Ok(Some(row.finish(self)))
+    }
+}
+
 pub(super) fn next(format: &str, reader: &mut dyn BufRead) -> std::io::Result<Option<Value>> {
     let csv = format == "csv";
     let separator = if csv { b',' } else { b'\t' };
@@ -221,4 +432,166 @@ pub(super) fn logfmt(input: &Value) -> Result<Vec<u8>, String> {
         _ => return Err("expected a logfmt object".to_string()),
     }
     Ok(out)
+}
+
+#[test]
+#[unconfined]
+fn projected_rows_match_complete_rows_at_every_split() {
+    use std::io::{BufReader, Cursor};
+    let fixtures: [(&str, &[u8]); 4] = [
+        ("csv", b"\r\n,-4,true,\"true\",,\"\",\r\n\"a\"\"b\r\nc\",false,1e2,x\r\r\n\"open\nend"),
+        ("csv", b"0,\",\",1\n,\"a\"b,\"7\",\n,,\r"),
+        ("tsv", b"\r\n\tx\\ty\t-9\t+7\t\r\n1\t\\\\\t\\0\\n\\r\t\\q\n2\t\\\tend\\"),
+        ("tsv", b"\t\t\r\n123\tfalse\ttrue\r"),
+    ];
+    for (format, data) in fixtures {
+        for width in 1..=16 {
+            for query in [RowQuery::Full, RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1),
+                          RowQuery::Column(2), RowQuery::Column(3), RowQuery::Column(usize::MAX)] {
+                let mut full = BufReader::new(Cursor::new(data.to_vec()));
+                let mut selected = BufReader::with_capacity(width, Cursor::new(data.to_vec()));
+                while let Some(v) = next(format, &mut full).unwrap() {
+                    let Value::Array(row) = v else { panic!(); };
+                    let expected = match query {
+                        RowQuery::Full => Value::Array(row),
+                        RowQuery::Count => crate::builtins::size(row.len()),
+                        RowQuery::Column(i) => row.get(i).cloned().unwrap_or(Value::Null),
+                    };
+                    let result = query.read(format, &mut selected, &mut None).unwrap().unwrap();
+                    assert_eq!(json::stringify(&result), json::stringify(&expected));
+                }
+                assert!(query.read(format, &mut selected, &mut None).unwrap().is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn skipped_fields_never_allocate_a_value_buffer() {
+    for sep in [b',', b'\t'] {
+        for query in [RowQuery::Count, RowQuery::Column(1), RowQuery::Column(usize::MAX)] {
+            let mut scan = Scan::default();
+            assert_eq!(scan.plain(&[b'x'; 256], sep, query), 256);
+            for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
+            assert_eq!(scan.bytes.capacity(), 0);
+            for c in [sep, b'7', sep] { assert!(!scan.step(c, sep, query)); }
+            assert_eq!(scan.plain(&[b'x'; 256], sep, query), 256);
+            for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
+            assert_eq!(scan.bytes.capacity(), 0);
+            let expected = match query {
+                RowQuery::Count => "3",
+                RowQuery::Column(1) => "7",
+                _ => "null",
+            };
+            assert_eq!(json::stringify(&scan.finish(query)).as_str(), expected);
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn plain_spans_keep_delimiters_and_pending_bytes_at_refills() {
+    use std::io::{BufReader, Cursor};
+    for width in [32usize, 33, 64, 65, 8192] {
+        for pad in [width.saturating_sub(1), width, width.saturating_add(1)] {
+            let body = "x".repeat(pad);
+            for (format, text) in [
+                ("csv", format!("{},7,\r\n\"{},{}\"\"more\r\nend\",8\r\n{},9", body, body, body, body)),
+                ("tsv", format!("{}\\tmore\t7\t\r\n{}\\n{}\t8\r\n{}\t9\\", body, body, body, body)),
+            ] {
+                for query in [RowQuery::Full, RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1)] {
+                    let mut full = BufReader::new(Cursor::new(text.as_bytes().to_vec()));
+                    let mut fast = BufReader::with_capacity(width, Cursor::new(text.as_bytes().to_vec()));
+                    while let Some(v) = next(format, &mut full).unwrap() {
+                        let Value::Array(row) = v else { panic!(); };
+                        let expected = match query {
+                            RowQuery::Full => Value::Array(row),
+                            RowQuery::Count => crate::builtins::size(row.len()),
+                            RowQuery::Column(i) => row.get(i).cloned().unwrap_or(Value::Null),
+                        };
+                        let result = query.read(format, &mut fast, &mut None).unwrap().unwrap();
+                        assert_eq!(json::stringify(&result), json::stringify(&expected));
+                    }
+                    assert!(query.read(format, &mut fast, &mut None).unwrap().is_none());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn row_limits_charge_input_bytes_across_buffer_boundaries() {
+    use std::io::{BufReader, Cursor};
+    for (format, data, n) in [
+        ("csv", "7,abc\r\n", 5),
+        ("csv", "7,abc\n", 5),
+        ("csv", "7,\"a\"\r\n", 5),
+        ("csv", "7,ab\r", 5),
+        ("csv", "7,a\rb\r\n", 5),
+        ("csv", "7,\"x\ny\"\r\n", 7),
+        ("csv", "7,\"x\r\ny\"\n", 8),
+        ("csv", "\"a\"\"b\",7\n", 8),
+        ("csv", "7,雪", 5),
+        ("tsv", "7\tab\r", 5),
+        ("tsv", "7\t\\n\\t\r\n", 6),
+        ("tsv", "7\tab\\", 5),
+        ("tsv", "7\t雪\n", 5),
+    ] {
+        for width in 1..=8 {
+            for query in [RowQuery::Full, RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1)] {
+                let mut bytes = BufReader::with_capacity(width, Cursor::new(data.as_bytes().to_vec()));
+                let mut limited = BufReader::with_capacity(width, Cursor::new(data.as_bytes().to_vec()));
+                let mut over = BufReader::with_capacity(width, Cursor::new(data.as_bytes().to_vec()));
+                let mut cap = Some(RowLimit::new(n, crate::InputLog::default()));
+                let expected = query.read(format, &mut bytes, &mut None).unwrap().unwrap();
+                let result = query.read(format, &mut limited, &mut cap).unwrap().unwrap();
+                assert_eq!(json::stringify(&result), json::stringify(&expected));
+                assert!(query.read(format, &mut limited, &mut cap).unwrap().is_none());
+                let mut short = Some(RowLimit::new(n.saturating_sub(1), crate::InputLog::default()));
+                let error = query.read(format, &mut over, &mut short).err().unwrap();
+                assert_eq!(error.0, 5);
+                assert!(error.1.ends_with(format!("byte offset {}", n.saturating_sub(1)).as_str()));
+            }
+        }
+    }
+}
+
+#[test]
+fn limited_rows_stop_before_buffering_the_excess_byte() {
+    for query in [RowQuery::Full, RowQuery::Column(0), RowQuery::Column(1), RowQuery::Count] {
+        let mut row = Scan::default();
+        let mut cap = Some(RowLimit::new(5, crate::InputLog::default()));
+        for _ in 0..5 {
+            assert!(!row.accept(b'x', b',', query, &mut cap).unwrap());
+        }
+        let retained = if row.keep(query) { 5 } else { 0 };
+        assert_eq!(row.bytes.len(), retained);
+        let capacity = row.bytes.capacity();
+        assert!(row.accept(b'x', b',', query, &mut cap).is_err());
+        assert_eq!(row.bytes.len(), retained);
+        assert_eq!(row.bytes.capacity(), capacity);
+        assert!(row.fields.is_empty());
+    }
+    let mut cap = RowLimit::new(usize::MAX, crate::InputLog::default());
+    assert!(cap.charge().is_ok());
+    assert_eq!(cap.left, usize::MAX - 1);
+}
+
+#[test]
+#[unconfined]
+fn limited_rows_charge_long_plain_spans_before_the_next_delimiter() {
+    use std::io::{BufReader, Cursor};
+    for (format, sep) in [("csv", ','), ("tsv", '\t')] {
+        for (size, limit) in [(32usize, 33usize), (8192, 8193), (8193, 8194)] {
+            let text = format!("7{}{}\r\n", sep, "x".repeat(size));
+            for query in [RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1), RowQuery::Full] {
+                let mut input = BufReader::new(Cursor::new(text.as_bytes().to_vec()));
+                let mut cap = Some(RowLimit::new(limit, crate::InputLog::default()));
+                let err = query.read(format, &mut input, &mut cap).err().unwrap();
+                assert_eq!(err.0, 5);
+                assert!(err.1.ends_with(format!("byte offset {}", limit).as_str()));
+            }
+        }
+    }
 }
