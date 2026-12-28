@@ -20,7 +20,7 @@
     "tests/jsonl_order.md",
     "tests/upstream/README.md"
   ],
-  "proposed_lines": {
+  "line_limits": {
     "README.md": 100,
     "docs/roadmap.md": 90,
     "docs/guide.md": 850,

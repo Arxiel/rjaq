@@ -93,13 +93,19 @@ results and inventory digests on sealing and repacking. Run performance
 measurements separately on the release host. For full local verification
 before publication, follow the [Linux release runbook](docs/releasing.md).
 
-Run `python3 scripts/doc_lengths.py` for the length report alone.
-`./scripts/ci.sh check` also runs it. Each language has its own count of
-nonblank physical lines, including examples and tables, and non-whitespace
-characters. The `proposed_lines` values in `scripts/doc-pages.json` are
-advisory. Newly registered pages and generated comparisons are uncapped.
-Until #342, the shared English benchmark report shows the proposed overview
-limit and the Chinese overview is pending. Archives still require verification.
+Run `python3 scripts/doc_lengths.py` to check page lengths or
+`./scripts/ci.sh check` for all static checks. Each language counts separately.
+Examples and tables count toward nonblank physical lines. The character count
+excludes whitespace and is for reference. The `line_limits` in
+`scripts/doc-pages.json` warn at 90% through the limit and fail only above it.
+
+Keep each README within 100 lines, each roadmap within 90 and each user guide
+within 850. Move longer examples to the guide, task details to issues and
+maintainer instructions to the development or release guide. The 350-line
+limit applies to the benchmark overview once its pair is registered.
+Keep detailed comparisons and history on linked pages. Archives and generated
+reports have no length limit and still undergo integrity checks.
+Explain any limit change in the PR with before and after counts in both languages.
 
 - Before every commit, run `python3 scripts/check-dialect.py` and fix any
   failures. This check also runs in `./scripts/ci.sh check`.

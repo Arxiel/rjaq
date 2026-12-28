@@ -917,11 +917,17 @@ def main():
             return log
 
         log = check(0, "Benchmark charts are up to date")
-        if "Documentation length (advisory only)" not in log:
+        if "Documentation length by locale" not in log:
             raise AssertionError("ci.sh check skipped the length report")
         register = work / "scripts/doc-pages.json"
         inventory = json.loads(register.read_text())
-        inventory["proposed_lines"]["README.md"] = False
+        # Exercise a real over-limit pair without invalidating its translation records.
+        limits = inventory["line_limits"]
+        size = sum(bool(line.strip()) for line in (work / "README.md").read_bytes().decode("utf-8").split("\n"))
+        limits["README.md"] = size - 1
+        register.write_text(json.dumps(inventory))
+        check(1, f"README.md (en) has {size} nonblank lines (limit {size - 1}, 1 over)")
+        limits["README.md"] = False
         register.write_text(json.dumps(inventory))
         check(1, "README.md needs a positive integer")
         shutil.copy(ROOT / "scripts/doc-pages.json", register)

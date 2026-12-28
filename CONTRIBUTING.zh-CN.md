@@ -78,11 +78,16 @@ python3 tests/release_checks.py
 的升级结果顺序和清单摘要。性能测量请在发布主机上单独运行。
 发布前请按 [Linux 发布手册](docs/releasing.zh-CN.md)执行完整的本地验证。
 
-单独查看篇幅报告可运行 `python3 scripts/doc_lengths.py`。
-`./scripts/ci.sh check` 也会输出该报告。中英文分别统计非空的物理行数和
-非空白字符数，示例和表格也计入。`scripts/doc-pages.json` 中的 `proposed_lines`
-仅供参考。新登记的页面和自动生成的对比报告不设上限。#342 完成前，
-共用的英文横评报告显示横评入口的建议上限，中文入口标为待译。历史归档仍须验证。
+运行 `python3 scripts/doc_lengths.py` 检查篇幅，或用 `./scripts/ci.sh check`
+执行全部静态检查。中英文分别统计，示例和表格都计入非空物理行数。
+非空白字符数仅供参考。`scripts/doc-pages.json` 的 `line_limits` 从上限的
+90% 开始预警，恰好达到上限仍通过，超出才失败。
+
+每份 README 限 100 行，路线图限 90 行，用户指南限 850 行。
+请将长示例移入指南、任务细节移入 issue、维护步骤移入开发指南或发布手册。
+横评入口完成双语登记后，每种语言限 350 行。完整对比和历史记录请放到链接指向的详情页。
+归档和自动生成的报告不设篇幅上限，仍须通过完整性校验。
+调整上限时，在 PR 中说明原因，列出两个语言版本调整前后的行数。
 
 - 每次提交前运行 `python3 scripts/check-dialect.py` 并修复所有失败项。
   `./scripts/ci.sh check` 也会运行这项检查。
