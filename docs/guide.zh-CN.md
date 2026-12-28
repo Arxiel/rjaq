@@ -114,6 +114,8 @@ printf '%s\n' "$row" | rjaq -c 'tocsv | ., (fromcsv | [., map(type)])'
 对这行 TSV 数据，rjaq 将 `-042` 读成数字 `-42`，jaq 3.2.0
 则保留字符串 `"-042"`。两者写出的 TSV 字节相同。
 
+[`--max-row-bytes N`](scripting.zh-CN.md#限制-csv-或-tsv-单条记录的大小) 在读取时逐条限制 CSV 或 TSV 记录的大小，按原始字节计数，不含末尾的 LF 或 CRLF。默认不限。
+
 ### 构造 XML 文档类型声明
 
 从 0.18.0 起，`doctype.external` 会保留每个标识符两边的引号，例如

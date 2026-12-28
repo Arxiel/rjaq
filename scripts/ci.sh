@@ -94,6 +94,10 @@ if [[ $1 == core ]]; then
 fi
 ./scripts/setup.sh
 cmp "$program" "$program.verdict"
+if [[ $1 == core && ${RJAQ_CI_SCALE:-0} == 1 ]]; then
+    # Pin before running any test suite. The scale stage must still see this build.
+    scale_sha=$(sha256sum < "$program.verdict")
+fi
 if [[ $1 == core || $1 == verify ]]; then
     if [[ $1 == core ]]; then core_stage 'Native tests and harness verification'; fi
     bazel test //:rjaq_test --test_output=errors --nocache_test_results
@@ -106,7 +110,7 @@ if [[ $1 == core ]]; then
     if [[ ${RJAQ_CI_SCALE:-0} == 1 ]]; then
         core_stage 'Scale and memory'
         echo "::group::Check scale and memory on the verified CLI"
-        python3 scripts/ci_scale.py
+        python3 scripts/ci_scale.py "${scale_sha%% *}"
         echo "::endgroup::"
     fi
     core_stage 'Differential tests'

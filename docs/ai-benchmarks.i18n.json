@@ -8,8 +8,8 @@
     "path": [
       "Measuring rjaq on AI logs [1]"
     ],
-    "en": "70642228b8f2c74041179a13d0d2f5a50eaac143d21d08a476aedb7821c5f7ae",
-    "zh-CN": "3647e23dce2092b58aada70309226e767cf8c3a9428339b3eb965a822cc8ea20"
+    "en": "51ffd01be1e377e1d10293fdacbe25a2dbfb7b304264cb412b79fb0258cb371f",
+    "zh-CN": "f8350bcfc17282b53c173c918812cca63ee8a47956bc0f1c2f49ddbe85bd53c2"
   },
   {
     "path": [
@@ -59,8 +59,8 @@
       "Measuring rjaq on AI logs [1]",
       "Reproduce the comparison [1]"
     ],
-    "en": "cfa7f18212c5e13a338b37b62829e71a38bce9846b5d243fe7d4224752f54d3f",
-    "zh-CN": "3a526412bb441081e6410e6d4f18ebfdd27ab8a0b57da386a3db47f0adf36e0a"
+    "en": "fcab778623a7cc506e562987af798e09fc20a266c6b5f2d0dc8513a8c346eb21",
+    "zh-CN": "3d2fd5f8b99427c1966f90a3cb249f19c9470c24eb37770895b265aecee89956"
   },
   {
     "path": [
@@ -542,15 +542,15 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]"
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]"
     ],
-    "en": "0d1c37405c1ab29381aea9d8fb4cda38c829868ac74624db497735a71d364c66",
-    "zh-CN": "f20bdea9c8758bdec89eca15b43ce3a208f7de551dff21498f1b9f42aaf54cb4"
+    "en": "87eca50e8bd9a822144413894e427d1bb527ee1ed11c3156ca4da986db44fa77",
+    "zh-CN": "9bb5759cb43b51159d33523efa8b7c11fb5c122c4e15c11c182c144fe5908bf3"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]",
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]",
       "Reproduce the indexed path measurements [1]"
     ],
     "en": "8f21cab0b7a033a6654ed07c4b10808cb4cefcc486640c79a9c1e76f4698275b",
@@ -559,7 +559,7 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]",
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]",
       "Other readers on indexed paths [1]"
     ],
     "en": "49e590ce46e4c10af28ce3f28bf8fca82314152c008bf86430956e02dfaffe0e",
@@ -696,6 +696,14 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
+      "Checking for keys and indices [1]"
+    ],
+    "en": "edc35b22db5978b11f87db4f3becf128d56b4ff8aeb901fdda95b636f0e9e8e9",
+    "zh-CN": "7b2e337a305fac50f993da79e54e614453a828dc4dca663d7f67ba3e3730522a"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
       "Memory and compatibility limits [1]"
     ],
     "en": "38561f16b37c55f3d500a0f49bbcb85dce976cf820f3ac1e0c9149e202b37ce5",
@@ -730,33 +738,57 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Counting repeated keys under a grouping budget [1]"
+      "[Counting repeated keys under a grouping budget](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget) [1]"
     ],
-    "en": "9f91015fe7d08c9d363702d0d25e145d60085e43e2780e163d0f9d51009aa1fe",
-    "zh-CN": "d135eca285fe21c7f867179b3f4dca476cb34c344570dfad97bb9ab60a8167db"
+    "en": "0e4c952c8c54ca872ffc0adad1e080fb34f4855f34a590b0cceaa6ca89448efa",
+    "zh-CN": "18bfb02bc24060895d0adf716430c2244335a9e86f4292343a86f78acdf5f7bb"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Summing array lengths in wide records [1]"
+      "[Summing array lengths in wide records](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records) [1]"
     ],
-    "en": "d5e591b633aee7b82c89e89389a29aaa85fbe2b5ca2f00ebad7e5da0d006d64b",
-    "zh-CN": "7bf1ea4803e6379720a6c85d7e44c992c8e08b323ac99494305c4019fd208b30"
+    "en": "3106a1c58b8dbec97aba47f02be062a51e6306550a1e5eed32a263dd2fea79a4",
+    "zh-CN": "8bd133b43a9a6adcaba1d6762d77ffcc064c7a142dc40b0f2f1d558fed2e8c17"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Skipping wide CSV and TSV fields [1]"
+      "[Skipping wide CSV and TSV fields](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields) [1]"
     ],
-    "en": "acbfb5ff0ae7ff45bd4c6e6cdaf8544389140cfe76ad63c7efed7493df43dc0a",
-    "zh-CN": "75f4f32daf251f27d3d7866642714509f2e4dcde332e584171c332fc2ed1421c"
+    "en": "9d0938e8659b8a95b310411dbddcefa1fe43eacf091d65c7c1c8c3bbfed8c1f1",
+    "zh-CN": "b3dc7d7dd97b819a189dc7430e0767f9cd39104c9024dc1693935fc81a6ee5a1"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Reading YAML before EOF [1]"
+      "[Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill) [1]"
     ],
-    "en": "d500f71b3971de9568120f0ccfda93bec7221cedd65634e8114ff7cbe74c4fb6",
-    "zh-CN": "4d4f969eabe49e987d228628e23fd01f8c3430fc3729056b89f15254e5ab4340"
+    "en": "ae6d81d5b4c8c302951dd28c9ea01e2306a228c909585da42bf599d7b8dfa100",
+    "zh-CN": "a2d01121ba7db9063d7516afea906b1760bf5e956c6d0b1641e37c7ea56fcb67"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records) [1]"
+    ],
+    "en": "480258c6e209e729b84e223003ba09fa4cee64e56ec581b2207eb88fd0789190",
+    "zh-CN": "61a91f99059d968b2ac93dfb3b9f418b0b4b6b968446d92fbc0535cfa8f5c6a5"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof) [1]"
+    ],
+    "en": "7ef8727c69fb5b3850c64e76f2470491985f3e3a9c6e6401737c89968183e589",
+    "zh-CN": "5c9fada44568779a2b818c309b05fbb1b60e3dffdf4b0684f1ee0df65b648dd2"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Counting outcomes under a grouping budget](benchmark-history/repeated-counts.md#counting-outcomes-under-a-grouping-budget) [1]"
+    ],
+    "en": "99212928963f32e3dd0dfb8e41d1c81be637a6426dce2c17952eef952e317617",
+    "zh-CN": "bd20043c466b460aa1d1611bf70198a305adc56f526696ce58e115449d827657"
   }
 ]

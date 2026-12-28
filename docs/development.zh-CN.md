@@ -261,6 +261,45 @@ python3 tests/upgrade.py --before "$BEFORE" --after "$AFTER" --agent-cli after -
 具体脚本行为见[升级指南](scripting.zh-CN.md)。加上 `--discovery` 使用报告格式版本 3，
 单独指定哪些构建必须列出选项，与预检要求相互独立。
 
+### 逐项对比内存和耗时
+
+在 Linux 上使用[双构建对比程序](../scripts/compare_builds.py)、GNU time 和 `prlimit`。
+将 `BEFORE` 和 `AFTER` 设为可信程序的路径。即使两者显示相同版本，也要分别用
+`OLD_SHA` 和 `NEW_SHA` 指定源码提交的完整标识。将 `OLD_HASH` 和 `NEW_HASH`
+设为发布产物或验证过的构建中相应可执行文件的 SHA-256 摘要。程序在查询版本前
+核对两份文件，最后一个用例结束后再次核对。每次运行都要选用新输出文件。
+
+```sh
+python3 scripts/compare_builds.py run \
+  --before "$BEFORE" --before-revision "$OLD_SHA" --before-sha256 "$OLD_HASH" \
+  --after "$AFTER" --after-revision "$NEW_SHA" --after-sha256 "$NEW_HASH" \
+  --output pair.json
+python3 scripts/compare_builds.py read pair.json
+python3 tests/build_comparison_checks.py
+```
+
+默认使用本地小文件跑 25 个用例，加 `--full` 可跑 61 个用例。
+[样本生成器](../scripts/paired_cases.py)每次最多写入 64 KiB。
+两个程序通过标准输入读取同一批普通文件。测试分别覆盖缺失值、带默认值的下标访问、
+事件路径中的有符号分量、选取大值与读取完整记录。完整测量使用 8 和 64 MiB 的
+JSON 字符串。CSV 和 TSV 各有 64 KiB、2 MiB 和 16 MiB 的字段，分别放在标识符
+前后。分别测量小字段、`length`、大字段和整行。
+
+完整分组测试在 65,536 字节预算下对 30,000 条记录计数，一组只有两个键，
+另一组有 30,000 个不同的键。先核对按键排序的计数和 `--group-stats`，
+再用 `--no-spill` 对照。若首轮发生溢写，禁止溢写时必须以状态 5 退出，
+给出 `spill_disabled` 诊断，且标准输出为空。不可用的计数器记作 `null`，
+实测为零的仍记作零。
+
+每个用例先让两个程序各预热一次，再交替安排先后顺序，正式测量五轮。
+`--repeats` 可设为 1 到 9 之间的奇数。报告保留每轮包含进程启动的耗时（纳秒）、
+GNU time 记录的峰值 RSS（KiB）、块 I/O 计数和可用的分组计数器。
+按未舍入的中位数计算变化，增大项标为退化。命令失败时保留结果和样本，
+不比较耗时。原本能通过的 `--no-spill` 命令变为失败时，标记为退出状态退化。
+读回时无需运行这两个程序，即可复核用例清单、输入输出摘要、行数、诊断、顺序和汇总。
+向 `read` 传入相同的提交与摘要选项，可利用独立取得的值核对记录中的构建身份。
+证据无效时返回非零状态。
+
 ### 拉取请求检查
 
 [GitHub Actions 工作流](../.github/workflows/ci.yml)在每个拉取请求、推送到 `main` 的提交
@@ -439,7 +478,8 @@ GNU time 的读数。可选的 `--pages` 会附上观测到的 RSS 最高时子�
 快照，无法采样时记为 `null`。可对比各次运行的 `AnonHugePages`。快照可能错过峰值，
 也无法确定历史故障的原因。
 
-Linux 规模检查会在原来的两次输入折叠运行中采样，不会重试。任一测量或增幅检查失败时，
+Linux 规模检查会在原来的两次输入折叠运行中采样，不会重试。嵌套字段、顶层字段和
+条件求和也分别按输入大小配对，失败时只报告对应过滤器的观测值。任一测量或增幅检查失败时，
 错误信息会保留能读到的两次 GNU time 峰值和带符号的增幅，单位为 KiB。每种输入还会
 列出有效观测次数，以及观测到的 RSS 最高时同一份快照中的 RSS、匿名内存和匿名大页，
 单位为 KiB。子进程退出过快、procfs 访问受限或可执行文件不匹配都可能导致无法取得

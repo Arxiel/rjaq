@@ -488,6 +488,8 @@ def check_core_timings():
         shutil.copy(ROOT / "scripts/ci.sh", scripts)
         calls = root / "calls"
         summary = root / "step summary.md"
+        (root / "bazel-bin").mkdir()
+        (root / "bazel-bin/rjaq.verdict").touch()
         for name, key in {
             "scripts/setup.sh": "stage=setup",
             "scripts/test.sh": "stage=$1",
@@ -1050,6 +1052,7 @@ def main():
     check_release_runbook()
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
+    subprocess.run([sys.executable, ROOT / "tests/build_comparison_checks.py"], check=True)
     check_floating_answers()
     for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
                   "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks"):

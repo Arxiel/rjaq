@@ -21,11 +21,18 @@ pub(crate) const BUDGET_USAGE: &str =
 pub(super) enum Payload {
     KeyOnly,
     Count(usize),
+    Tally(usize, usize),
     Integers(i64, i64),
     Projected(i64),
     Nested(i64, Option<i64>),
     Row(Value),
     Encoded(Vec<u8>),
+}
+
+// During reduction one inline key and its counts are live alongside
+// the sort or merge buffers. Sorted accounts for the key heap separately.
+pub(super) fn tally_bytes() -> usize {
+    size_of::<Option<Value>>().saturating_add(size_of::<Option<(usize, usize)>>())
 }
 
 #[derive(Drop)]
@@ -164,7 +171,7 @@ impl<'a> Writer<'a> {
         Ok(Self { budget, file, bytes: Vec::new(), last_id: None })
     }
 
-    // Bits 0, 1 and 3 describe the payload. Bit 2 selects an XJON key
+    // Bits 0, 1, 3 and 4 describe the payload. Bit 2 selects an XJON key
     // instead of an eight-byte integer. Forward encoded rows unchanged
     // through intermediate passes and decode only in the final reducer.
     #[unconfined]
@@ -184,6 +191,9 @@ impl<'a> Writer<'a> {
             // After the index fills, most entries represent a single row.
             Payload::Count(1) => 8,
             Payload::Count(_) => 9,
+            Payload::Tally(1, 0) => 16,
+            Payload::Tally(1, 1) => 17,
+            Payload::Tally(..) => 18,
             Payload::Nested(_, None) => 10,
             Payload::Nested(_, Some(_)) => 11,
             _ => 2,
@@ -200,7 +210,11 @@ impl<'a> Writer<'a> {
             bytes.push(b'\n');
         }
         match row {
-            Payload::KeyOnly | Payload::Count(1) => {}
+            Payload::KeyOnly | Payload::Count(1) | Payload::Tally(1, 0 | 1) => {}
+            Payload::Tally(total, hits) => {
+                bytes.extend_from_bytes(&total.to_le_bytes());
+                bytes.extend_from_bytes(&hits.to_le_bytes());
+            }
             Payload::Count(n) => bytes.extend_from_bytes(&n.to_le_bytes()),
             Payload::Projected(n) => bytes.extend_from_bytes(&n.to_le_bytes()),
             Payload::Integers(rank, value) => {
@@ -280,6 +294,13 @@ fn header(input: &mut BufReader<File>) -> Result<Option<(Value, u8, usize)>, Fai
 }
 
 #[unconfined]
+fn read_count(input: &mut BufReader<File>) -> Result<usize, Failure> {
+    let mut count = [0u8; size_of::<usize>()];
+    input.read_exact(&mut count).map_err(disk)?;
+    Ok(usize::from_le_bytes(count))
+}
+
+#[unconfined]
 fn payload(input: &mut BufReader<File>, tag: u8) -> Result<Payload, Failure> {
     Ok(match tag & !4 {
         0 => Payload::KeyOnly,
@@ -289,11 +310,10 @@ fn payload(input: &mut BufReader<File>, tag: u8) -> Result<Payload, Failure> {
         8 => Payload::Count(1),
         10 => Payload::Nested(integer(input)?, None),
         11 => Payload::Nested(integer(input)?, Some(integer(input)?)),
-        9 => {
-            let mut count = [0u8; size_of::<usize>()];
-            input.read_exact(&mut count).map_err(disk)?;
-            Payload::Count(usize::from_le_bytes(count))
-        }
+        9 => Payload::Count(read_count(input)?),
+        16 => Payload::Tally(1, 0),
+        17 => Payload::Tally(1, 1),
+        18 => Payload::Tally(read_count(input)?, read_count(input)?),
         _ => return Err(Failure::coded(2, "spill_io_error", "invalid spill record".to_string())),
     })
 }
@@ -479,7 +499,7 @@ impl Sorter {
     // with its key through every merge, even after we discard the index.
     // None means the row was counted. Otherwise return the insertion
     // slot, or usize::MAX to append without maintaining an index.
-    fn count_slot(&mut self, b: Budget<'_>, key: &Value) -> Option<usize> {
+    fn count_slot(&mut self, b: Budget<'_>, key: &Value, hit: usize) -> Option<usize> {
         if self.buffer.rows.is_empty() && self.runs.is_empty() {
             // Bound the optional index to 1/32 of free space on x86-64.
             let n = (b.allowance(0) / 256).min(4096);
@@ -499,9 +519,15 @@ impl Sorter {
                 }
                 if let Some(rec) = self.buffer.rows.get_mut(pos)
                     && ops::compare(key, &rec.key).is_eq()
-                    && let Payload::Count(k) = &mut rec.row
                 {
-                    *k = k.saturating_add(1);
+                    match &mut rec.row {
+                        Payload::Count(k) => *k = k.saturating_add(1),
+                        Payload::Tally(total, hits) => {
+                            *total = total.saturating_add(1);
+                            *hits = hits.saturating_add(hit);
+                        }
+                        _ => break,
+                    }
                     return None;
                 }
             }
@@ -527,11 +553,23 @@ impl Sorter {
         let Some(key) = g.selected_key(row)? else { return Ok(()); };
         let mut slot = usize::MAX;
         let row = if direct_count || (budget.later && g.counts_rows()) {
-            let Some(i) = self.count_slot(budget, &key) else { return Ok(()); };
+            let Some(i) = self.count_slot(budget, &key, 0) else { return Ok(()); };
             slot = i;
             Payload::Count(1)
         } else { g.payload(&key, row) };
         self.insert(budget, key, row, slot, stage, siblings)
+    }
+
+    #[unconfined]
+    fn tally(
+        &mut self, g: &Grouping, budget: Budget<'_>, row: &Value, flag: &super::Field,
+    ) -> Result<(), Failure> {
+        let key = g.key(row)?;
+        // A successful direct key lookup leaves only objects, maps or null.
+        // Borrow the flag even when it contains a large string or array.
+        let hit = usize::from(flag.borrowed(row).is_some_and(crate::eval::truthy));
+        let Some(slot) = self.count_slot(budget, &key, hit) else { return Ok(()); };
+        self.insert(budget, key, Payload::Tally(1, hit), slot, None, &mut [])
     }
 
     #[unconfined]
@@ -548,6 +586,7 @@ impl Sorter {
         // Once external sorting is necessary, leave a small share for
         // buffered writes, otherwise a nearly full run forces one syscall per row.
         let reserve = if self.runs.is_empty() || limit < 65536 { 0 } else { (limit / 32).min(16384) };
+        let reserve = if matches!(row, Payload::Tally(..)) { reserve.max(tally_bytes()) } else { reserve };
         while !self.buffer.claim(extra, budget, reserve) {
             if !self.counts.is_empty() {
                 self.release_counts(budget);
@@ -644,13 +683,18 @@ impl Plan {
         };
         let mut sorter = Sorter::default();
         let direct_count = g.direct_count(tail);
+        let summary = g.summary_flag(tail);
         let mut error = None;
         let mut rows = 0usize;
         while let Some(mut row) = input.read_item(self)? {
             rows = rows.saturating_add(1);
             if error.is_some() { continue; }
             row.discard_indexes();
-            match sorter.push(g, budget, &row, direct_count, None, &mut []) {
+            let result = match summary {
+                Some(flag) => sorter.tally(g, budget, &row, flag),
+                None => sorter.push(g, budget, &row, direct_count, None, &mut []),
+            };
+            match result {
                 Ok(()) => {}
                 Err(e) if e.status == 5 => error = Some(e),
                 Err(e) => return Err(e),
@@ -683,6 +727,67 @@ fn direct_count_eligibility() {
         let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
         assert_eq!(g.direct_count(tail), expected);
     }
+}
+
+#[test]
+#[unconfined]
+fn summary_eligibility() {
+    for (query, expected) in [
+        ("group_by(.k)|map({k:.[0].k,n:length,t:(map(select(.ok))|length)})", true),
+        ("group_by(.id)|map({name:.[0].id,all:length,yes:(map(select(.done))|length)})", true),
+        ("group_by(.k)|map({k:.[0].v,n:length,t:(map(select(.ok))|length)})", false),
+        ("group_by(.k)|map({k:.[1].k,n:length,t:(map(select(.ok))|length)})", false),
+        ("group_by(.k)|map({k:.[0].k,n:length,t:(map(select(.v.ok))|length)})", false),
+        ("group_by(.k)|map({k:.[0].k,n:length,t:(map(select(.ok == 1))|length)})", false),
+        ("group_by(.k)|map({k:.[0].k,n:length,t:(map(select(.ok))|length)})|reverse", false),
+        ("group_by(.k)|map({k:.[0].k,n:length,t:(map(select(.ok))|length)})|length", false),
+        ("group_by(.k)|map(length)", false),
+    ] {
+        let expr = crate::parser::parse(query).expect(query);
+        let (_, plan, tail) = super::pipeline(&expr, &Vec::new(), true).expect(query);
+        let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+        assert_eq!(g.summary_flag(tail).is_some(), expected);
+        if expected { assert!(!g.direct_count(tail)); }
+    }
+}
+
+#[test]
+#[unconfined]
+fn summary_keeps_one_key_and_both_counts() {
+    let stats = super::Stats::default();
+    let b = Budget { limit: 2048, dir: "", no_spill: true, stats: &stats, later: false };
+    let expr = crate::parser::parse("group_by(.k)|map({id:.[0].k,n:length,t:(map(select(.ok))|length)})").unwrap();
+    let (_, plan) = super::plan(&expr, &Vec::new()).unwrap();
+    let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+    let flag = g.summary_flag(None).unwrap();
+    let yes = json::run_value(br#"{"k":"a","ok":[]}"#).unwrap();
+    let no = json::run_value(br#"{"k":"a","ok":false}"#).unwrap();
+    let mut sorter = Sorter::default();
+    for _ in 0..50 {
+        sorter.tally(g, b, &yes, flag).unwrap();
+        sorter.tally(g, b, &no, flag).unwrap();
+    }
+    let [record] = sorter.buffer.rows.as_slice() else { panic!("expected one summary"); };
+    assert!(matches!(record.row, Payload::Tally(100, 50)));
+    let bytes = sorter.buffer.rows.capacity().saturating_mul(size_of::<Record>())
+        .saturating_add(heap(&record.key))
+        .saturating_add(sorter.counts.capacity().saturating_mul(size_of::<usize>()));
+    assert_eq!(b.allowance(0), b.limit.saturating_sub(bytes));
+    sorter.release_counts(b);
+    sorter.tally(g, b, &yes, flag).unwrap();
+    let result = sorter.reduce(g, b, None, 0, None).unwrap();
+    assert_eq!(json::stringify(&result).as_str(), r#"[{"id":"a","n":101,"t":51}]"#);
+    assert_eq!(b.allowance(0), b.limit);
+
+    let mut merged = Sorted::new(g, b, None, 0, None);
+    let key = Value::Str("first".to_string());
+    let held = tally_bytes().saturating_add(heap(&key));
+    merged.push(key, Payload::Tally(90, 20)).unwrap();
+    merged.push(Value::Str("first".to_string()), Payload::Tally(10, 4)).unwrap();
+    assert_eq!(b.allowance(0), b.limit.saturating_sub(held));
+    let result = merged.finish().unwrap();
+    assert_eq!(json::stringify(&result).as_str(), r#"[{"id":"first","n":100,"t":24}]"#);
+    assert_eq!(b.allowance(0), b.limit);
 }
 
 #[test]

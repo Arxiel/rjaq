@@ -6,9 +6,8 @@ English | [简体中文](ai-benchmarks.zh-CN.md)
 
 [Guide](guide.md) · [Full comparison](stable-comparison.md) · [Historical results](#stable-releases) · [Reproduce the comparison](#reproduce-the-comparison)
 
-This archive shows how earlier Linux x86-64 builds handled agent traces, token counts and tool calls.
-The release log snapshot dates to 2026-12-23. Short runs include startup and can vary with host load.
-Each topic identifies its own release or source builds, including slower cases, failures and exclusions.
+Earlier Linux x86-64 builds processed agent traces, token counts and tool calls. The release log covers runs through 2026-12-23.
+Each topic names the builds, slowdowns, failures and exclusions. Short timings include startup and vary with host load.
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md) · [Trace scaling and joins](benchmark-history/traces-and-joins.md) · [Grouping, spill and limits](benchmark-history/grouping-and-spill.md)
 
@@ -16,7 +15,9 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md) · [Grouped and filtered sums](benchmark-history/grouped-and-filtered-sums.md) · [Indexed summaries and selection](benchmark-history/indexed-summaries-and-selection.md)
 
-[Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md) · [YAML document boundaries](benchmark-history/yaml-stream.md)
+[Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md)
+
+[Paired measurements](benchmark-history/paired-builds.md) · [YAML document boundaries](benchmark-history/yaml-stream.md)
 
 ## Upgrade measurements for group and projection queries
 
@@ -43,11 +44,9 @@ Each topic identifies its own release or source builds, including slower cases, 
 Use the Linux x86-64 downloads from [rjaq 0.14.0](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0),
 [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) and
 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0).
-The measured jq asset was `jq-linux-amd64` and the jaq asset was
-`jaq-x86_64-unknown-linux-gnu`. Put the executables on `PATH` as
-`rjaq`, `jq` and `jaq`. Run the [benchmark](../scripts/bench-ai.py)
-with Python 3 and GNU time at `/usr/bin/time`. It creates about 303 MiB
-of temporary synthetic data under `TMPDIR` and removes it after the run.
+Use `jq-linux-amd64` and `jaq-x86_64-unknown-linux-gnu`. Name the three executables `rjaq`, `jq` and `jaq` on `PATH`.
+Run the [benchmark](../scripts/bench-ai.py) with Python 3 and GNU time at `/usr/bin/time`.
+It writes about 303 MiB of synthetic data to `TMPDIR` and removes it afterward.
 
 ```sh
 python3 scripts/bench-ai.py --repeat 9 > results.jsonl
@@ -448,9 +447,7 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md#other-readers-on-event-paths)
 
-## Indexed paths with defaults
-
-[Paths, defaults and projections](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults)
+## [Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults)
 
 ### Reproduce the indexed path measurements
 
@@ -520,6 +517,10 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#single-1-gib-string)
 
+## Checking for keys and indices
+
+[Planning, summaries and memory](benchmark-history/planning-and-memory.md#checking-for-keys-and-indices)
+
 ## Memory and compatibility limits
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#memory-and-compatibility-limits)
@@ -536,18 +537,16 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md#timing-and-memory)
 
-## Counting repeated keys under a grouping budget
+## [Counting repeated keys under a grouping budget](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
 
-[Repeated keys and spill](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
+## [Summing array lengths in wide records](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records)
 
-## Summing array lengths in wide records
+## [Skipping wide CSV and TSV fields](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
 
-[Array length totals](benchmark-history/slurped-lengths.md#summing-array-lengths-in-wide-records)
+## [Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill)
 
-## Skipping wide CSV and TSV fields
+## [Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records)
 
-[Delimited columns](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
+## [Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof)
 
-## Reading YAML before EOF
-
-[YAML document boundaries](benchmark-history/yaml-stream.md#reading-yaml-before-eof)
+## [Counting outcomes under a grouping budget](benchmark-history/repeated-counts.md#counting-outcomes-under-a-grouping-budget)

@@ -358,11 +358,15 @@ fn character_data(out: &mut String, s: &str, element_text: bool) {
 fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), String> {
     for (key, value) in object(attrs)? {
         let raw = text(value)?;
+        // A key supplied by a filter must be one name, even in a declaration.
+        check_name(key, "attribute")?;
+        if !element && key == "encoding" && !raw.eq_ignore_ascii_case("UTF-8") {
+            return Err("XML declaration encoding must be UTF-8".to_string());
+        }
         let mut escaped = String::new();
         character_data(&mut escaped, raw, false);
         let value = escaped.as_str();
         out.push(' ');
-        if element { check_name(key, "attribute")?; }
         out.push_str(key);
         out.push('=');
         if !value.contains('"') {
@@ -386,6 +390,29 @@ fn flush_text(out: &mut String, text: &mut String) {
     if !text.is_empty() {
         character_data(out, text, true);
         text.clear();
+    }
+}
+
+// Like write, flatten arrays at the document level. Stop at elements:
+// their children cannot be roots of the same document. XML S is the only
+// character data permitted outside the document element. References and
+// CDATA are not part of S, even when they represent whitespace.
+pub(crate) fn document_level(v: &Value, count: &mut usize) -> bool {
+    match v {
+        Value::Array(items) => {
+            for item in items.iter() {
+                if !document_level(item, count) { return false; }
+                if *count > 1 { break; }
+            }
+            true
+        }
+        Value::Object(fields) if get(fields, "t").is_some() => {
+            *count = count.saturating_add(1);
+            true
+        }
+        Value::Object(fields) => !matches!(fields.as_slice(), [(tag, _)] if tag == "cdata"),
+        Value::Str(text) => text.chars().all(space),
+        _ => false,
     }
 }
 

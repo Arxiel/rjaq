@@ -6,10 +6,11 @@ use std::io::BufRead;
 
 mod cbor;
 mod rows;
-pub(crate) use rows::RowQuery;
+pub(crate) use rows::{RowLimit, RowQuery};
 mod text;
 pub(crate) use text::{next_yaml, YamlStream};
 mod xml;
+pub(crate) use xml::document_level as xml_document_level;
 
 type Emit<'a> = dyn FnMut(&Value) -> Result<(), String> + Drop + std::marker::Unconditional + 'a;
 

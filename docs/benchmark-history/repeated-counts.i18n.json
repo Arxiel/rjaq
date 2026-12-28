@@ -16,7 +16,15 @@
       "Repeated keys and spill [1]",
       "Counting repeated keys under a grouping budget [1]"
     ],
-    "en": "5d514511e32e3767e6feb5e9abd2ac20d5b8313e82a8c620b06bdb39248c45b4",
-    "zh-CN": "311137c4f8ec4e6aef8d484627e185c4604aa47c84a4a4843ef8dc4aa91f0046"
+    "en": "8db75450f92e3c48d266cfc63240a188baac370bc087010f84bd9738527b0e93",
+    "zh-CN": "258f2c1fce40fd059f8f1694988bff839ba772adb45484f39698ae91700e28f6"
+  },
+  {
+    "path": [
+      "Repeated keys and spill [1]",
+      "Counting outcomes under a grouping budget [1]"
+    ],
+    "en": "135624cbf5915d5876b49524cdcb341a3838d5a6ff9acfaeabd4fad2109b91a9",
+    "zh-CN": "aab4da219754ebed405521e6fff53ffdb713b6fabb83b2073d76e51af38ae978"
   }
 ]

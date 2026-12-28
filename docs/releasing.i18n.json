@@ -14,6 +14,22 @@
   {
     "path": [
       "Linux release rehearsal [1]",
+      "Choose the version [1]"
+    ],
+    "en": "db0ce0e78e8abefd421d73dee9ec3e531ce44c3a8fc5116d99b44c9657308039",
+    "zh-CN": "c4be15fdc723d126233daf1fea5cefdbccae1835168a6e587f21aa6246aeaaff"
+  },
+  {
+    "path": [
+      "Linux release rehearsal [1]",
+      "Decide when to ship [1]"
+    ],
+    "en": "9dec17cb97488f1ccdef1ca7b40b679b4176aac572e13bd89c802a32a4f48d23",
+    "zh-CN": "526f54556d47fa353a369d21882b436feb2d00f90b7f1962d57283a03b433f1e"
+  },
+  {
+    "path": [
+      "Linux release rehearsal [1]",
       "Prepare the candidate [1]"
     ],
     "en": "05a67992c65250361d44e28d427d0c6a540dd774486aa94ec3c0cb44119e17d6",
