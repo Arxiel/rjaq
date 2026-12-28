@@ -8,7 +8,7 @@ mod cbor;
 mod rows;
 pub(crate) use rows::RowQuery;
 mod text;
-pub(crate) use text::next_yaml;
+pub(crate) use text::{next_yaml, YamlStream};
 mod xml;
 
 type Emit<'a> = dyn FnMut(&Value) -> Result<(), String> + Drop + std::marker::Unconditional + 'a;
@@ -28,6 +28,14 @@ fn infer_only_from_a_file_extension() {
     assert_eq!(infer("some.dir/.yaml"), "json");
     assert_eq!(infer(".data.csv"), "csv");
     assert_eq!(infer("some.dir/data.yml"), "yaml");
+    assert_eq!(infer("data.yaml"), "yaml");
+    assert_eq!(infer("data.yaml-stream"), "json");
+    assert!(check_input("yaml-stream").is_ok());
+    assert!(check("yaml-stream").is_err());
+}
+
+pub fn check_input(format: &str) -> Result<(), String> {
+    if format == "yaml-stream" { Ok(()) } else { check(format) }
 }
 
 pub fn check(format: &str) -> Result<(), String> {

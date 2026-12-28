@@ -340,10 +340,12 @@ impl Program {
             Plan::Regular { input, batch } => (input, batch),
         };
         let (mode, predicate) = match input {
-            Input::Events => (JsonInput::Events(json::Events::new(opts.stream_errors).framed(opts, path)), None),
-            Input::Fields(fields, predicate) => (JsonInput::Fields(fields), predicate),
-            Input::Path(keys) => (JsonInput::Records(keys), None),
-            Input::Records => (JsonInput::Records(Vec::new()), None),
+            Input::Events => (RecordMode::Events(json::Events::new(opts.stream_errors).framed(opts, path)), None),
+            Input::Fields(fields, predicate) => (RecordMode::Fields(fields), predicate),
+            Input::Path(keys) => (RecordMode::Records(keys), None),
+            Input::Records if format == "yaml-stream" =>
+                (RecordMode::YamlStream(cli_formats::YamlStream::default()), None),
+            Input::Records => (RecordMode::Records(Vec::new()), None),
         };
         let stream = Records { reader: json, mode, format: format.to_string() };
         let mut runtime = stream.runtime(vars, opts.slurp)?;
@@ -532,7 +534,8 @@ fn replace_file(
 }
 
 #[derive(Drop)]
-enum JsonInput {
+enum RecordMode {
+    YamlStream(cli_formats::YamlStream),
     Records(Vec<Value>),
     Fields(Vec<String>),
     Events(json::Events),
@@ -541,7 +544,7 @@ enum JsonInput {
 #[derive(Drop)]
 struct Records<R: Read + Drop> {
     reader: json::Stream<R>,
-    mode: JsonInput,
+    mode: RecordMode,
     format: String,
 }
 
@@ -599,7 +602,7 @@ impl<R: Read + Drop + 'static> Records<R> {
             ));
         }
         let recoveries = match &mut self.mode {
-            JsonInput::Events(events) => events.watch_recovery(),
+            RecordMode::Events(events) => events.watch_recovery(),
             _ => None,
         };
         let mut runtime = Runtime::reader(vars, Box::new(move || self.read()));
@@ -624,10 +627,7 @@ impl<R: Read + Drop + 'static> Records<R> {
 
     #[unconfined]
     fn read(&mut self) -> Result<Option<Value>, Failure> {
-        if !matches!(self.format.as_str(), "json" | "raw" | "raw0") {
-            return cli_formats::next(&self.format, self.reader.inner_mut());
-        }
-        if self.format.as_str() != "json" {
+        if matches!(self.format.as_str(), "raw" | "raw0") {
             let delimiter = if self.format.as_str() == "raw0" {
                 0
             } else {
@@ -652,9 +652,12 @@ impl<R: Read + Drop + 'static> Records<R> {
             return Ok(Some(cli::raw(bytes)));
         }
         match &mut self.mode {
-            JsonInput::Events(events) => events.read(&mut self.reader),
-            JsonInput::Fields(fields) => self.reader.read_fields(fields),
-            JsonInput::Records(path) => self.reader.read_path(path),
+            RecordMode::Events(events) => events.read(&mut self.reader),
+            RecordMode::Fields(fields) => self.reader.read_fields(fields),
+            RecordMode::YamlStream(docs) => docs.next(self.reader.inner_mut()),
+            RecordMode::Records(_) if self.format.as_str() != "json" =>
+                cli_formats::next(&self.format, self.reader.inner_mut()),
+            RecordMode::Records(path) => self.reader.read_path(path),
         }
     }
 }

@@ -1,0 +1,112 @@
+//! Frame one YAML document at a time. The existing parser still owns the
+//! grammar, end-marker suffix checks, anchor scope and empty documents.
+use crate::cli::Failure;
+use crate::json::Value;
+use std::io::{BufRead, ErrorKind};
+
+#[derive(Default, Drop)]
+pub(crate) struct YamlStream {
+    // At most a BOM, "---" and the byte that makes it a marker.
+    start: Vec<u8>,
+}
+
+impl YamlStream {
+    fn frame(&mut self, reader: &mut dyn BufRead) -> Result<Vec<u8>, Failure> {
+        let mut doc = std::mem::take(&mut self.start);
+        let mut line = if matches!(doc.last(), Some(b'\r' | b'\n')) { doc.len() } else { 0 };
+        loop {
+            let buf = match reader.fill_buf() {
+                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                other => other.map_err(crate::io_error)?,
+            };
+            let eof = buf.is_empty();
+            if !eof {
+                // Never wait for a whole line of the *next* document. Check
+                // the marker as soon as its separator is available, even if
+                // the reader splits the BOM or marker between buffers.
+                let seen = doc.len().saturating_sub(line);
+                let prefix = match doc.get(line).or_else(|| buf.first()) {
+                    Some(b'-') => 4,
+                    Some(0xef) => 7,
+                    _ => 0,
+                };
+                let mut n = if line > 0 && seen < prefix {
+                    buf.len().min(prefix - seen)
+                } else {
+                    buf.len()
+                };
+                if let Some(i) = buf[..n].iter().position(|b| matches!(*b, b'\r' | b'\n')) {
+                    n = i + 1;
+                }
+                doc.extend_from_slice(&buf[..n]);
+                reader.consume(n);
+            }
+            let raw = doc.get(line..).ok_or_else(|| (5, "invalid YAML boundary".to_string()))?;
+            let text = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw);
+            // A bare "---" at the end of a buffer could still be "---x".
+            if line > 0 && (eof || text.len() > 3) && super::marker(text, b"---") {
+                self.start = doc.split_off(line);
+                break;
+            }
+            if eof {
+                break;
+            }
+            if matches!(raw.last(), Some(b'\r' | b'\n')) {
+                if super::marker(text, b"...") {
+                    break;
+                }
+                line = doc.len();
+            }
+        }
+        Ok(doc)
+    }
+
+    pub(crate) fn next(&mut self, reader: &mut dyn BufRead) -> Result<Option<Value>, Failure> {
+        loop {
+            let bytes = self.frame(reader)?;
+            if bytes.is_empty() {
+                return Ok(None);
+            }
+            let text = std::str::from_utf8(&bytes)
+                .map_err(|_| (2, "stream did not contain valid UTF-8".to_string()))?;
+            if let Some(value) = super::next_yaml(text, &mut 0).map_err(|e| (5, e))? {
+                return Ok(Some(value));
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
+fn split_markers_keep_block_contents_and_reset_anchors() {
+    use std::io::{BufReader, Cursor};
+    let data = b"\xef\xbb\xbf%YAML 1.2\r\n# preamble\r---\nx: |-\n  ---\n  ...\n... # ok\r\n\
+                 \xef\xbb\xbf---\r---\t[&a 7, *a]\n--- *a";
+    for size in 1..=16 {
+        let mut reader = BufReader::with_capacity(size, Cursor::new(data.to_vec()));
+        let mut docs = YamlStream::default();
+        for expected in [r#"{"x":"---\n..."}"#, "null", "[7,7]"] {
+            let value = docs.next(&mut reader).unwrap().unwrap();
+            assert_eq!(crate::json::stringify(&value).as_str(), expected);
+        }
+        let (status, error) = docs.next(&mut reader).err().unwrap();
+        assert_eq!(status, 5);
+        assert_eq!(error, "unknown YAML alias: a");
+    }
+}
+
+#[test]
+#[unconfined]
+fn lookahead_ends_at_the_separator_not_the_next_line_break() {
+    use std::io::Cursor;
+    for marker in ["--- ", "---\t", "\u{feff}--- ", "\u{feff}---\r"] {
+        let data = format!("7\n{}{}", marker, "x".repeat(1024));
+        let mut reader = Cursor::new(data.as_bytes().to_vec());
+        let mut docs = YamlStream::default();
+        assert!(matches!(docs.next(&mut reader), Ok(Some(Value::Int(7)))));
+        assert_eq!(reader.position(), (2 + marker.len()) as u64);
+        assert_eq!(docs.start.as_slice(), marker.as_bytes());
+        assert!(matches!(docs.next(&mut reader), Ok(Some(Value::Str(s))) if s.len() == 1024));
+        assert!(docs.next(&mut reader).unwrap().is_none());
+    }
+}

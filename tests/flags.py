@@ -735,6 +735,91 @@ class Flags(unittest.TestCase):
             self.assertEqual(source.read_bytes(), block)
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
+    def test_yaml_stream_reads_only_to_the_document_boundary(self):
+        for boundary in (b"...\n", b"... # end\r", b"---\n", b"--- ", b"\xef\xbb\xbf---\t"):
+            for args in (["--unbuffered", "-c", "."], ["-nc", "first(inputs)"]):
+                with self.subTest(boundary=boundary, args=args), subprocess.Popen(
+                    [self.program, "--from", "yaml-stream", *args],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(b"---\nid: 7\n" + boundary)
+                        p.stdin.flush()
+                        if "--unbuffered" in args:
+                            self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                            self.assertEqual(os.read(p.stdout.fileno(), 4096), b'{"id":7}\n')
+                            self.assertIsNone(p.poll())
+                            out, err = p.communicate(b"8\n...\n", timeout=5)
+                            self.assertEqual((p.returncode, out, err), (0, b"8\n", b""))
+                        else:
+                            self.assertEqual(p.wait(timeout=5), 0)
+                            self.assertEqual((p.stdout.read(), p.stderr.read()), (b'{"id":7}\n', b""))
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
+
+    def test_yaml_stream_uses_the_yaml_grammar_and_per_file_slurp(self):
+        for eol in (b"\n", b"\r\n", b"\r"):
+            src = eol.join([b"\xef\xbb\xbf%YAML 1.2", b"# header", b"---", b"x: |-",
+                            b"  ---", b"  ...", b"... # end", b"---", b"--- 3"])
+            for fmt in ("yaml", "yaml-stream"):
+                self.check(["--from", fmt, "-c", "."], src, b'{"x":"---\\n..."}\nnull\n3\n')
+                self.check(["--from", fmt, "-c", "."], b"---x\n...x\n", b'"---x ...x"\n')
+                self.check(["--from", fmt, "-c", "."], b"7\n... extra\n", status=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            one, two = Path(tmp, "one.yaml"), Path(tmp, "two.yml")
+            one.write_bytes(b"--- 1\n--- 2")
+            two.write_bytes(b"--- 3\n...\n")
+            self.check(["--from", "yaml-stream", "-cs", ".", one, two], expected=b"[1,2]\n[3]\n")
+            self.check(["--from", "yaml-stream", "-nc", "first(inputs)", one, two], expected=b"1\n3\n")
+            self.check(["--from", "yaml-stream", "--to", "yaml", "-i", ". + 1", one])
+            self.assertEqual(one.read_bytes(), b"---\n2\n...\n---\n3\n...\n")
+
+    def test_yaml_stream_late_failure_keeps_stdout_and_preserves_the_file(self):
+        for tail, status in [(b"*old", 5), (b"[", 5), (b"\xff", 2)]:
+            data = b"--- &old 7\n--- " + tail
+            args = ["--from", "yaml-stream"]
+            self.check([*args, "-nc", "first(inputs)"], data, b"7\n")
+            self.check([*args, "-c", "."], data, b"7\n", status)
+            self.check([*args, "-cs", "."], data, status=status)
+            run = subprocess.run([self.program, *args, "--json-errors", "-nc", "inputs"],
+                                 input=data, capture_output=True, timeout=5)
+            self.assertEqual((run.returncode, run.stdout), (status, b"7\n"))
+            error = json.loads(run.stderr)
+            self.assertEqual((error["file"], error["status"], error["category"]),
+                             ("<stdin>", status, "io" if status == 2 else "input"))
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp, "records.yaml")
+                path.write_bytes(data)
+                saved = path.stat()
+                self.check([*args, "-i", "--to", "yaml", ". + 1", path], status=status)
+                self.assertEqual(path.read_bytes(), data)
+                self.assertEqual(path.stat().st_ino, saved.st_ino)
+                self.assertEqual(list(path.parent.iterdir()), [path])
+                if status == 2:
+                    self.check(["-c", ".", path], status=2)
+                    self.check(["--from", "yaml", "-nc", "first(inputs)"], data, status=2)
+
+    def test_yaml_stream_preflight_and_input_only_format(self):
+        for mode in ("--check", "--explain"):
+            with subprocess.Popen([self.program, "--from", "yaml-stream", mode, "."],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+                try:
+                    self.assertEqual(p.wait(timeout=5), 0)
+                    self.assertEqual(p.stderr.read(), b"")
+                    if mode == "--check":
+                        self.assertEqual(p.stdout.read(), b"")
+                    else:
+                        plan = json.load(p.stdout)
+                        self.assertEqual((plan["format"], plan["plan"]), ("yaml-stream", "records"))
+                        self.assertIs(plan["streaming"], True)
+                finally:
+                    if p.poll() is None:
+                        p.kill()
+        for invalid in (["--to", "yaml-stream"], ["--from", "yaml-stream", "--seq"],
+                        ["--from", "yaml-stream", "--stream"]):
+            self.check([*invalid, "--check", "."], status=2)
+
     def test_yaml_document_errors_follow_completed_documents(self):
         for bad in (b"*previous", b"[", b'"unterminated'):
             stream = b"--- &previous 1\n--- " + bad
