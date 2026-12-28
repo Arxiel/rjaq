@@ -114,6 +114,16 @@ class InputPages:
             f"{name}={peak[name]} KiB" for name in PAGE_FIELDS)
         return f"{rows} rows: observations={self.counts.get(rows, 0)}, {details}"
 
+    def report_failure(self, peaks):
+        """Show only completed timer readings, even on interruption."""
+        try:
+            for n in INPUT_ROWS:
+                peak = peaks.get(n)
+                value = "unavailable" if peak is None else f"{peak} KiB"
+                print(f"{self.describe(n)}, GNU time={value}", file=sys.stderr)
+        except (OSError, ValueError):
+            pass  # A closed diagnostic stream must not mask the original failure.
+
 
 def timed_run(command, *, observe=None, timeout, **kwargs):
     """The timer and its child must both stop before the next measurement."""
@@ -205,13 +215,7 @@ def input_pair(program, source, order=INPUT_ROWS, *, observe=None, verbose=False
         # Only completed measurements own a timer result. An interrupted
         # child can leave a partial file or the preceding child's peak.
         if isinstance(observe, InputPages):
-            try:
-                for n in INPUT_ROWS:
-                    peak = peaks.get(n)
-                    value = "unavailable" if peak is None else f"{peak} KiB"
-                    print(f"{observe.describe(n)}, GNU time={value}", file=sys.stderr)
-            except (OSError, ValueError):
-                pass  # A closed diagnostic stream must not mask the interruption.
+            observe.report_failure(peaks)
         raise
     small, large = (peaks[rows] for rows in INPUT_ROWS)
     growth = None if None in (small, large) else large - small
