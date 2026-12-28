@@ -13,6 +13,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML output escapes the closing sign in a literal `]]>` sequence in element
   text, including across adjacent values, so successful exports and edits stay
   well-formed. Attributes and explicit CDATA nodes keep their existing rules.
+- `has` and `in` avoid copying matched object fields, map values and array
+  items. A 64 MiB hit saved about 64 MiB of peak memory. Some small hits,
+  misses and general controls ran slower. See the
+  [paired measurements and regressions](docs/ai-benchmarks.md#checking-for-keys-and-indices).
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.

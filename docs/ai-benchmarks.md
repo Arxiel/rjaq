@@ -518,6 +518,10 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#single-1-gib-string)
 
+## Checking for keys and indices
+
+[Planning, summaries and memory](benchmark-history/planning-and-memory.md#checking-for-keys-and-indices)
+
 ## Memory and compatibility limits
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#memory-and-compatibility-limits)
