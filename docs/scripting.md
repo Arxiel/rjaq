@@ -475,6 +475,33 @@ A `null` value means content was skipped. `more_files` indicates further entries
 Use `--discovery both --current-inventory` only when both sides must match
 the current source list exactly. A previous release can have fewer names.
 
+## Limit the size of a CSV or TSV record
+
+Use `--max-row-bytes N` with a positive integer. By default, records have no size limit.
+The budget starts again with each logical record. Quotes, separators, escapes, multibyte text,
+a lone CR and newlines inside CSV quotes all count at their original byte lengths.
+Only the final LF or CRLF is free. A trailing CR may require another byte or EOF to decide.
+
+```sh
+printf '7,abc\r\n' | rjaq --max-row-bytes 5 --from csv -c '.[0]'
+printf '0,ok\n7,abcz' | rjaq --max-row-bytes 5 --from csv -c --json-errors '.[0]'
+```
+
+The first command prints `7`. The second prints only `0` and exits with status 5 as soon as
+the next record exceeds the budget. The same rule applies to skipped columns, whole rows,
+`-s` and records consumed by `input` or `inputs`. Catching the error lets the filter continue,
+but it cannot read later records from that input. A failed in-place edit preserves the affected file.
+The limit applies per record. A slurped array or total process memory may still be much larger.
+
+With `--json-errors` expect category `input` and code `invalid_input`. The `file` identifies
+the input, `line` is the physical starting line counted from 1 and `byte` counts from 0
+within the logical record. Here `line` is 2 and `byte` is 5, the sixth byte of that record.
+A transport failure still has category `io` and status 2.
+
+Invalid limits or non-CSV/TSV input formats return status 2 before consuming input,
+even if only a later filename selects an incompatible format. `--check` and `--explain`
+validate the option without reading data. When set, the plan includes `max_row_bytes`.
+
 ## Distinguish a failed read from malformed data
 
 Since 0.18.0, record read failures return 2. This includes CSV, TSV,

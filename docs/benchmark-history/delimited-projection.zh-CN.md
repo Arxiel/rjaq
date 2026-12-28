@@ -387,3 +387,41 @@ run_row_case "$code/jello.py" --paths "$PATHS" --main "$out/final" --out "$out/r
 run_row_case "$code/spans.py" --acquire --main "$out/final" --build "$dir/extras/span-build.json" --git "$SOURCE" --sources "$THREE" --out "$out/spans"
 run_row_case "$code/escaped_peers.py" --acquire --main "$out/final" --spans "$out/spans" --raised "$out/raised.json" --paths "$PATHS" --out "$out/escaped.json"
 ```
+
+## 统计 CSV 和 TSV 记录的字节数
+
+2026-12-28，我们用 11 款工具的已发布版本读取第一列。每种格式有 17 种配置，
+每种配置使用 14 份输入，共运行 476 次，均未计时。参照规则允许每条逻辑记录最多
+占用 5 个原始字节。引号、转义、记录内的换行和单独的 CR 都计入上限，末尾的 LF
+或 CRLF 不计。此处测试的 rjaq 发布版没有单条记录上限。这些检查只比较读取行为，不测内存。
+
+[命令、输入字节和观测记录](../benchmarks/row-limits/observations.json) · [各用例的结果](../benchmarks/row-limits/summary.json)
+
+204 次合法输入测试中，188 次输出字节符合预期且正常退出，16 次退出码非零。
+272 次超限输入测试中，199 次正常退出，其余 73 次退出码非零。后者中有 67 次
+保留了预期输出前缀，另有 6 次与预期不符。首条记录就超限时，预期前缀为空。
+仅凭非零退出码无法认定上限规则等价。
+
+本次使用的 rjaq、jaq、Miller、qsv、fq、trdsql、sq 和 Polars 命令接受了所有超限输入。
+DuckDB 设置 `max_line_size=5` 后接受了 `7,abc\r`，却拒绝了 `0,ok\n7,abc\n`。
+测试只使用两个 CPU，分别请求 1、2 和 8 个线程，TSV 也有同样的结果。
+tq 使用表头和 `--max-line-bytes`，jello 内的 Python CSV 读取器按字段限制长度。
+两者都未能在所有输入上符合上述 5 字节规则。
+
+第一条命令可离线核验归档。重放时沿用上文的可信 `REPO`、移除源码构建后的私有 `PATHS`
+和临时目录 `TMPDIR`。采集器按文件名读取普通文件，或将普通文件重定向到标准输入。
+需要更换 CPU 时，用 `CPUS` 指定另外两个可用的 CPU 编号。
+最后一条命令比较输出、退出状态和是否有诊断。本地路径可能影响诊断文本。
+
+```sh
+python3 -EB docs/benchmarks/row-limits/check.py
+set -eu
+dir="$PWD/docs/benchmarks/row-limits"
+runner="$PWD/docs/benchmarks/repeated-counts"
+(cd "$REPO" && sha256sum --strict --check "$runner/REPO.sha256")
+out=$(mktemp -d "$TMPDIR/row-limits.XXXXXXXX")
+cp "$dir/limits_survey.py" docs/benchmarks/slurped-lengths/measure/tools.py "$out/"
+taskset -c "${CPUS:-28,29}" python3 -EB "$out/limits_survey.py" --root "$REPO" --runner "$runner" \
+    --paths "$PATHS" --output "$out/replay.json"
+python3 -EB "$dir/check.py" "$out/replay.json"
+```

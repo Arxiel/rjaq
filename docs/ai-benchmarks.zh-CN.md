@@ -433,9 +433,7 @@ map(.question | length) | add
 
 [事件路径与子树裁剪](benchmark-history/event-paths.zh-CN.md#其他读取工具对事件路径的处理)
 
-## 带默认值的下标路径
-
-[路径、默认值与投影](benchmark-history/paths-and-projections.zh-CN.md#带默认值的下标路径)
+## [带默认值的下标路径](benchmark-history/paths-and-projections.zh-CN.md#带默认值的下标路径)
 
 ### 复现下标路径测量
 
@@ -532,3 +530,5 @@ map(.question | length) | add
 ## [跳过宽大的 CSV 和 TSV 字段](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)
 
 ## [对比长日志内存和落盘](benchmark-history/paired-builds.zh-CN.md#对比长日志内存和落盘)
+
+## [统计 CSV 和 TSV 记录的字节数](benchmark-history/delimited-projection.zh-CN.md#统计-csv-和-tsv-记录的字节数)

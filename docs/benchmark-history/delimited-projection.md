@@ -404,3 +404,43 @@ run_row_case "$code/jello.py" --paths "$PATHS" --main "$out/final" --out "$out/r
 run_row_case "$code/spans.py" --acquire --main "$out/final" --build "$dir/extras/span-build.json" --git "$SOURCE" --sources "$THREE" --out "$out/spans"
 run_row_case "$code/escaped_peers.py" --acquire --main "$out/final" --spans "$out/spans" --raised "$out/raised.json" --paths "$PATHS" --out "$out/escaped.json"
 ```
+
+## Counting bytes in CSV and TSV records
+
+On 2026-12-28 we checked how 11 released tools read the first column. We used
+17 configurations per format and 14 inputs per configuration, for 476 untimed runs.
+The reference allows 5 raw bytes per logical record. It counts quotes, escapes,
+embedded newlines and a lone CR, but excludes the final LF or CRLF. The published
+rjaq in these runs had no row cap. We checked reading behavior without measuring memory.
+
+[Commands, input bytes and observations](../benchmarks/row-limits/observations.json) · [Outcomes by case](../benchmarks/row-limits/summary.json)
+
+Of 204 valid cases, 188 produced the expected bytes with a clean exit and 16 exited
+nonzero. Of 272 oversized cases, 199 exited successfully. The other 73 exited nonzero.
+Of those, 67 preserved the expected output prefix, which is empty for an oversized first
+record. The other 6 differed. A nonzero exit alone does not establish equivalent limits.
+
+The tested rjaq, jaq, Miller, qsv, fq, trdsql, sq and Polars commands accepted all
+oversized inputs. DuckDB with `max_line_size=5` accepted `7,abc\r` but rejected
+`0,ok\n7,abc\n`. The same held for TSV at each requested thread count (1, 2 and 8)
+on two CPUs. tq used a header and `--max-line-bytes`. The Python CSV reader inside
+jello limited each field. Neither matched the 5-byte rule across all inputs.
+
+Run the first command offline to check the archive. To replay, use the trusted `REPO`,
+private `PATHS` without source builds and scratch `TMPDIR` described above. The collector
+uses regular files by name or redirects them to standard input. Set `CPUS` to a different
+pair of available CPU IDs if needed. The final check compares
+output, exit status and diagnostic presence. Local paths can change the diagnostic text.
+
+```sh
+python3 -EB docs/benchmarks/row-limits/check.py
+set -eu
+dir="$PWD/docs/benchmarks/row-limits"
+runner="$PWD/docs/benchmarks/repeated-counts"
+(cd "$REPO" && sha256sum --strict --check "$runner/REPO.sha256")
+out=$(mktemp -d "$TMPDIR/row-limits.XXXXXXXX")
+cp "$dir/limits_survey.py" docs/benchmarks/slurped-lengths/measure/tools.py "$out/"
+taskset -c "${CPUS:-28,29}" python3 -EB "$out/limits_survey.py" --root "$REPO" --runner "$runner" \
+    --paths "$PATHS" --output "$out/replay.json"
+python3 -EB "$dir/check.py" "$out/replay.json"
+```

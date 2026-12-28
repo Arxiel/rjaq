@@ -10,6 +10,8 @@
 
 ## 尚未发布
 
+- 设置 [`--max-row-bytes N`](docs/scripting.zh-CN.md#限制-csv-或-tsv-单条记录的大小) 后，
+  CSV 或 TSV 记录一旦超出字节预算就会报错，即使查询跳过大字段也一样。默认仍不限。
 - 读取 CSV 和 TSV 时，用 `length` 统计列数或用 `.[0]` 等查询选取一列可跳过大字段。
   [16 MiB 示例](docs/ai-benchmarks.zh-CN.md#跳过宽大的-csv-和-tsv-字段)的峰值 RSS 从 35,428 KiB 降至 2,352 KiB。
   返回大字段仍需内存，读取 CSV 整行的耗时从 55.01 ms 增至 58.23 ms。

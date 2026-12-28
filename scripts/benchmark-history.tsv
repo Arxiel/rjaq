@@ -172,3 +172,5 @@ docs/benchmarks/paired-builds/peers-json/timing/manifest.json	7521	58b0c43910457
 docs/benchmarks/paired-builds/peers-json/timing/rows.jsonl	167954	edbf9eb7a6959b49c94a99b7b89f7ff4386bcfbb1f589c04e2574a6d70dffe90
 docs/benchmarks/paired-builds/prior.json	401268	a58a42fa9f5f803696e3c0c0e035bb0bc5deef30e0321cbe1761363aeb352893
 docs/benchmarks/paired-builds/stable.json	401393	92b15d9d1273ef54fb61c1b9f3b4010d6dc1afd7755abac34d76a59939581889
+docs/benchmarks/row-limits/observations.json	180633	647117a945ec2a2e249ba429f16a6b36e60c2e085cbfcdf845d6ec04afc31c46
+docs/benchmarks/row-limits/summary.json	20452	6e89dee1653f83093d2cd55c0198fd2a7f506b06fd23102a9e45af00a3c63a97

@@ -428,6 +428,31 @@ python3 tests/upgrade.py --before "$previous" --after "$current" --discovery aft
 只有两端都必须与当前源码清单完全一致时，才使用 `--discovery both --current-inventory`。
 上一发行版的选项可能更少。
 
+## 限制 CSV 或 TSV 单条记录的大小
+
+`--max-row-bytes N` 接受正整数。默认不限制记录大小，每条逻辑记录重新计数。
+按解码前的字节数计算引号、分隔符、转义、多字节文本、单独的 CR 和 CSV 引号内的换行。
+只有末尾的 LF 或 CRLF 不计入。遇到末尾的 CR，可能要读取下一个字节或等到 EOF 才能判定。
+
+```sh
+printf '7,abc\r\n' | rjaq --max-row-bytes 5 --from csv -c '.[0]'
+printf '0,ok\n7,abcz' | rjaq --max-row-bytes 5 --from csv -c --json-errors '.[0]'
+```
+
+第一条命令输出 `7`。第二条只输出 `0`，下一条记录一超限就以状态 5 退出。
+跳过的列、整行、`-s` 以及 `input` 或 `inputs` 实际读取的记录都遵循同一规则。
+捕获错误后，过滤器可以继续执行，但不能再读取该输入的后续记录。原地编辑失败时保留出错的文件。
+上限只针对单条记录，一次读入的数组或进程总内存仍可能大得多。
+
+使用 `--json-errors` 时，类别为 `input`，错误码为 `invalid_input`。`file` 标识输入文件，
+`line` 为记录起始物理行号，从 1 开始。`byte` 为逻辑记录内的字节偏移，从 0 开始。
+示例中 `line` 为 2，`byte` 为 5，即该记录的第六个字节。
+传输错误仍属于 `io`，退出状态为 2。
+
+上限无效或输入格式不属于 CSV、TSV 时，即使后面的文件名才选中不兼容格式，
+也会在读取输入前返回状态 2。`--check` 和 `--explain` 无需读取数据即可验证选项。
+设置上限时，执行计划包含 `max_row_bytes`。
+
 ## 区分读取失败和数据格式错误
 
 从 0.18.0 起，读取记录失败时返回 2，覆盖 CSV、TSV、logfmt、CBOR 以及通过 `input` 或

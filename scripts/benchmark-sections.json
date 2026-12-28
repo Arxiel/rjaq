@@ -129,7 +129,8 @@
       "summing-array-lengths-in-wide-records": "宽记录中的数组长度求和"
     },
     "docs/benchmark-history/delimited-projection.md": {
-      "skipping-wide-csv-and-tsv-fields": "跳过宽大的-csv-和-tsv-字段"
+      "skipping-wide-csv-and-tsv-fields": "跳过宽大的-csv-和-tsv-字段",
+      "counting-bytes-in-csv-and-tsv-records": "统计-csv-和-tsv-记录的字节数"
     },
     "docs/benchmark-history/paired-builds.md": {
       "comparing-long-log-memory-and-spill": "对比长日志内存和落盘"
@@ -502,6 +503,11 @@
       "docs/benchmarks/paired-builds/peers-json/paths.example.json",
       "docs/benchmark-history/delimited-projection.md",
       "docs/benchmark-history/repeated-counts.md"
+    ],
+    "counting-bytes-in-csv-and-tsv-records": [
+      2,
+      "docs/benchmarks/row-limits/observations.json",
+      "docs/benchmarks/row-limits/summary.json"
     ]
   },
   "incoming": {

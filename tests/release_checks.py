@@ -27,8 +27,10 @@ import upgrade
 from upstream import inventory
 
 
-# Independent fixture for the sorted long names, joined by LF without a trailing LF.
+# Independent fixtures for sorted long names joined by LF without a trailing LF.
+# Keep the published inventory separate from the current source CLI.
 OPTIONS = dict(count=43, sha256="068fafad87b73a1287ee5d854daaba432e36cab27423dd26d78608cea374c71a")
+SOURCE_OPTIONS = dict(count=44, sha256="9e596a9531ed94ec80d63f388fa1870210d1833e3396292bc7216c63db035b56")
 
 
 def check_download_example(path, heading, tag):
@@ -494,7 +496,7 @@ class ForwardChecks(unittest.TestCase):
         rows = [dict(id=c.name, outcome="pass", changed=[], before_errors=[], after_errors=[],
                      timed_out=[False, False]) for c in upgrade.cases()]
         rows.append(dict(rows[0], id="discovery", outcome="addition", changed=["inventory"],
-                         inventories=[None, OPTIONS]))
+                         inventories=[None, SOURCE_OPTIONS]))
         self.report = dict(schema=3, cases=rows, after=dict(self.after, agent_cli=True, discovery=True),
                            before=dict(version="0.17.0", sha256=self.before["sha256"], agent_cli=True, discovery=False))
         self.outputs = set()
@@ -578,8 +580,10 @@ class ForwardChecks(unittest.TestCase):
             dict(good, after=dict(good["after"], sha256="0" * 64)),
             dict(good, cases=rows[:-1]), dict(good, cases=[rows[1], *rows[1:]]),
             dict(good, cases=[dict(rows[0], outcome="fail"), *rows[1:]]),
-            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[OPTIONS, OPTIONS])]),
-            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(OPTIONS, count=42)])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[OPTIONS, SOURCE_OPTIONS])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, OPTIONS])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(SOURCE_OPTIONS, sha256="0" * 64)])]),
+            dict(good, cases=[*rows[:-1], dict(rows[-1], inventories=[None, dict(SOURCE_OPTIONS, count=42)])]),
         ]:
             self.report = report
             with self.assertRaises((OSError, ValueError)):

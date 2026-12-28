@@ -6,7 +6,7 @@ use std::io::BufRead;
 
 mod cbor;
 mod rows;
-pub(crate) use rows::RowQuery;
+pub(crate) use rows::{RowLimit, RowQuery};
 mod text;
 pub(crate) use text::next_yaml;
 mod xml;
