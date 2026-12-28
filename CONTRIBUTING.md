@@ -90,7 +90,8 @@ runs the upgrade fixtures and the offline harness tests in `tests/bench_ai.py`,
 `tests/bench_queries.py` and `tests/streaming_paths.py` once each. They use
 synthetic data and local stand-ins. The third checks the ordered upgrade
 results and inventory digests on sealing and repacking. Run performance
-measurements separately on the release host.
+measurements separately on the release host. For full local verification
+before publication, follow the [Linux release runbook](docs/releasing.md).
 
 Run `python3 scripts/doc_lengths.py` for the length report alone.
 `./scripts/ci.sh check` also runs it. Each language has its own count of

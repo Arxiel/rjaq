@@ -397,27 +397,8 @@ fails during processing, earlier replacements remain in place.
 With `-e`, the last value emitted **across all inputs** determines the
 status. A final `false` or `null` gives 1, any other value gives 0, and
 no output at all gives 4. A fully filtered last file leaves the previous
-result in effect. Here both runs empty `b.json`, but only the first run
-emits a value (`2` into `a.json`).
-
-```sh
-(
-  set -e
-  d=$(mktemp -d)
-  trap 'rm -f "$d/a.json" "$d/b.json" && rmdir "$d"' EXIT
-  printf '2\n' > "$d/a.json"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/a.json" "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-)
-# exit 0, b.json bytes 0
-# exit 4, b.json bytes 0
-```
+result in effect.
+See the [in-place editing example](scripting.md#exit-status-after-in-place-edits).
 
 **Statuses 1 and 4 can both follow a successful replacement.** With
 `-o FILE`, a final `false` or `null` is written to the destination, and
@@ -449,45 +430,7 @@ Without `-a`, `--raw-output0` writes unquoted strings terminated by a
 `0x00` framing byte and rejects any string containing a decoded NUL.
 Check the exit status of `rjaq` before reading captured bytes, and keep
 binary output in files because shell variables cannot hold NUL bytes.
-The subshell below uses a disposable directory and keeps the failing
-statuses visible.
-
-```sh
-(
-  d=$(mktemp -d) || exit 1
-  trap 'rm -f "$d/input.json" "$d/raw.bin" "$d/out.bin" "$d/quoted.bin"; rmdir "$d"' EXIT
-  printf '%s\n' '["ok","a\u0000b","tail"]' > "$d/input.json" || exit 1
-  rc=0
-  rjaq --raw-output0 '.[]' "$d/input.json" > "$d/raw.bin" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/raw.bin"
-  # 6f 6b 00
-  printf 'keep\n' > "$d/out.bin" || exit 1
-  rc=0
-  rjaq --raw-output0 -o "$d/out.bin" '.[]' "$d/input.json" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/out.bin"
-  # 6b 65 65 70 0a
-  rjaq -a --raw-output0 '.[]' "$d/input.json" > "$d/quoted.bin"
-  echo "$?"
-  # 0
-  od -An -tx1 "$d/quoted.bin"
-  # 22 6f 6b 22 00 22 61 5c 75 30 30 30 30 62 22 00
-  # 22 74 61 69 6c 22 00
-)
-```
-
-In `input.json`, `\u0000` is a valid JSON escape that decodes to a NUL
-character inside the second string. Redirecting stdout without `-a`
-flushes the earlier result (`6f 6b 00`), writes a diagnostic to stderr,
-omits `tail` and exits with status 2. Staging output with
-[`-o`](#output-files-and-exit-status) also exits with status 2, while
-leaving an existing `out.bin` intact (`6b 65 65 70 0a`). Adding `-a`
-exits with status 0 and emits three quoted strings, encoding the
-embedded NUL as the ASCII escape `\u0000` (`5c 75 30 30 30 30`) so only
-each trailing `00` byte marks a record boundary.
+See [NUL-delimited output](scripting.md#nul-delimited-output).
 
 ### Scripting options
 
@@ -503,140 +446,12 @@ rjaq -nc --args '$ARGS.positional' worker --jsonargs 3 false '{"ok":true}'
 # ["worker",3,false,{"ok":true}]
 ```
 
-For valid inputs, if the same name is bound more than once with `--arg`,
-`--rawfile`, `--slurpfile` or `--argjson`, rjaq 0.17.0 applies them in that
-fixed order, whatever order they appear in on the command line, and the last
-binding in that fixed application order wins. So `--argjson` wins over the
-other three and `--slurpfile` wins over `--rawfile` and `--arg`. Repeating
-the same option keeps the last value. Both `$x` and
-`$ARGS.named.x` see the winning value:
-
-```sh
-rjaq -nc --arg x alpha --arg x beta '[$x,$ARGS.named.x]'
-# ["beta","beta"]
-rjaq -nc --argjson x 1 --arg x beta '[$x,$ARGS.named.x]'
-# [1,1]
-```
-
-jq 1.8.2 differs: for valid inputs it takes the first binding on the command
-line, so it keeps `alpha` in the first command, and when `--arg` comes before
-`--argjson` it also keeps the `--arg` value. Do not rely on a repeated name
-when a script must run under both. Give each value its own name and choose
-explicitly in the filter instead, for example
-`rjaq -nc --arg x_text alpha --argjson x_json 2 '$x_json'`, which selects
-the JSON value and prints `2` on rjaq, jq and jaq. In rjaq, an earlier
-binding is still read and checked, so an invalid value or a missing file can
-fail the command even when a later binding wins: `-nc --argjson x 2 --rawfile x missing '[$x,$ARGS.named.x]'` with an absent file exits with
-status 2 on rjaq, with empty stdout and an error on stderr, while jq prints
-`[2,2]` and exits with status 0. An invalid earlier `--argjson x '{' --argjson x 2` fails on rjaq with status 5.
-
-```sh
-printf '%s\n' '{"ids":[3,5]}' | rjaq --unbuffered -c '.ids[]'
-# 3
-# 5
-printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
-# [["a",0],1]
-# {"kind":"diagnostic","line":1,"column":9,"path":["a",1],"file":"<stdin>","category":"input","message":"Expected another array element at line 1, column 9","status":5,"code":"invalid_input"}
-```
-
-With `--unbuffered`, even a single input that yields multiple outputs flushes
-each result separately. The default can batch until the record ends. Slurping
-still waits for input to finish and staged groups remain private until all
-groups succeed. File replacement still waits for success.
-
-In the last example the first line goes to stdout and the second to stderr.
-Place `--json-errors` first so it is active if a later option fails. Each
-uncaught CLI error produces a single JSON line with `kind` set to `diagnostic`,
-a `category` of `usage`, `compile`, `io`, `input` or `evaluation`, a `message`
-and numeric exit `status`. When available, `file` identifies the input or
-filter that failed. Since 0.18.0, an `io` diagnostic for a failed
-`--rawfile` or `--slurpfile` binding includes the supplied path in `file`,
-even for invalid JSON in a slurp file. If rjaq cannot create, flush or rename
-the temporary file for `-o`, rjaq 0.15.0 reports the destination in `file`
-exactly as supplied. The same applies to the single `usage` diagnostic
-when `-i` and `-o` conflict.
-
-Some diagnostics also include a stable string `code`. If it is missing or
-unknown, use `category` and `status`. Avoid parsing `message`.
-
-| `code` | Meaning |
-|---|---|
-| `unsupported_group_plan` | The query or input mode cannot enforce the requested group limit. |
-| `group_limit_exceeded` | A new key would exceed `--max-groups`. |
-| `group_budget_exceeded` | A row or other required state cannot fit in `--max-group-bytes`. |
-| `spill_disabled` | The next step needs a spill that `--no-spill` forbids. |
-| `spill_io_error` | A spill file operation failed. Check the directory and disk. |
-| `invalid_filter` | The filter or an imported module failed to compile. |
-| `invalid_input` | Parsing an input record failed, including a recovered `--seq` record. |
-
-The code identifies the operation that failed. An accumulator shares
-space with live buffers and can exhaust the remaining budget. Enabling
-spill may free enough space in that case, but cannot fit a single row
-larger than the entire budget. `group_budget_exceeded` alone does not
-predict whether retrying with spill will work.
-
-A recovered record keeps `recoverable` set to `true` and `status` set to `0`.
-User errors from `error(...)` and statistics never receive these codes.
-
-For filter syntax errors, use `file` and the zero-based UTF-8 `byte` to
-locate the error in the full source, including comments and declarations.
-Since 0.15.0, a syntax error in the body of a module loaded with `import`
-or `include` identifies the resolved module path. Starting with 0.18.0, rjaq also
-locates errors in that module's header, including metadata and import aliases.
-For nested modules the location points to the file with the syntax error.
-An offset in `message` can be relative to the parsed body or metadata.
-
-For JSON records, `line` is the first line of the record,
-counted from 1, and the byte offset starts at the beginning of that line.
-Stream errors include the reader's line, `column` and `path`. A column can
-be 0 at a line break.
-
-In this mode `--group-stats` adds a kind of `group-stats` to its counters.
-`--stream-errors` still emits recoverable errors as data on stdout. Expected
-`-e` statuses, explicit filter writes to stderr, the REPL and the test-file
-runner keep their own behavior. See the [compatibility notes](compatibility.md#scripting-options).
-
-Among file names, or after `--args`, rjaq skips a lone `-` without a message.
-With no input files it still reads stdin. If a file is named too, the piped
-records are not read. The usual exit status rules for files, filters and `-e`
-still apply.
-
-Once the filter is given, a `-` after `--` counts as a file named `-`, or as a
-string for `--args`. For example, `rjaq -c . -- -` reads the file named `-`.
-In `rjaq -c -- -` the dash is the filter, so compilation fails with status 3.
-Run these examples in an empty directory.
-
-```sh
-echo 23 > a.json
-echo 42 > ./-
-echo 7 | rjaq -c . - a.json
-# 23
-echo 7 | rjaq -c . /dev/stdin a.json
-# 7
-# 23
-rjaq -c . ./-
-# 42
-rjaq -nc --args '$ARGS.positional' -- -
-# ["-"]
-```
-
-jq 1.8.2 treats `-` differently, so check scripts that you port from it.
-With `7` on stdin and the two files above, each command exits with status 0
-and prints:
-
-| Arguments | rjaq | jq |
-| --- | --- | --- |
-| `-c . -` | `7` | `7` |
-| `-c . - a.json` | `23` | `7`, `23` |
-| `-c . -- -` | `42` | `7` |
-| `-c . ./-` | `42` | `42` |
-| `-nc --args '$ARGS.positional' -` | `[]` | `["-"]` |
-| `-nc --args '$ARGS.positional' -- -` | `["-"]` | `["-"]` |
-
-To read stdin together with files, replace `-` with `/dev/stdin`. Write `./-`
-for a file named `-`, and put `--` after the filter to pass the string `-`.
-Each of these gives the same result in jq. The [option tests](../tests/flags.py)
-pin the rjaq results for a lone `-`.
+- Use distinct names for [argument bindings](scripting.md#repeated-argument-names)
+  in portable scripts.
+- Put `--json-errors` first to get [structured diagnostics](scripting.md#output-buffering-and-diagnostics)
+  when a later option fails.
+- To read [standard input alongside files](scripting.md#standard-input-and-a-lone-dash),
+  pass `/dev/stdin` explicitly.
 
 ## Agent traces and model context logs
 
@@ -1209,106 +1024,9 @@ so there is no intermediate array of counts to build or traverse.
 
 ## Linux release rehearsal
 
-See [freezing a branch and running Release CI](release-ci.md) to keep development
-on the main branch moving during verification.
-
-Use a full checkout with the previous release tag, a working pinned compiler
-and a dedicated Linux Homebrew prefix with its dependencies. Allow space
-under `TMPDIR` for a clean Bazel build and a private copy of the prefix.
-Start by updating the program version, both guides and the release notes.
-Describe a user-visible change and link a regression test, measurement or
-installation check. The [release helper](../scripts/release.py) can update
-the formula from the proof-checked binary.
-
-```sh
-./scripts/setup.sh
-tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)
-python3 scripts/release.py formula "$tag"
-```
-
-Review and commit the changes after the dialect and documentation checks.
-Run the following commands on that clean revision. To reuse a successful
-local verification archive from that revision, skip the first command and pass
-`--verification DIR` pointing to the extracted reports.
-
-```sh
-python3 scripts/release.py verify "$tag"
-python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
-```
-
-Before sealing the archive, `verify` runs the [upgrade comparison](../tests/upgrade.py)
-against the previous tag. It checks the old binary against that tag's formula
-before running it. Set `BEFORE` to a local copy to skip that download.
-The performance comparison still uses 0.10.0.
-
-```sh
-python3 scripts/release.py verify "$tag" --previous-binary "$BEFORE"
-python3 -m json.tool out/ci/upgrade.json
-unzip -p out/ci/verification.zip upgrade.json | cmp - out/ci/upgrade.json
-```
-
-Inspect `upgrade.json` for the commit, source tree, both versions, executable
-digests and ordered results. Reports through 0.17.0 keep schema 2 and 22
-cases, including the documented 0.14.0 to 0.15.0 file transitions and the
-first `--explain` addition where applicable. Later candidates require schema 3
-and a final `discovery` row. The helper pins each side by tag. It expects
-an `addition` from 0.17.0 or when new names appear, and a `pass` for
-unchanged inventories. Keep the published set fixed when extending the
-source list. For example, an upgrade from 43 to 44 names requires only
-43 on the older side. Removing a name fails. For each supported side
-the helper checks the count and SHA-256 of the sorted names
-joined by LF without a trailing LF. No errors or timeouts are allowed.
-The manifest covers the report. Repacking checks the same identities and
-outcomes again. Archives without this report require fresh verification.
-Starting a new `verify` run invalidates the prior `release.json` for that tag.
-
-The dry run never publishes. It rejects inconsistent metadata and exercises
-the [negative tests](../tests/release_checks.py). It compares two new source
-exports with independent Bazel output directories, then checks the result
-against the verified binary. Investigate any difference between `build-1`
-and `build-2` before claiming reproducibility.
-
-The helper tests direct installation, a clean Homebrew install and an
-upgrade. It uses separate copies of the supplied prefix with private caches
-and configuration. It seeds the original formula URLs with the staged
-downloads. Pass `--previous-binary FILE` to reuse a local asset matching the
-previous tag's formula. Both paths run the formula tests and verify the
-installed executable. The build record in `out/$tag/release.json` identifies
-the tested tree, Rattle revision and checksums.
-
-To rerun just the installation checks, use the same clean checkout, staged
-binary and `SHA256SUMS`. Set `BEFORE` to the previous release asset. Keep
-`TMPDIR` short enough for Homebrew's Unix sockets. If Homebrew reports
-`Inherited sandbox permits writes to` for the private copy, set `TMPDIR` to a
-short, writable scratch directory outside `/tmp` and retry with Homebrew's
-sandbox enabled.
-
-```sh
-python3 scripts/release.py installed "$tag" --brew-template /path/to/linuxbrew --previous-binary "$BEFORE"
-```
-
-The command needs no compiler. It prints the stage, tag, digest and cases
-for `direct`, `fresh`, `upgrade-before` and `upgrade-after`. Each stage
-checks the private executable, raw NUL bytes, a structured compile error,
-sequence recovery and preservation of the destination on failure.
-Starting with 0.17.0 it also requires silent `--check` success.
-Each stage runs `--capabilities` on the executable inside that prefix.
-Releases through 0.17.0 must reject the flag with the expected usage error.
-Later releases must list exactly the expected long names on every installation path.
-An upgrade checks the previous and candidate tags separately, so an option
-introduced by the candidate is required only after the upgrade.
-
-A failure names the stage, case and differing result. Only a successful
-`dry-run` writes the `installed` summary in `release.json`. Each stage includes
-the inventory count and digest, or `null` for a verified legacy response.
-An installation replay preserves the receipt on success and clears it on
-failure. Installation checks leave `verification.zip` untouched.
-
-After tagging the same tree locally, run `python3 scripts/release.py check "$tag"`
-on that commit. Publish `rjaq-linux-x86_64`, its `SHA256SUMS` file and
-`verification.zip` from the staged directory. Include the archive checksum
-from `verification_sha256` in the release notes. Verify the published binary
-using the direct installation steps and check the archive against that checksum.
+Follow the [Linux release runbook](releasing.md) for local verification,
+installation checks and publication. [Release CI](release-ci.md) validates
+the frozen branch automatically.
 
 ## Scope
 

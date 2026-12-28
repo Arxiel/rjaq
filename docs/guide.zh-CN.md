@@ -358,27 +358,8 @@ d=$(mktemp -d) &&
 
 使用 `-e` 时，退出码取决于**所有输入中最后输出的值**。最后一个值为 `false`
 或 `null` 时返回 1，其他值返回 0，完全没有输出时返回 4。最后一个文件的内容
-全部被过滤时，之前的输出仍决定退出码。下面两次运行都会清空 `b.json`，
-但只有第一次有输出（向 `a.json` 写入 `2`）。
-
-```sh
-(
-  set -e
-  d=$(mktemp -d)
-  trap 'rm -f "$d/a.json" "$d/b.json" && rmdir "$d"' EXIT
-  printf '2\n' > "$d/a.json"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/a.json" "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-  printf '1\n' > "$d/b.json"
-  status=0
-  rjaq -cei 'select(.>1)' "$d/b.json" || status=$?
-  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
-)
-# exit 0, b.json bytes 0
-# exit 4, b.json bytes 0
-```
+全部被过滤时，之前的输出仍决定退出码。
+参见[原地编辑示例](scripting.zh-CN.md#原地编辑后的退出码)。
 
 **退出码为 1 或 4 时，文件也可能已成功替换。** 使用 `-o FILE` 时，
 最后输出的 `false` 或 `null` 会写入目标文件，完全没有输出则会清空目标文件。
@@ -404,43 +385,8 @@ printf '%s\n' '"雪"' | rjaq --ascii-output -r .
 
 不加 `-a` 时，`--raw-output0` 输出不带引号的字符串并以 `0x00` 分隔字节结尾，
 遇到解码后含有 NUL 的字符串会报错。由于 shell 变量无法保存 NUL 字节，请将二进制输出
-写入文件，并在读取字节前先检查 `rjaq` 的退出码。下面的子 shell 使用临时目录，并保留
-失败调用的退出码输出。
-
-```sh
-(
-  d=$(mktemp -d) || exit 1
-  trap 'rm -f "$d/input.json" "$d/raw.bin" "$d/out.bin" "$d/quoted.bin"; rmdir "$d"' EXIT
-  printf '%s\n' '["ok","a\u0000b","tail"]' > "$d/input.json" || exit 1
-  rc=0
-  rjaq --raw-output0 '.[]' "$d/input.json" > "$d/raw.bin" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/raw.bin"
-  # 6f 6b 00
-  printf 'keep\n' > "$d/out.bin" || exit 1
-  rc=0
-  rjaq --raw-output0 -o "$d/out.bin" '.[]' "$d/input.json" || rc=$?
-  echo "$rc"
-  # 2
-  od -An -tx1 "$d/out.bin"
-  # 6b 65 65 70 0a
-  rjaq -a --raw-output0 '.[]' "$d/input.json" > "$d/quoted.bin"
-  echo "$?"
-  # 0
-  od -An -tx1 "$d/quoted.bin"
-  # 22 6f 6b 22 00 22 61 5c 75 30 30 30 30 62 22 00
-  # 22 74 61 69 6c 22 00
-)
-```
-
-在 `input.json` 中，`\u0000` 是合法的 JSON 转义序列，解码后成为第二个字符串中的
-NUL 字符。不加 `-a` 并重定向标准输出时，先前产生的结果（`6f 6b 00`）已经刷出，
-随后程序向标准错误写入诊断、跳过 `tail` 并以状态码 2 退出。改用
-[`-o`](#输出文件与退出码) 暂存输出时同样以状态码 2 退出，原有的 `out.bin` 保持不变
-（`6b 65 65 70 0a`）。加上 `-a` 后命令以状态码 0 退出，输出三个带引号的字符串，
-其中嵌入的 NUL 编码为 ASCII 转义 `\u0000`（`5c 75 30 30 30 30`），只有每项末尾的
-`00` 字节表示记录边界。
+写入文件，并在读取字节前先检查 `rjaq` 的退出码。
+详见 [NUL 分隔输出](scripting.zh-CN.md#nul-分隔输出)。
 
 ### 脚本调用选项
 
@@ -455,125 +401,11 @@ rjaq -nc --args '$ARGS.positional' worker --jsonargs 3 false '{"ok":true}'
 # ["worker",3,false,{"ok":true}]
 ```
 
-对于有效输入，如果用 `--arg`、`--rawfile`、`--slurpfile` 或 `--argjson`
-多次绑定同一个名称，rjaq 0.17.0 会按这个固定顺序应用它们，与它们在命令行中
-出现的顺序无关，该固定应用顺序中的最后一个绑定胜出。因此 `--argjson` 优先于
-其他三个，`--slurpfile` 优先于 `--rawfile` 和 `--arg`。重复使用同一个选项时
-保留最后一个值。`$x` 和 `$ARGS.named.x` 看到的都是胜出的值：
-
-```sh
-rjaq -nc --arg x alpha --arg x beta '[$x,$ARGS.named.x]'
-# ["beta","beta"]
-rjaq -nc --argjson x 1 --arg x beta '[$x,$ARGS.named.x]'
-# [1,1]
-```
-
-jq 1.8.2 的行为不同：对于有效输入，它取命令行中的第一个绑定，因此在第一个
-命令中保留 `alpha`，当 `--arg` 出现在 `--argjson` 之前时也保留 `--arg` 的值。
-脚本需要在两者下运行时不要依赖重复的名称。改为给每个值起自己的名称，并在
-过滤器中明确选择，例如
-`rjaq -nc --arg x_text alpha --argjson x_json 2 '$x_json'`，它选择 JSON 值，
-在 rjaq、jq 和 jaq 上都打印 `2`。在 rjaq 中，较早的绑定仍会被读取和检查，
-因此即使后面的绑定胜出，无效的值或缺失的文件也可能使命令失败：文件不存在时，
-`-nc --argjson x 2 --rawfile x missing '[$x,$ARGS.named.x]'` 在 rjaq 上以状态
-2 退出，stdout 为空且 stderr 有错误，而 jq 打印 `[2,2]` 并以状态 0 退出。
-无效的较早 `--argjson x '{' --argjson x 2` 在 rjaq 上以状态 5 失败。
-
-```sh
-printf '%s\n' '{"ids":[3,5]}' | rjaq --unbuffered -c '.ids[]'
-# 3
-# 5
-printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
-# [["a",0],1]
-# {"kind":"diagnostic","line":1,"column":9,"path":["a",1],"file":"<stdin>","category":"input","message":"Expected another array element at line 1, column 9","status":5,"code":"invalid_input"}
-```
-
-启用 `--unbuffered` 后，即使同一条输入产生多个结果，也会逐个刷新。默认模式可以
-等到当前记录结束后批量刷新。收集全部输入时仍要等到输入结束。暂存的分组结果会在
-所有分组成功后才输出，文件也只在成功后替换。
-
-最后一个示例中，第一行写入标准输出，第二行写入标准错误。把 `--json-errors` 放在
-最前面，就能捕获后续选项的解析错误。每个未捕获的命令行错误占一行 JSON。
-`kind` 为 `diagnostic`，`category` 取值为 `usage`、`compile`、`io`、`input`
-或 `evaluation`，另有错误消息 `message` 和数值退出码 `status`。
-能确定文件时，`file` 标明出错的输入文件或过滤器文件。从 0.18.0 起，若 `--rawfile`
-或 `--slurpfile` 绑定失败，`io` 诊断的 `file` 会原样保留指定路径。
-这也适用于后者读取的 JSON 无效的情况。如果创建、刷新或重命名
-`-o` 的临时文件失败，rjaq 0.15.0 会在 `file` 中原样保留命令行指定的
-输出目标。`-i` 和 `-o` 冲突时只输出一条 `usage` 诊断，也会标明该目标。
-
-部分诊断还带有稳定的字符串字段 `code`。如果字段缺失或值未知，请使用
-`category` 和 `status` 判断，避免解析 `message` 文本。
-
-| `code` | 含义 |
-|---|---|
-| `unsupported_group_plan` | 当前查询或输入模式无法执行指定的分组限制。 |
-| `group_limit_exceeded` | 加入新键会超过 `--max-groups`。 |
-| `group_budget_exceeded` | 单行或其他必需状态无法放入 `--max-group-bytes` 指定的预算。 |
-| `spill_disabled` | 下一步需要溢写，但 `--no-spill` 禁止溢写。 |
-| `spill_io_error` | 溢写文件操作失败，请检查目录和磁盘。 |
-| `invalid_filter` | 过滤器或导入模块编译失败。 |
-| `invalid_input` | 输入记录解析失败，包括 `--seq` 模式下已恢复的记录。 |
-
-错误码标明失败的操作。累加器与仍在使用的缓冲区共享空间，可能耗尽剩余预算。
-这种情况下允许溢写可能腾出足够的空间，但如果单行已超过全部预算，允许溢写也
-无法容纳该行。仅凭 `group_budget_exceeded` 无法判断开启溢写后重试能否成功。
-
-已恢复的记录仍将 `recoverable` 设为 `true`，将 `status` 设为 `0`。
-用户通过 `error(...)` 产生的错误和统计记录都不会带有这些错误码。
-
-定位过滤器语法错误时，请使用 `file` 和从零开始的 UTF-8 字节偏移 `byte`。
-偏移从完整源码的开头算起，包括注释和声明。从 0.15.0 起，通过 `import` 或
-`include` 引入的模块正文有语法错误时，会报告解析后的模块路径。从 0.18.0 起，还可定位
-模块头中的错误，包括元数据和导入别名。多层嵌套时，位置指向实际存在语法错误的文件。
-`message` 中的偏移量可能从所解析的正文或元数据开头算起。
-
-对于 JSON 记录，`line` 是记录的起始行号，
-从 1 开始，字节偏移从该行开头起算。流式解析错误包含读取器报告的行号、列号
-`column` 和路径 `path`。换行处的列号可能为 0。
-
-在此模式下，`--group-stats` 的统计记录会增加值为 `group-stats` 的类型字段。
-`--stream-errors` 仍把可恢复的错误作为数据写入标准输出。`-e` 的正常返回码、
-过滤器主动写入标准错误的内容、交互模式和测试文件运行器都保持原有行为。
-详见[兼容性说明](compatibility.zh-CN.md#脚本调用选项)。
-
-单独的 `-` 出现在文件名之间或 `--args` 之后时，rjaq 会跳过它，没有任何提示。
-没有输入文件时，rjaq 照常读取标准输入。如果同时给出文件名，则不读取管道传入的记录。
-退出码仍遵循文件、过滤器和 `-e` 的常规规则。
-
-给出过滤器之后，`--` 后面的 `-` 表示名为 `-` 的文件，或传给 `--args` 的字符串。
-例如，`rjaq -c . -- -` 读取名为 `-` 的文件。而在 `rjaq -c -- -` 中，横线处在过滤器的
-位置，因此编译失败，退出码为 3。请在空目录中运行以下示例。
-
-```sh
-echo 23 > a.json
-echo 42 > ./-
-echo 7 | rjaq -c . - a.json
-# 23
-echo 7 | rjaq -c . /dev/stdin a.json
-# 7
-# 23
-rjaq -c . ./-
-# 42
-rjaq -nc --args '$ARGS.positional' -- -
-# ["-"]
-```
-
-jq 1.8.2 对 `-` 的处理不同，移植脚本时请逐一检查。
-标准输入为 `7`，文件同上时，每条命令的退出码均为 0，输出如下：
-
-| 参数 | rjaq | jq |
-| --- | --- | --- |
-| `-c . -` | `7` | `7` |
-| `-c . - a.json` | `23` | `7`, `23` |
-| `-c . -- -` | `42` | `7` |
-| `-c . ./-` | `42` | `42` |
-| `-nc --args '$ARGS.positional' -` | `[]` | `["-"]` |
-| `-nc --args '$ARGS.positional' -- -` | `["-"]` | `["-"]` |
-
-如需同时读取标准输入和文件，请把 `-` 换成 `/dev/stdin`。文件名为 `-` 时写成 `./-`。
-要传入字符串 `-`，请在过滤器之后加上 `--`。这些写法在 jq 中结果相同。
-[选项测试](../tests/flags.py)固定了 rjaq 处理单独 `-` 的结果。
+- 为方便移植，请在[绑定参数](scripting.zh-CN.md#重复绑定参数名)时使用不同的名称。
+- 将 `--json-errors` 放在最前面，后续选项出错时就能获得
+  [结构化诊断](scripting.zh-CN.md#输出缓冲与诊断)。
+- 要[同时读取标准输入和文件](scripting.zh-CN.md#标准输入与单独的短横线)，
+  请明确指定 `/dev/stdin`。
 
 ## 智能体执行轨迹与模型上下文日志
 
@@ -1072,84 +904,8 @@ ID 建立一次排序索引，供多个父节点查询复用。混合类型、�
 
 ## Linux 发布演练
 
-请参阅[冻结分支和运行发布 CI](release-ci.zh-CN.md)，在验证期间继续推进主分支开发。
-
-准备包含上一版标签的完整仓库、可用的指定版本编译器和已装好依赖的 Linux Homebrew
-专用目录。在 `TMPDIR` 下为一次干净的 Bazel 构建和 Homebrew 目录副本预留空间。
-先更新程序版本、双语指南和发布说明，写明用户能感知的改进，并附上回归测试、测量
-或安装检查的链接。[发布脚本](../scripts/release.py)可根据通过证明检查的程序更新配方。
-
-```sh
-./scripts/setup.sh
-tag=v$(./bazel-bin/rjaq --version | cut -d' ' -f2)
-python3 scripts/release.py formula "$tag"
-```
-
-核对改动，完成方言与文档检查后提交。在该提交的干净工作区运行以下命令。
-如果已有同一提交通过本地验证的报告压缩包，可跳过第一条命令，通过 `--verification DIR`
-指定解压后的报告目录。
-
-```sh
-python3 scripts/release.py verify "$tag"
-python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
-```
-
-封存压缩包之前，`verify` 会运行与上一版标签的[升级比较](../tests/upgrade.py)。
-执行上一版程序前会用对应标签的配方核对校验值。把 `BEFORE` 设为本地副本可跳过这次下载。
-性能对比仍使用 0.10.0。
-
-```sh
-python3 scripts/release.py verify "$tag" --previous-binary "$BEFORE"
-python3 -m json.tool out/ci/upgrade.json
-unzip -p out/ci/verification.zip upgrade.json | cmp - out/ci/upgrade.json
-```
-
-查看 `upgrade.json` 中的提交、源码树、两端版本、可执行文件摘要和有序结果。
-截至 0.17.0 的报告沿用格式版本 2 和 22 个用例，在相应升级中单独标明已记录的
-0.14.0 到 0.15.0 文件行为变化及首次支持 `--explain` 时的功能新增。
-后续候选版要求使用格式版本 3，最后一项为 `discovery`。脚本按标签分别确定两端的预期，
-从 0.17.0 升级或新增选项时应为 `addition`，清单不变时应为 `pass`。
-扩展源码清单时保留已发布的选项集。例如，从 43 个名称增加到 44 个时，旧版仍只要求
-43 个。移除选项会导致失败。
-对每个支持查询的程序，核对选项数量和排序后用 LF 连接、末尾不加 LF 的名称列表的 SHA-256。
-不允许出现错误或超时。校验清单包含该报告。重新打包时会再次核对相同的构建信息和用例结果。
-旧压缩包中缺少此报告时，需要重新验证。重新运行 `verify` 会清除该标签原有的
-`release.json` 演练记录。
-
-演练不会对外发布。脚本会拒绝不一致的元数据，运行[反例测试](../tests/release_checks.py)，
-从同一提交分别导出两份源码，使用独立的 Bazel 输出目录构建，逐字节比较两次构建
-和已验证的二进制文件。若 `build-1` 与 `build-2` 有差异，先调查原因再判断能否复现。
-
-脚本验证直接安装、Homebrew 全新安装和升级。它分别复制指定的 Homebrew 目录，使用独立
-的缓存和配置，并按配方中的原始 URL 将待发布文件放入缓存。可用 `--previous-binary FILE`
-提供与上一版标签配方匹配的本地文件。两条 Homebrew 路径都会运行配方测试并核对安装的程序。
-构建记录 `out/$tag/release.json` 包含受测源码树、Rattle 提交和校验值。
-
-若只想重跑安装检查，使用同一份干净的源码、暂存的二进制文件和 `SHA256SUMS`。
-把 `BEFORE` 设为上一版发布文件。请使用较短的 `TMPDIR` 路径，以免超出 Homebrew
-使用的 Unix 套接字路径长度限制。如果 Homebrew 对独立副本报错
-`Inherited sandbox permits writes to`，请把 `TMPDIR` 设为 `/tmp` 之外路径较短、
-可写的临时目录，保持 Homebrew 沙箱开启并重试。
-
-```sh
-python3 scripts/release.py installed "$tag" --brew-template /path/to/linuxbrew --previous-binary "$BEFORE"
-```
-
-此命令无需编译器。它会输出 `direct`、`fresh`、`upgrade-before` 和 `upgrade-after`
-各阶段的标签、摘要和用例。每个阶段都核对独立目录中的程序、含 NUL 的原始字节、
-结构化编译错误、序列恢复和失败时目标文件是否保留。自 0.17.0 起还要求 `--check` 静默成功。
-每个阶段都在该安装目录内的程序上运行 `--capabilities`。截至 0.17.0 的发行版必须返回已知的
-“未知选项”错误。后续发行版在每条安装路径上都必须列出与预期完全一致的长选项。
-升级时分别按上一版和候选版标签检查，候选版新增的选项仅在升级后才要求提供。
-
-失败时会指出阶段、用例和不一致的结果。只有成功的 `dry-run` 才会将 `installed` 摘要
-写入 `release.json`。每个阶段都记录清单中的选项数量和摘要，已核实的旧版响应记为 `null`。
-单独重跑安装检查成功时保留演练记录，失败时清除。安装检查不会修改 `verification.zip`。
-
-在本地为相同源码树打标签后，在该提交运行 `python3 scripts/release.py check "$tag"`。
-从暂存目录发布 `rjaq-linux-x86_64`、它的校验文件 `SHA256SUMS` 和 `verification.zip`。
-在发布说明中写明 `verification_sha256` 记录的压缩包校验值。按直接安装步骤验证线上程序，
-并用发布说明中的校验值核对压缩包。
+请按 [Linux 发布手册](releasing.zh-CN.md)完成本地验证、安装检查和发布。
+[发布 CI](release-ci.zh-CN.md) 会自动验证冻结分支。
 
 ## 适用范围
 

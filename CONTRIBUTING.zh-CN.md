@@ -76,6 +76,7 @@ python3 tests/release_checks.py
 `tests/bench_ai.py`、`tests/bench_queries.py` 和 `tests/streaming_paths.py`
 中的离线测试，各运行一次。它们使用合成数据和本地替代程序。第三条命令检查封存和重新打包时
 的升级结果顺序和清单摘要。性能测量请在发布主机上单独运行。
+发布前请按 [Linux 发布手册](docs/releasing.zh-CN.md)执行完整的本地验证。
 
 单独查看篇幅报告可运行 `python3 scripts/doc_lengths.py`。
 `./scripts/ci.sh check` 也会输出该报告。中英文分别统计非空的物理行数和

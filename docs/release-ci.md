@@ -2,7 +2,7 @@
 
 English | [简体中文](release-ci.zh-CN.md)
 
-Use the [release rehearsal in the guide](guide.md) to prepare a clean candidate with
+Use the [Linux release runbook](releasing.md) to prepare a clean candidate with
 a real user change, both languages, the formula and evidence. A frozen branch lets
 development continue on `main`. Release CI has read-only repository access. It
 cannot tag, publish or update a branch.
@@ -112,9 +112,15 @@ From the extracted artifact, verify the binary before restoring its executable b
 sha256sum -c SHA256SUMS && chmod +x rjaq-linux-x86_64
 ```
 
-A historical run only validates a published revision. Before publishing, repeat
-the required local check on the clean candidate and follow the guide.
+A historical run only validates a published revision. Before publishing,
+return to the root of the clean candidate checkout. Set `VERSION` to the
+candidate version without the prefix, replace `/path/to/linuxbrew` with the
+Homebrew prefix and follow the [local runbook](releasing.md#verify-the-clean-revision).
+Run `dry-run` after the final `verify`. Starting `verify` invalidates the
+previous `release.json` for that tag.
 
 ```sh
-python3 scripts/release.py verify "$TAG"
+tag="v$VERSION"
+python3 scripts/release.py verify "$tag"
+python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
 ```

@@ -102,6 +102,35 @@ jaq 拒绝这两个选项，也拒绝 `--seq`。若脚本依赖坏记录后的�
 位置和帧格式。[字段规则](../tests/upgrade_events.py)及[失败示例](../tests/upgrade_checks.py)
 覆盖带标签和不带标签的统计、序列恢复和终止诊断。
 
+## 原地编辑后的退出码
+
+使用 `-i` 时，rjaq 会替换每个处理成功的文件。如果同时使用 `-e`，即使退出码为 1 或 4，
+也可能已经替换了文件。下面的示例只写入临时目录。
+
+使用 `-e` 时，退出码取决于**所有输入中最后输出的值**。最后一个值为 `false`
+或 `null` 时返回 1，其他值返回 0，完全没有输出时返回 4。最后一个文件的内容
+全部被过滤时，之前的输出仍决定退出码。下面两次运行都会清空 `b.json`，
+但只有第一次有输出（向 `a.json` 写入 `2`）。
+
+```sh
+(
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -f "$d/a.json" "$d/b.json" && rmdir "$d"' EXIT
+  printf '2\n' > "$d/a.json"
+  printf '1\n' > "$d/b.json"
+  status=0
+  rjaq -cei 'select(.>1)' "$d/a.json" "$d/b.json" || status=$?
+  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
+  printf '1\n' > "$d/b.json"
+  status=0
+  rjaq -cei 'select(.>1)' "$d/b.json" || status=$?
+  printf 'exit %s, b.json bytes %s\n' "$status" "$(wc -c < "$d/b.json")"
+)
+# exit 0, b.json bytes 0
+# exit 4, b.json bytes 0
+```
+
 ## 带 BOM 或 NUL 的 JSON 输入
 
 用捕获的输出替换文件前，先检查退出码。读取出错时，之前的记录可能已经写入标准输出。
@@ -141,6 +170,174 @@ jaq 拒绝这两个选项，也拒绝 `--seq`。若脚本依赖坏记录后的�
 | 先读 1，再读带 BOM 的文件中的 2 | 5, `31 0a` | 5, `31 0a` |
 | 1 后有原始 NUL | 5, `31 0a` | 0, `31 0a 32 0a` |
 | 字符串中有转义的 NUL | 0, `22 5c 75 30 30 30 30 22 0a` | 0, `22 5c 75 30 30 30 30 22 0a` |
+
+## NUL 分隔输出
+
+不加 `-a` 时，`--raw-output0` 输出不带引号的字符串并以 `0x00` 分隔字节结尾，
+遇到解码后含有 NUL 的字符串会报错。由于 shell 变量无法保存 NUL 字节，请将二进制输出
+写入文件，并在读取字节前先检查 `rjaq` 的退出码。下面的子 shell 使用临时目录，并保留
+失败调用的退出码输出。
+
+```sh
+(
+  d=$(mktemp -d) || exit 1
+  trap 'rm -f "$d/input.json" "$d/raw.bin" "$d/out.bin" "$d/quoted.bin"; rmdir "$d"' EXIT
+  printf '%s\n' '["ok","a\u0000b","tail"]' > "$d/input.json" || exit 1
+  rc=0
+  rjaq --raw-output0 '.[]' "$d/input.json" > "$d/raw.bin" || rc=$?
+  echo "$rc"
+  # 2
+  od -An -tx1 "$d/raw.bin"
+  # 6f 6b 00
+  printf 'keep\n' > "$d/out.bin" || exit 1
+  rc=0
+  rjaq --raw-output0 -o "$d/out.bin" '.[]' "$d/input.json" || rc=$?
+  echo "$rc"
+  # 2
+  od -An -tx1 "$d/out.bin"
+  # 6b 65 65 70 0a
+  rjaq -a --raw-output0 '.[]' "$d/input.json" > "$d/quoted.bin"
+  echo "$?"
+  # 0
+  od -An -tx1 "$d/quoted.bin"
+  # 22 6f 6b 22 00 22 61 5c 75 30 30 30 30 62 22 00
+  # 22 74 61 69 6c 22 00
+)
+```
+
+在 `input.json` 中，`\u0000` 是合法的 JSON 转义序列，解码后成为第二个字符串中的
+NUL 字符。不加 `-a` 并重定向标准输出时，先前产生的结果（`6f 6b 00`）已经刷出，
+随后程序向标准错误写入诊断、跳过 `tail` 并以状态码 2 退出。改用
+[`-o`](guide.zh-CN.md#输出文件与退出码) 暂存输出时同样以状态码 2 退出，原有的 `out.bin` 保持不变
+（`6b 65 65 70 0a`）。加上 `-a` 后命令以状态码 0 退出，输出三个带引号的字符串，
+其中嵌入的 NUL 编码为 ASCII 转义 `\u0000`（`5c 75 30 30 30 30`），只有每项末尾的
+`00` 字节表示记录边界。
+
+## 重复绑定参数名
+
+对于有效输入，如果用 `--arg`、`--rawfile`、`--slurpfile` 或 `--argjson`
+多次绑定同一个名称，rjaq 0.17.0 会按这个固定顺序应用它们，与它们在命令行中
+出现的顺序无关，该固定应用顺序中的最后一个绑定胜出。因此 `--argjson` 优先于
+其他三个，`--slurpfile` 优先于 `--rawfile` 和 `--arg`。重复使用同一个选项时
+保留最后一个值。`$x` 和 `$ARGS.named.x` 看到的都是胜出的值：
+
+```sh
+rjaq -nc --arg x alpha --arg x beta '[$x,$ARGS.named.x]'
+# ["beta","beta"]
+rjaq -nc --argjson x 1 --arg x beta '[$x,$ARGS.named.x]'
+# [1,1]
+```
+
+jq 1.8.2 的行为不同：对于有效输入，它取命令行中的第一个绑定，因此在第一个
+命令中保留 `alpha`，当 `--arg` 出现在 `--argjson` 之前时也保留 `--arg` 的值。
+脚本需要在两者下运行时不要依赖重复的名称。改为给每个值起自己的名称，并在
+过滤器中明确选择，例如
+`rjaq -nc --arg x_text alpha --argjson x_json 2 '$x_json'`，它选择 JSON 值，
+在 rjaq、jq 和 jaq 上都打印 `2`。在 rjaq 中，较早的绑定仍会被读取和检查，
+因此即使后面的绑定胜出，无效的值或缺失的文件也可能使命令失败：文件不存在时，
+`-nc --argjson x 2 --rawfile x missing '[$x,$ARGS.named.x]'` 在 rjaq 上以状态
+2 退出，stdout 为空且 stderr 有错误，而 jq 打印 `[2,2]` 并以状态 0 退出。
+无效的较早 `--argjson x '{' --argjson x 2` 在 rjaq 上以状态 5 失败。
+
+## 输出缓冲与诊断
+
+```sh
+printf '%s\n' '{"ids":[3,5]}' | rjaq --unbuffered -c '.ids[]'
+# 3
+# 5
+printf '%s\n' '{"a":[1,]}' | rjaq --json-errors --stream -c .
+# [["a",0],1]
+# {"kind":"diagnostic","line":1,"column":9,"path":["a",1],"file":"<stdin>","category":"input","message":"Expected another array element at line 1, column 9","status":5,"code":"invalid_input"}
+```
+
+启用 `--unbuffered` 后，即使同一条输入产生多个结果，也会逐个刷新。默认模式可以
+等到当前记录结束后批量刷新。收集全部输入时仍要等到输入结束。暂存的分组结果会在
+所有分组成功后才输出，文件也只在成功后替换。
+
+最后一个示例中，第一行写入标准输出，第二行写入标准错误。把 `--json-errors` 放在
+最前面，就能捕获后续选项的解析错误。每个未捕获的命令行错误占一行 JSON。
+`kind` 为 `diagnostic`，`category` 取值为 `usage`、`compile`、`io`、`input`
+或 `evaluation`，另有错误消息 `message` 和数值退出码 `status`。
+能确定文件时，`file` 标明出错的输入文件或过滤器文件。从 0.18.0 起，若 `--rawfile`
+或 `--slurpfile` 绑定失败，`io` 诊断的 `file` 会原样保留指定路径。
+这也适用于后者读取的 JSON 无效的情况。如果创建、刷新或重命名
+`-o` 的临时文件失败，rjaq 0.15.0 会在 `file` 中原样保留命令行指定的
+输出目标。`-i` 和 `-o` 冲突时只输出一条 `usage` 诊断，也会标明该目标。
+
+部分诊断还带有稳定的字符串字段 `code`。如果字段缺失或值未知，请使用
+`category` 和 `status` 判断，避免解析 `message` 文本。
+
+| `code` | 含义 |
+|---|---|
+| `unsupported_group_plan` | 当前查询或输入模式无法执行指定的分组限制。 |
+| `group_limit_exceeded` | 加入新键会超过 `--max-groups`。 |
+| `group_budget_exceeded` | 单行或其他必需状态无法放入 `--max-group-bytes` 指定的预算。 |
+| `spill_disabled` | 下一步需要溢写，但 `--no-spill` 禁止溢写。 |
+| `spill_io_error` | 溢写文件操作失败，请检查目录和磁盘。 |
+| `invalid_filter` | 过滤器或导入模块编译失败。 |
+| `invalid_input` | 输入记录解析失败，包括 `--seq` 模式下已恢复的记录。 |
+
+错误码标明失败的操作。累加器与仍在使用的缓冲区共享空间，可能耗尽剩余预算。
+这种情况下允许溢写可能腾出足够的空间，但如果单行已超过全部预算，允许溢写也
+无法容纳该行。仅凭 `group_budget_exceeded` 无法判断开启溢写后重试能否成功。
+
+已恢复的记录仍将 `recoverable` 设为 `true`，将 `status` 设为 `0`。
+用户通过 `error(...)` 产生的错误和统计记录都不会带有这些错误码。
+
+定位过滤器语法错误时，请使用 `file` 和从零开始的 UTF-8 字节偏移 `byte`。
+偏移从完整源码的开头算起，包括注释和声明。从 0.15.0 起，通过 `import` 或
+`include` 引入的模块正文有语法错误时，会报告解析后的模块路径。从 0.18.0 起，还可定位
+模块头中的错误，包括元数据和导入别名。多层嵌套时，位置指向实际存在语法错误的文件。
+`message` 中的偏移量可能从所解析的正文或元数据开头算起。
+
+对于 JSON 记录，`line` 是记录的起始行号，
+从 1 开始，字节偏移从该行开头起算。流式解析错误包含读取器报告的行号、列号
+`column` 和路径 `path`。换行处的列号可能为 0。
+
+在此模式下，`--group-stats` 的统计记录会增加值为 `group-stats` 的类型字段。
+`--stream-errors` 仍把可恢复的错误作为数据写入标准输出。`-e` 的正常返回码、
+过滤器主动写入标准错误的内容、交互模式和测试文件运行器都保持原有行为。
+详见[兼容性说明](compatibility.zh-CN.md#脚本调用选项)。
+
+## 标准输入与单独的短横线
+
+单独的 `-` 出现在文件名之间或 `--args` 之后时，rjaq 会跳过它，没有任何提示。
+没有输入文件时，rjaq 照常读取标准输入。如果同时给出文件名，则不读取管道传入的记录。
+退出码仍遵循文件、过滤器和 `-e` 的常规规则。
+
+给出过滤器之后，`--` 后面的 `-` 表示名为 `-` 的文件，或传给 `--args` 的字符串。
+例如，`rjaq -c . -- -` 读取名为 `-` 的文件。而在 `rjaq -c -- -` 中，横线处在过滤器的
+位置，因此编译失败，退出码为 3。请在空目录中运行以下示例。
+
+```sh
+echo 23 > a.json
+echo 42 > ./-
+echo 7 | rjaq -c . - a.json
+# 23
+echo 7 | rjaq -c . /dev/stdin a.json
+# 7
+# 23
+rjaq -c . ./-
+# 42
+rjaq -nc --args '$ARGS.positional' -- -
+# ["-"]
+```
+
+jq 1.8.2 对 `-` 的处理不同，移植脚本时请逐一检查。
+标准输入为 `7`，文件同上时，每条命令的退出码均为 0，输出如下：
+
+| 参数 | rjaq | jq |
+| --- | --- | --- |
+| `-c . -` | `7` | `7` |
+| `-c . - a.json` | `23` | `7`, `23` |
+| `-c . -- -` | `42` | `7` |
+| `-c . ./-` | `42` | `42` |
+| `-nc --args '$ARGS.positional' -` | `[]` | `["-"]` |
+| `-nc --args '$ARGS.positional' -- -` | `["-"]` | `["-"]` |
+
+如需同时读取标准输入和文件，请把 `-` 换成 `/dev/stdin`。文件名为 `-` 时写成 `./-`。
+要传入字符串 `-`，请在过滤器之后加上 `--`。这些写法在 jq 中结果相同。
+[选项测试](../tests/flags.py)固定了 rjaq 处理单独 `-` 的结果。
 
 ## 0.17.0 起的预检和诊断
 
