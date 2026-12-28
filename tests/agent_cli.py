@@ -400,6 +400,56 @@ class AgentCLI(unittest.TestCase):
                         status=2, file=dest, message=message))
                     self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
 
+    def test_xml_file_rejects_root_level_character_data(self):
+        import xml.etree.ElementTree as ET
+
+        source = b'<log><item id="1"/></log>\n'
+        message = "cannot write character data outside the XML root element"
+        queries = [
+            '.c[0], "tail"',
+            '"head", .c[0]',
+            '[[.c[0]], [["tail"]]]',
+            '.c[0], null',
+            '.c[0], {cdata:" "}',
+            '.c[0], "&#x20;"',
+            '.c[0], "\\u00a0"',
+        ]
+        for query in queries:
+            for exists in (False, True):
+                with self.subTest(query=query, exists=exists), tempfile.TemporaryDirectory() as tmp:
+                    files = {"in.xml": source}
+                    if exists:
+                        files["out.xml"] = b"<old/>\n"
+                    for name, value in files.items():
+                        Path(tmp, name).write_bytes(value)
+                    p = run(self.program, ["--json-errors", "--to", "xml", "-o", "out.xml",
+                                           query, "in.xml"], cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file="out.xml", message=message))
+                    self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "in.xml")
+            path.write_bytes(source)
+            p = run(self.program, ["--to", "xml", "-i", '.c[0], "tail"', path])
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(p.stderr, f"Error: {path}: {message}\n".encode())
+            self.assertEqual(path.read_bytes(), source)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+            data = b'" \\t"\n{"t":"r","c":["text",{"cdata":" "}]}\n"\\r\\n"\n'
+            p = run(self.program, ["--to", "xml", "-o", "out.xml", "."], data, cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+            ET.parse(Path(tmp, "out.xml"))
+
+        for args, expected in [
+            (["--to", "xml", '.c[0], "tail"'], b'<item id="1"/>\ntail\n'),
+            (["-r", '[.c[0], "tail"] | toxml'], b'<item id="1"/>tail\n'),
+        ]:
+            p = run(self.program, ["--from", "xml", *args], source)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+
     def test_xml_encoding_errors_precede_root_count(self):
         direct = "select(.ok) | {t}"
         plan = run(self.program, ["--explain", "--to", "xml", direct])

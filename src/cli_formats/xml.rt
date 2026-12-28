@@ -394,17 +394,25 @@ fn flush_text(out: &mut String, text: &mut String) {
 }
 
 // Like write, flatten arrays at the document level. Stop at elements:
-// their children cannot be roots of the same document.
-pub(crate) fn count_roots(v: &Value, count: &mut usize) {
+// their children cannot be roots of the same document. XML S is the only
+// character data permitted outside the document element. References and
+// CDATA are not part of S, even when they represent whitespace.
+pub(crate) fn document_level(v: &Value, count: &mut usize) -> bool {
     match v {
         Value::Array(items) => {
             for item in items.iter() {
-                count_roots(item, count);
+                if !document_level(item, count) { return false; }
                 if *count > 1 { break; }
             }
+            true
         }
-        Value::Object(fields) if get(fields, "t").is_some() => *count = count.saturating_add(1),
-        _ => {}
+        Value::Object(fields) if get(fields, "t").is_some() => {
+            *count = count.saturating_add(1);
+            true
+        }
+        Value::Object(fields) => !matches!(fields.as_slice(), [(tag, _)] if tag == "cdata"),
+        Value::Str(text) => text.chars().all(space),
+        _ => false,
     }
 }
 

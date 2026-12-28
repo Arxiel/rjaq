@@ -48,11 +48,12 @@ struct FileResults<'a> {
     last: i32,
     document: Option<(&'a str, output::Document)>,
     count: usize,
+    invalid_xml: bool,
 }
 
 impl<'a> FileResults<'a> {
     fn new(document: Option<(&'a str, output::Document)>) -> Self {
-        Self { last: 4, document, count: 0 }
+        Self { last: 4, document, count: 0, invalid_xml: false }
     }
 
     fn record<'b>(
@@ -71,7 +72,10 @@ impl<'a> FileResults<'a> {
         let record = printer.record(value, buffer).map_err(|e| (2, e))?;
         // Preserve XML encoder diagnostics before checking the document.
         if let Some((_, output::Document::Xml)) = self.document {
-            cli_formats::count_xml_roots(value, &mut self.count);
+            if !cli_formats::xml_document_level(value, &mut self.count) {
+                self.invalid_xml = true;
+                return Err((2, "cannot write character data outside the XML root element".to_string()));
+            }
             if self.count > 1 {
                 return Err((2, "cannot write multiple root elements to an XML file".to_string()));
             }
@@ -81,7 +85,7 @@ impl<'a> FileResults<'a> {
     }
 
     fn error(&self, input: Option<&str>, opts: &Options, report: &mut Diagnostic, e: Failure) -> Failure {
-        if let Some((dest, _)) = self.document && self.count > 1 {
+        if let Some((dest, _)) = self.document && (self.count > 1 || self.invalid_xml) {
             // The failure belongs to the destination, even across inputs.
             *report = Diagnostic::new();
             report.category = "io";
