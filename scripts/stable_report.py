@@ -245,9 +245,9 @@ def report(data, suffix):
                 parts.extend(["\n".join(table), "</details>"])
         parts.extend(reproduce(zh))
     parts.extend(["## 历史数据" if zh else "## Archive",
-                  "[历史对比](ai-benchmarks.md#stable-releases) · "
-                  "[原始样本](ai-benchmarks.md#measurement-log) · "
-                  "[复现方法](ai-benchmarks.md#reproduce-the-comparison)" if zh else
+                  "[历史对比](ai-benchmarks.zh-CN.md#历史稳定版) · "
+                  "[原始样本](ai-benchmarks.zh-CN.md#测量记录) · "
+                  "[复现方法](ai-benchmarks.zh-CN.md#复现对比)" if zh else
                   "[Historical comparison](ai-benchmarks.md#stable-releases) · "
                   "[Raw samples](ai-benchmarks.md#measurement-log) · "
                   "[Reproduction steps](ai-benchmarks.md#reproduce-the-comparison)"])
@@ -258,7 +258,7 @@ def highlight(data, suffix):
     zh = bool(suffix)
     target = f"docs/stable-comparison{suffix}.md"
     if not data or not data["highlight"]:
-        return (f"[查看性能对比]({target})或查阅[历史测试和原始样本](docs/ai-benchmarks.md#stable-releases)。" if zh else
+        return (f"[查看性能对比]({target})或查阅[历史测试和原始样本](docs/ai-benchmarks.zh-CN.md#历史稳定版)。" if zh else
                 f"[Compare the tools]({target}) or browse the [earlier runs and raw samples]"
                 "(docs/ai-benchmarks.md#stable-releases).")
     group = next((g for g in data["groups"] if g["id"] == data["highlight"]), None)

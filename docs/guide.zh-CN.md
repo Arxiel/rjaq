@@ -4,7 +4,7 @@
 
 [English](guide.md) | 简体中文
 
-[项目首页](../README.zh-CN.md) · [开发指南](development.zh-CN.md) · [脚本升级](scripting.zh-CN.md) · [路线图](roadmap.zh-CN.md) · [AI 基准](ai-benchmarks.md)
+[项目首页](../README.zh-CN.md) · [开发指南](development.zh-CN.md) · [脚本升级](scripting.zh-CN.md) · [路线图](roadmap.zh-CN.md) · [AI 基准](ai-benchmarks.zh-CN.md)
 
 ## 安装
 
@@ -451,11 +451,11 @@ rjaq 会自动跳过无关值，仍会校验整条记录。支持带引号的键
 重复键取最后一次出现的值。`.messages[0].content | length` 这类管道也可使用该优化。
 动态下标和常规更新表达式沿用通用解析。直接输出的子树仍需放进内存。
 
-给[固定字段设置默认值](ai-benchmarks.md#fixed-fields-with-defaults)时，
+给[固定字段设置默认值](ai-benchmarks.zh-CN.md#带默认值的固定字段)时，
 如果字段缺失或值为 `null` 或 `false`，`.usage.total_tokens // 0` 返回零。
 用 `.usage.total_tokens // empty` 可以跳过这些结果。当 `//` 位于最外层、
 路径只含非可选对象键，且右侧是标量字面量或内置的 `empty` 时，
-rjaq 0.15.0 可以跳过无关数据。从 0.18.0 起，这类路径还可以包含[固定的非负数组下标](ai-benchmarks.md#indexed-paths-with-defaults)。
+rjaq 0.15.0 可以跳过无关数据。从 0.18.0 起，这类路径还可以包含[固定的非负数组下标](ai-benchmarks.zh-CN.md#带默认值的下标路径)。
 例如，`.messages[0].usage.total_tokens // 0` 会跳过消息正文，仍会检查它的语法。
 负下标、可选查找、动态下标和切片不适用这条规则。
 如果右侧是 `.tail.num` 这类能访问原记录的表达式，读取器会保留整条记录。
@@ -639,8 +639,8 @@ printf '%s\n' '{"tokens":2}' '{}' '{"tokens":false}' '{"tokens":3}' |
 # 5
 ```
 
-[单层字段求和](ai-benchmarks.md#summing-optional-counters)只需保留当前记录和累加器。
-从 0.18.0 起，也可以用同样的方式处理[嵌套计数器](ai-benchmarks.md#summing-nested-counters)。
+[单层字段求和](ai-benchmarks.zh-CN.md#对可选计数器求和)只需保留当前记录和累加器。
+从 0.18.0 起，也可以用同样的方式处理[嵌套计数器](ai-benchmarks.zh-CN.md#对嵌套计数器求和)。
 
 ```sh
 printf '%s\n' '{"usage":{"total_tokens":2}}' '{}' '{"usage":{"total_tokens":0}}' |
@@ -783,13 +783,13 @@ rjaq -cs --max-group-bytes 4194304 --spill-dir . --group-stats \
   并根据已完成的调用统计各工具的错误率和耗时。后续的 `group_by(.) | map(length)`
   可先对重复键计数再排序。索引计入共享预算，切换到磁盘排序时保留已有计数。
   如果 `if` 分支或 `//` 右侧需要单独归约，rjaq 可以回到通用求值器，跳过未选中的计算。
-  参见[不同输入规模的实测结果](ai-benchmarks.md#streaming-summaries-and-repeated-grouping)。
+  参见[不同输入规模的实测结果](ai-benchmarks.zh-CN.md#流式汇总与重复分组)。
 - 在 0.12.0 中，[重试](../examples/ai/trace-latest.jq)和
   [追踪区段](../examples/ai/otel.jq)查询会将选出的快照按运行或轨迹排序，
   逐组执行最后的映射。通用求值器仍需保留当前组、组内局部数组和结果对象。
   单条轨迹很大时，RSS 仍会增长。如果当前组发生溢写，rjaq 会在求值前将该组
   读回为数组。有副作用或包含不支持表达式的分组映射仍走普通求值路径。
-  参见[两种规模测试](ai-benchmarks.md#trace-count-and-trace-size)。
+  参见[两种规模测试](ai-benchmarks.zh-CN.md#轨迹数量和大小)。
 - 用 `--spill-dir DIR` 指定留有归并空间的本地磁盘目录。默认使用 `TMPDIR` 或 `/tmp`。
   临时文件以 `0600` 权限独占创建，使用前移除目录项，关闭时回收，数据未加密。
   用 `--no-spill` 替换 `--spill-dir DIR` 后，需要溢写时以状态码 5 退出。
@@ -826,7 +826,7 @@ rjaq -cs --max-group-bytes 4194304 --spill-dir . --group-stats \
 **进程峰值常驻内存可能超过预算。** 固定控制结构、当前输入、比较操作数、单项解析和
 格式化临时空间、诊断文本以及通用求值器都需要额外内存。依赖完整数组的过滤器、
 部分嵌套结果、重复输出字段和其他输出格式仍可能物化数组。
-参见[实测开销](ai-benchmarks.md#disk-spill)。
+参见[实测开销](ai-benchmarks.zh-CN.md#溢写到磁盘)。
 
 虚拟地址空间限制（`RLIMIT_AS`）也会计算没有常驻物理内存的映射。在本次 Linux
 测试机上，0.10.0 和 0.11.0 等待输入时各映射约 268 MiB。把地址空间上限设为
@@ -836,7 +836,7 @@ rjaq -cs --max-group-bytes 4194304 --spill-dir . --group-stats \
 
 对 `select(.status == "error") | .call_id`，rjaq 只编译一次筛选条件和固定投影，
 正常记录跳过通用求值器，发生类型错误时重放当前记录以保留准确的诊断。
-跳过的字段仍会接受语法检查。[0.15.0](ai-benchmarks.md#nested-fields-in-select)
+跳过的字段仍会接受语法检查。[0.15.0](ai-benchmarks.zh-CN.md#select-中的嵌套字段)
 执行 `select(.ok) | .usage.total` 时，可以跳过 `usage` 中与目标字段同级的大字段。
 直接请求 `.usage` 仍会保留整个对象。
 

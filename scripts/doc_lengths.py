@@ -1,5 +1,6 @@
-"""Report physical Markdown lengths by locale without enforcing the proposed limits."""
+"""Measure Markdown by locale and enforce nonblank line limits on paired reader pages."""
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -8,7 +9,12 @@ from doc_pairs import INVENTORY, discover
 
 # A removed or renamed entry must not silently become an uncapped page.
 OVERVIEW = "docs/ai-benchmarks.md"
-READER_PAGES = ("README.md", "docs/roadmap.md", "docs/guide.md", OVERVIEW)
+READER_PAGES = {
+    "README.md": "Move extended examples to the user guide.",
+    "docs/roadmap.md": "Move task details to their tracking issues.",
+    "docs/guide.md": "Move maintainer procedures to the development or release guide.",
+    OVERVIEW: "Move detailed results to the comparison or history pages.",
+}
 
 
 def unique(fields):
@@ -26,12 +32,12 @@ def policy():
             or not all(isinstance(name, str) for name in data["required"])
             or not isinstance(data.get("pending"), dict)):
         raise ValueError(f"{INVENTORY.name}: invalid documentation inventory")
-    limits = data.get("proposed_lines")
+    limits = data.get("line_limits")
     if not isinstance(limits, dict) or limits.keys() != set(READER_PAGES):
-        raise ValueError(f"{INVENTORY.name}: expected proposed_lines for {', '.join(READER_PAGES)}")
+        raise ValueError(f"{INVENTORY.name}: expected line_limits for {', '.join(READER_PAGES)}")
     for name, limit in limits.items():
         if type(limit) is not int or limit <= 0:
-            raise ValueError(f"{INVENTORY.name}: {name} needs a positive integer in proposed_lines")
+            raise ValueError(f"{INVENTORY.name}: {name} needs a positive integer in line_limits")
         if name not in data["required"] and name not in data["pending"]:
             raise ValueError(f"{INVENTORY.name}: unregistered reader page {name}")
     return limits, data["pending"]
@@ -49,8 +55,9 @@ def report():
     limits, pending = policy()
     pages, _ = discover(False)
     others = sorted(name for name in pages if name not in limits and not name.endswith(".zh-CN.md"))
-    print("Documentation length (advisory only). Characters exclude whitespace.")
-    print("Locale  Nonblank  Characters  Proposed  Margin          Path")
+    print("Documentation length by locale. Characters exclude whitespace.")
+    failed = False
+    print("Locale  Nonblank  Characters     Limit  Margin          Path")
     for en in (*READER_PAGES, *others):
         for locale, path in (("en", en), ("zh-CN", en.removesuffix(".md") + ".zh-CN.md")):
             limit = limits.get(en)
@@ -63,14 +70,26 @@ def report():
                     margin = f"{limit - lines} left" if lines <= limit else f"{lines - limit} over"
             note = ""
             if en == OVERVIEW and en in pending and locale == "en":
-                note = " (shared history, proposal for the future overview)"
+                note = " (shared history, future overview limit is advisory)"
             elif en == "docs/stable-comparison.md":
                 note = " (generated comparison)"
             print(f"{locale:<6}  {lines:>8}  {chars:>10}  {limit or '-':>8}  {margin:<14}  {path}{note}")
+            if limit is None or en in pending or 10 * lines < 9 * limit:
+                continue
+            exceeds = lines > limit
+            failed = failed or exceeds
+            level = "error" if exceeds else "warning"
+            prefix = level + ": "
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                prefix = f"::{level} file={path}::"
+            print(f"{prefix}{path} ({locale}) has {lines} nonblank lines "
+                  f"(limit {limit}, {margin}). {READER_PAGES[en]}", file=sys.stderr)
+    return not failed
 
 
 if __name__ == "__main__":
     try:
-        report()
+        if not report():
+            sys.exit(1)
     except (OSError, ValueError) as error:
         sys.exit(f"Documentation length report: {error}")

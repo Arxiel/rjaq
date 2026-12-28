@@ -60,7 +60,7 @@ Linux 任务运行对应修订的各项检查、稳定版对照和发布验证�
 
 ## 横评范围
 
-依据 2026-12-26 的[工具调研](ai-benchmarks.md#choosing-comparison-tools)
+依据 2026-12-26 的[工具调研](ai-benchmarks.zh-CN.md#选择对照工具)
 确定[固定命令和产物摘要](../scripts/release_bench.py)。
 使用相同的 CLI 输入运行 jq、jaq、gojq、qj、sjq 和 zq。
 单独记录 yq、fx、dasel、jql、jsongrep、jj、jp、qq、Miller、DuckDB、

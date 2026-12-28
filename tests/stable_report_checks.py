@@ -55,7 +55,7 @@ class DisplayChecks(unittest.TestCase):
     def test_bilingual_entry_points(self):
         for folder in ("scripts", "docs", "src", "tests", "proofs", "Formula", "examples", ".github"):
             shutil.copytree(ROOT / folder, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, ".")
         for path in Path("docs").glob("stable-*-benchmarks*.svg"):
             path.unlink()
@@ -64,7 +64,10 @@ class DisplayChecks(unittest.TestCase):
             Path("docs", self.data[name]).touch()
         with patch("stable_evidence.load_comparison", return_value=self.data), redirect_stdout(StringIO()):
             runpy.run_path("scripts/benchmark_charts.py", run_name="__main__")
-            self.assertEqual(runpy.run_path("scripts/check-readmes.py")["main"](), 0)
+            check = runpy.run_path("scripts/check-readmes.py")["main"]
+            # This temporary fixture has its own synthetic stable highlight.
+            self.assertEqual(check([page.name for page in self.homes]), 0)
+            self.assertEqual(check(), 0)
         pictures = list(Path("docs").glob("stable-*-benchmarks*.svg"))
         self.assertEqual(len(pictures), 2 * len(self.data["groups"]))
         for page in self.homes:

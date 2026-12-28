@@ -433,4 +433,4 @@ taskset -c 0,2,4,6,16,18,20,22 python3 scripts/stable_trials.py --identity ident
 
 ## 历史数据
 
-[历史对比](ai-benchmarks.md#stable-releases) · [原始样本](ai-benchmarks.md#measurement-log) · [复现方法](ai-benchmarks.md#reproduce-the-comparison)
+[历史对比](ai-benchmarks.zh-CN.md#历史稳定版) · [原始样本](ai-benchmarks.zh-CN.md#测量记录) · [复现方法](ai-benchmarks.zh-CN.md#复现对比)

@@ -93,13 +93,19 @@ results and inventory digests on sealing and repacking. Run performance
 measurements separately on the release host. For full local verification
 before publication, follow the [Linux release runbook](docs/releasing.md).
 
-Run `python3 scripts/doc_lengths.py` for the length report alone.
-`./scripts/ci.sh check` also runs it. Each language has its own count of
-nonblank physical lines, including examples and tables, and non-whitespace
-characters. The `proposed_lines` values in `scripts/doc-pages.json` are
-advisory. Newly registered pages and generated comparisons are uncapped.
-Until #342, the shared English benchmark report shows the proposed overview
-limit and the Chinese overview is pending. Archives still require verification.
+Run `python3 scripts/doc_lengths.py` to check page lengths or
+`./scripts/ci.sh check` for all static checks. Each language counts separately.
+Examples and tables count toward nonblank physical lines. The character count
+excludes whitespace and is for reference. The `line_limits` in
+`scripts/doc-pages.json` warn at 90% through the limit and fail only above it.
+
+Keep each README within 100 lines, each roadmap within 90 and each user guide
+within 850. Move longer examples to the guide, task details to issues and
+maintainer instructions to the development or release guide. The 350-line
+limit applies to the benchmark overview once its pair is registered.
+Keep detailed comparisons and history on linked pages. Archives and generated
+reports have no length limit and still undergo integrity checks.
+Explain any limit change in the PR with before and after counts in both languages.
 
 - Before every commit, run `python3 scripts/check-dialect.py` and fix any
   failures. This check also runs in `./scripts/ci.sh check`.
@@ -108,7 +114,7 @@ limit and the Chinese overview is pending. Archives still require verification.
 - Reuse the [rjaq logo](docs/rjaq-logo.png) in both languages. The
   [chart generator](scripts/benchmark_charts.py) highlights rjaq in terracotta
   (`#B8745D` in light mode and `#D9957E` in dark mode). After changing the chart style or
-  [stable comparison](docs/ai-benchmarks.md#stable-releases), run
+  [historical comparison](docs/ai-benchmarks.md#stable-releases), run
   `python3 scripts/benchmark_charts.py` and check both languages again.
 - For optimizations, follow [AGENTS.md](AGENTS.md). Compare both builds,
   record their revisions and SHA-256 digests, save raw samples under
@@ -128,8 +134,8 @@ version numbers in new README highlights, benchmark prose, tables and charts.
 Both READMEs may feature selected verified strengths with the workload,
 conditions and a link to the full comparison, including slower results,
 exclusions and raw data. Label source builds and historical runs separately.
-Keep the existing historical link intact until [#310](https://github.com/Constantine3/rjaq/issues/310)
-migrates the check that requires its version number.
+Keep the live comparison from [#310](https://github.com/Constantine3/rjaq/issues/310)
+separate from the historical tables and their original release identities.
 
 Run each applicable tool under the same conditions. Show a checked result or
 the evidence for exclusion for every tool and case. Keep native equivalents
@@ -181,11 +187,34 @@ when changing a constraint, default or example. Use the
 Before requesting review, compare the paired diff for negation, defaults,
 limits, units, ordering, code, error text, qualifications and performance
 regressions. Keep runnable commands and their output byte-for-byte equivalent.
+The [section review pilot](https://github.com/Constantine3/rjaq/issues/346)
+covers the two READMEs. Check both languages by hand, including image
+descriptions, expandable examples, output and any new benchmark highlights.
+After reviewing a change, refresh only this pair from the repository root.
+
+```sh
+python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
+```
+
+Review the `README.i18n.json` diff with both pages. Section `0` is the
+preamble with path `[]`. Later paths follow the English heading hierarchy.
+Each label ends in `[n]`, counting identical headings under one parent from
+`1`. Each side has its own SHA-256 of the UTF-8 bytes of
+`json.dumps([level, heading, body], ensure_ascii=False, separators=(",", ":"))`.
+The paired parser reads UTF-8, normalizes CRLF and CR to LF and separates
+the heading level and text. The full body includes blank lines, comments,
+code fences and expected output such as `# true`.
+
+Both modes validate structure, links, examples, terminal illustrations and
+benchmark evidence before checking or refreshing the record. CI reads the
+record without rewriting it. Other pages keep their existing checks.
+Refresh each reviewed pair separately, then run `python3 scripts/check-readmes.py`
+without arguments to check all enrolled records together.
+A refresh records your review. It cannot verify meaning or run the example.
+The `core` job runs the first example against the executable.
+
 Run `python3 scripts/check-readmes.py`, `./scripts/ci.sh check`,
 `python3 tests/ci_checks.py` and `python3 tests/release_checks.py` on Linux.
-The checks help find drift. They cannot establish that the prose means the
-same thing. The section-review record and refresh command remain pending
-under [#346](https://github.com/Constantine3/rjaq/issues/346).
 
 ## Request review
 

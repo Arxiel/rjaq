@@ -73,7 +73,7 @@
   普通文本错误消息保持不变。
 - 使用 `//` 选择路径时，`input` 或 `inputs` 未被捕获的读取错误现会中止编辑，
   避免 `path`、`=` 或 `|=` 将文件替换为空文件。参见[升级说明](docs/scripting.zh-CN.md)。
-- [根据顶层标志过滤后求和](docs/ai-benchmarks.md#filtered-sums-over-nested-fields)时，
+- [根据顶层标志过滤后求和](docs/ai-benchmarks.zh-CN.md#筛选后对嵌套字段求和)时，
   可以跳过固定对象路径中的无关字段。对 64 MiB 的同级字段，首轮命中时的峰值 RSS
   中位数从 68,164 降至 2,720 KiB，未命中时从 68,032 降至 2,656 KiB。
   未过滤的对照查询两轮耗时分别增加 0.03% 和 10.46%。
@@ -81,36 +81,36 @@
   这类固定字符串键路径现在可以流式处理，空输入仍返回零。在 65,536 行数据上，
   第一条查询的峰值内存从约 114 MiB 降至 2.67 MiB。排序在两轮通用测试中
   耗时增加了 4–6%，单独复测时耗时减少。复制的峰值内存最多增加了 0.125 MiB。
-  详见[测量结果与对照](docs/ai-benchmarks.md#streaming-slurped-add-with-a-default)。
+  详见[测量结果与对照](docs/ai-benchmarks.zh-CN.md#流式执行带默认值的整批读取求和)。
 - `--stream` 和 `--stream-errors` 的固定路径过滤器在校验无关容器时，可以省去
   构造内部事件路径的开销。输入含 100,000 个无关对象时，固定路径查询耗时减少了
   51.51%。仅匹配末尾键名和每条记录都命中的对照查询分别慢了 0.49% 和 2.30%。
   普通事件执行的峰值 RSS 中位数从 2.648 MiB 增至 2.715 MiB。
-  详见[子树裁剪测量结果](docs/ai-benchmarks.md#pruning-disjoint-event-subtrees)。
-- [在 `select` 后读取固定下标](docs/ai-benchmarks.md#fixed-array-indexes-after-select)时，
+  详见[子树裁剪测量结果](docs/ai-benchmarks.zh-CN.md#裁剪不相交的事件子树)。
+- [在 `select` 后读取固定下标](docs/ai-benchmarks.zh-CN.md#在-select-后读取固定数组下标)时，
   如果判断条件使用独立的标志字段，就能跳过数组中无关的内容。对 64 MiB 的无关字段，
   首轮命中时的峰值 RSS 中位数从 68,152 降至 2,572 KiB，未命中时从 68,020 降至
   2,444 KiB。对短记录执行 `select(.ok)` 的两轮耗时分别增加 14.31% 和 2.75%。
-- `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.md#indexed-paths-with-defaults)
+- `.messages[0].usage.total_tokens // 0` 这类[带默认值的下标路径](docs/ai-benchmarks.zh-CN.md#带默认值的下标路径)
   现在会跳过无关数据，仍会校验整条记录。右侧也可以用内置的 `empty`。
   消息正文为 64 MiB 时，峰值内存中位数从 66.641 MiB 降至 2.469 MiB。
   在同一台机器上，不带默认值的路径对照查询耗时增加了 6.07%。
-- [摘要对象中带标量默认值的下标字段](docs/ai-benchmarks.md#scalar-defaults-in-indexed-summaries)
+- [摘要对象中带标量默认值的下标字段](docs/ai-benchmarks.zh-CN.md#带下标汇总的标量默认值)
   可以跳过 `usage` 同级的大字段。该字段为 64 MiB 时，首轮峰值 RSS 中位数从
   68,156 降至 2,652 KiB。无默认值的摘要查询两轮耗时分别增加 4.21% 和 4.58%。
   `usage` 内部的字段仍可能增加内存峰值。
   同时读取 `.messages` 和带默认值的下标字段时，两种字段顺序都保留摘要计划。
-  顶层无关字段为 64 MiB 时，[修复字段投影](docs/ai-benchmarks.md#keeping-the-array-and-an-indexed-default)后，
+  顶层无关字段为 64 MiB 时，[修复字段投影](docs/ai-benchmarks.zh-CN.md#同时保留数组和下标默认值)后，
   首轮两种顺序的峰值 RSS 中位数分别从初版补丁的 68,076、68,072 KiB 降至
   2,600、2,604 KiB。
 - 使用 `-n` 时，`reduce inputs as $r (0; . + ($r.usage.total_tokens // 0))`
-  现在可以一次扫描完成[嵌套计数器求和](docs/ai-benchmarks.md#summing-nested-counters)。
+  现在可以一次扫描完成[嵌套计数器求和](docs/ai-benchmarks.zh-CN.md#对嵌套计数器求和)。
   处理 65,536 行 JSONL 时，峰值内存中位数从 111.973 MiB 降至 4.836 MiB。
   两轮测试的耗时分别缩短了 19.17% 和 14.10%。第一轮中，单层字段和显式 `if`
   两个对照查询的耗时分别增加了 6.85% 和 13.49%，复测时两者都有小幅提速。
 - `reduce` 和 `foreach` 首次读取 `input` 失败时，即使初始表达式没有产生值，
   也会报告错误，避免 `-i` 或 `-o` 将文件清空。
-- [按单键分组并对固定对象路径求和](docs/ai-benchmarks.md#grouped-sums-with-a-fixed-object-path)时，
+- [按单键分组并对固定对象路径求和](docs/ai-benchmarks.zh-CN.md#按固定对象路径分组求和)时，
   在计算分组内存用量前跳过无关字段。三种布局的峰值均为 942 字节，低于 4,096 字节的预算。
   使用 `--no-spill` 时，如果每条记录都能放下但缓冲区已满，现在可能报 `spill_disabled`。
   短记录的两轮耗时分别增加 1.10% 和减少 6.60%。
@@ -127,7 +127,7 @@
   `DOCTYPE` 内部子集。旧版可能返回被截断的首个节点，并且无法读取后面的根元素。
 - [超大整数相除](docs/guide.zh-CN.md)时，即使操作数超出 binary64 范围，
   也能保留有限的小数结果。对至少有 309 位数字的输入，精确计算会增加耗时。
-  [本地测试](docs/ai-benchmarks.md#wide-integer-division)中，6,000 条超大整数记录多耗时约 42 ms。
+  [本地测试](docs/ai-benchmarks.zh-CN.md#宽整数除法)中，6,000 条超大整数记录多耗时约 42 ms。
   小整数和超大整数的峰值常驻内存中位数均增加 40 KiB。
 - [发布验证](docs/guide.zh-CN.md)在封存和重新打包后续候选版时，会核对 `upgrade.json`
   中的选项数量和摘要。0.17.0 验证包仍按原有 22 项用例检查。
@@ -157,7 +157,7 @@
 - `--stream` 和 `--stream-errors` 按 `.[0][0]` 或 `.[0][-2]` 等固定路径分量筛选时，
   可以跳过无关字符串的分配。在 64 MiB 的消息示例中，峰值常驻内存中位数从
   66.836 MiB 降至 2.461 MiB。本次测量中，执行计划未变的对照查询耗时增加了
-  0.56% 至 8.72%。详见[流式事件测量结果](docs/ai-benchmarks.md#signed-components-of-event-paths)。
+  0.56% 至 8.72%。详见[流式事件测量结果](docs/ai-benchmarks.zh-CN.md#事件路径中的有符号分量)。
 - 使用 `--seq --stream` 时，`fromstream(inputs)` 和[逐行过滤器](docs/guide.zh-CN.md)
   会在解析出错后丢弃未完成的值，避免坏记录中的字段影响下一个结果或退出码。
 - 读取 YAML 时，单独一行的根锚点之后的映射或序列会保留其集合类型。
@@ -167,7 +167,7 @@
   重复指定标签会报错。根锚点写在字符串标签前后都按节点属性处理。
   如果首字符无效、续行中出现映射分隔符、注释后还有正文或文档结束标记后有非注释内容，
   编辑操作会在替换或新建文件之前报错。
-- 文档启用 rjaq 标志。所有[基准图表](docs/ai-benchmarks.md#stable-releases)均用陶土橙突出
+- 文档启用 rjaq 标志。所有[基准图表](docs/ai-benchmarks.zh-CN.md#历史稳定版)均用陶土橙突出
   rjaq，在浅色和深色模式下都直接标注各工具的测量值。
 - YAML 标量或流式集合的缩进可以小于单独一行的根锚点，
   即使两者之间有注释或空行也能正常读取。
@@ -185,7 +185,7 @@
 - [计划器合约](src/planner.rt)在已识别首阶段的前提下，验证适用条件和对不支持的限制的拒绝逻辑。
   流水线识别、实际磁盘用量和任意数据的执行结果不在这项证明范围内。
 
-[智能体命令行对比及原始样本](docs/ai-benchmarks.md#agent-cli-integration-on-bd1c4a1)涵盖开发版
+[智能体命令行对比及原始样本](docs/ai-benchmarks.zh-CN.md#基于-bd1c4a1-的智能体命令行集成)涵盖开发版
 `bd1c4a1` 和 Linux x86-64 发行版。两者均显示 `rjaq 0.16.0`。所有测量均在同一台主机上完成。
 
 - 在 6 项通用查询中，开发版耗时中位数增加 0.02% 至 8.90%，峰值常驻内存最多增加 0.113 MiB。
@@ -212,13 +212,13 @@
 ### 分组与宽表输出
 
 - 未设置分组预算时，分组计算 `min_by` 或 `max_by` 产生的单个非整数结果
-  只会改变[最多 256 个分组](docs/ai-benchmarks.md#mixed-winners-in-grouped-logs)的存储方式。
+  只会改变[最多 256 个分组](docs/ai-benchmarks.zh-CN.md#分组日志中混合类型的胜出记录)的存储方式。
   非整数结果较少时可节省内存，小数密集时耗时可能增加。
-- [宽表汇总](docs/ai-benchmarks.md#wide-summary-objects)现在按输出位置查找聚合结果。
-  对[已载入内存的数组执行 `map`](docs/ai-benchmarks.md#literal-fields-in-materialized-map) 时，
+- [宽表汇总](docs/ai-benchmarks.zh-CN.md#宽汇总对象)现在按输出位置查找聚合结果。
+  对[已载入内存的数组执行 `map`](docs/ai-benchmarks.zh-CN.md#用-map-读取已物化数组的字面字段) 时，
   `.x.y` 和 `.x["y"]` 这样的固定路径共用同一套优化后的字段投影逻辑。
 
-[升级对比的 44 项查询](docs/ai-benchmarks.md#upgrade-measurements-for-group-and-projection-queries)在两个 Linux x86-64 发行版上的输出完全一致。
+[升级对比的 44 项查询](docs/ai-benchmarks.zh-CN.md#分组与投影查询的升级对照)在两个 Linux x86-64 发行版上的输出完全一致。
 与 v0.15.1 相比，7 次运行的中位数有以下变化。
 
 - 400,000 个分组中只有一个分组的结果为小数时，峰值常驻内存从 45.602 降至 18.164 MiB。
@@ -255,30 +255,30 @@
 
 ### 流式查询日志
 
-以下优化随 v0.15.0 发布。测量时使用的[开发版](docs/ai-benchmarks.md#input-planner-integration)仍显示 `0.14.0`。
+以下优化随 v0.15.0 发布。测量时使用的[开发版](docs/ai-benchmarks.zh-CN.md#输入规划器集成)仍显示 `0.14.0`。
 
-- [固定路径](docs/ai-benchmarks.md#fixed-object-paths)、[带默认值的字段](docs/ai-benchmarks.md#fixed-fields-with-defaults)
-  和 [`select` 中的嵌套字段](docs/ai-benchmarks.md#nested-fields-in-select)可以跳过大段提示词。
+- [固定路径](docs/ai-benchmarks.zh-CN.md#固定对象路径)、[带默认值的字段](docs/ai-benchmarks.zh-CN.md#带默认值的固定字段)
+  和 [`select` 中的嵌套字段](docs/ai-benchmarks.zh-CN.md#select-中的嵌套字段)可以跳过大段提示词。
   提示词为 32 MiB 时，嵌套字段筛选的峰值常驻内存从 34.312 降至 2.066 MiB。
   对照查询 `reduce inputs` 的耗时增加 7.49%。
-- [数组求和](docs/ai-benchmarks.md#streaming-map-and-add)遇到括号或恒等过滤器时仍可流式处理。
-  对 65,536 条 JSONL 记录中的[可选计数器求和](docs/ai-benchmarks.md#summing-optional-counters)，
+- [数组求和](docs/ai-benchmarks.zh-CN.md#流式执行-map-和-add)遇到括号或恒等过滤器时仍可流式处理。
+  对 65,536 条 JSONL 记录中的[可选计数器求和](docs/ai-benchmarks.zh-CN.md#对可选计数器求和)，
   峰值常驻内存从 93.844 降至 4.602 MiB。整数加法对照查询耗时增加 2.18%。
-- 使用恒等过滤器[统计不同分组的数量](docs/ai-benchmarks.md#counting-distinct-groups)时，
+- 使用恒等过滤器[统计不同分组的数量](docs/ai-benchmarks.zh-CN.md#统计不同分组数)时，
   处理 200,000 行的峰值常驻内存为 6.094 MiB。通用对照查询耗时增加 0.52% 至 7.16%。
-  [显式设置分组上限](docs/ai-benchmarks.md#explicit-group-limits)仍需使用受支持的过滤器写法。
+  [显式设置分组上限](docs/ai-benchmarks.zh-CN.md#显式分组限制)仍需使用受支持的过滤器写法。
 
 ## 早期版本
 
 ### 2026-12-23
 
 - [v0.14.0](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0) 新增 `tostream`、`fromstream` 和 `truncate_stream`，并通过 `--seq` 支持 JSON 文本序列。
-  [发行版基准](docs/ai-benchmarks.md#stable-releases)对比了 rjaq、jq 和 jaq 的 45 项查询。
+  [发行版基准](docs/ai-benchmarks.zh-CN.md#历史稳定版)对比了 rjaq、jq 和 jaq 的 45 项查询。
 - [v0.13.0](https://github.com/Constantine3/rjaq/releases/tag/v0.13.0) 为脚本调用新增 `--jsonargs`、`--unbuffered` 和 `--json-errors`。
 - [v0.12.0](https://github.com/Constantine3/rjaq/releases/tag/v0.12.0) 减少嵌套分组的写入量，按运行处理重试，按轨迹处理追踪区段。
-  处理 [2,048 条轨迹](docs/ai-benchmarks.md#trace-count-and-trace-size)时，两项查询的峰值常驻内存均降至 6 MiB 以下。
+  处理 [2,048 条轨迹](docs/ai-benchmarks.zh-CN.md#轨迹数量和大小)时，两项查询的峰值常驻内存均降至 6 MiB 以下。
   重试统计和追踪区段关联的临时写入量分别增加 14.5% 和 11.7%。
-  [嵌套计数加快，再次分组变慢](docs/ai-benchmarks.md#two-binary-comparison)。
+  [嵌套计数加快，再次分组变慢](docs/ai-benchmarks.zh-CN.md#两个程序的对比)。
 
 ### 2026-12-20
 

@@ -1,5 +1,6 @@
 """Compare facts that must survive translation. Review translated prose separately."""
 
+import argparse
 import hashlib
 import json
 import math
@@ -8,8 +9,10 @@ import re
 from statistics import median
 import sys
 
-from benchmark_charts import REPORT, TOOLS, charts, read_table
-from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, visible_text
+import readme_demo
+from doc_reviews import check_reviews
+from benchmark_charts import REPORT, TOOLS, charts, localized_tables, read_table
+from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, sections, visible_text
 from benchmark_history import check_inventory
 from benchmark_sections import check_sections
 from stable_evidence import load_comparison
@@ -104,6 +107,16 @@ def check_archive(gallery):
     if captions != "11229657cd0257e05b3ca0553a875587aa7859367836af2457ed65d47ca05578":
         raise ValueError(f"{REPORT} changed the historical workloads or their order")
     entries = [json.loads(line) for line in data.splitlines()]
+    suites = {}
+    for row in entries:
+        suites.setdefault(row["suite"], []).append(row)
+    summary = []
+    for suite, group in suites.items():
+        cpu, = {r["cpu"] for r in group}
+        count, = {len(r["samples"]) for r in group if r.get("samples")}
+        summary.append(f"| `{suite}` | {cpu} | {len(group)} | {count} |")
+    if "\n".join(summary) not in report:
+        raise ValueError(f"{REPORT} changed the archived suites, CPUs or sample counts")
     identities = {r["program"]: (r["version"].replace("jq-", "jq "), r["sha256"]) for r in entries}
     for name, (label, sha) in identities.items():
         if f"| `{name}` | {label.split()[1]} | `{sha}` |" not in report:
@@ -119,6 +132,11 @@ def check_archive(gallery):
             expected = [f"{median(column):.2f}" for column in zip(*samples)] if samples else None
             if cell != expected:
                 raise ValueError(f"{REPORT} historical {name} / {tool} differs from {archive}")
+
+    translation = REPORT.with_suffix(".zh-CN.md").read_text(encoding="utf-8")
+    if "<!-- release-benchmark:" in translation or digest not in translation:
+        raise ValueError("Keep the historical digest in both languages and the single marker in English")
+    localized_tables()
 
 
 def check_development_links(pairs):
@@ -202,22 +220,34 @@ def sample_figures(row):
 
 
 def check_charts(measured, measurements):
-    # The report owns the full gallery, even when no chart appears on the homepage.
-    report = REPORT.read_text(encoding="utf-8")
+    # Both localized galleries must be visible, even when the homepage has no chart.
     gallery = set()
     for path, expected in charts():
         gallery.add(path.as_posix())
-        if f"]({path.name})" not in report:
-            raise ValueError(f"{REPORT} must link {path.name}")
         if not path.is_file() or path.read_text(encoding="utf-8") != expected:
             raise ValueError(f"Regenerate {path} with python3 scripts/benchmark_charts.py")
 
     for suffix in ("", ".zh-CN"):
+        report = REPORT.with_suffix(f"{suffix}.md")
+        expected = {Path(name).name for name in gallery if name.endswith(".zh-CN.svg") == bool(suffix)}
+        items = list(sections(report))
+        current = f"stable-comparison{suffix}.md"
+        if len(items) < 2 or not any(not kind and label.strip() and url == current
+                   for kind, label, url in link_targets(visible_text(items[1].prose))):
+            raise ValueError(f"{report} must link the full comparison at {current}")
+        pictures = [url for item in items
+                    for kind, label, url in link_targets(visible_text(item.prose))
+                    if kind == "!" and label.strip() and url.endswith(".svg")]
+        if missing := expected - set(pictures):
+            raise ValueError(f"{report} must link {min(missing)}")
+        if len(pictures) != len(expected):
+            raise ValueError(f"{report} must show each localized chart exactly once")
         path = Path(f"README{suffix}.md")
+        target = report.as_posix() + ("#历史稳定版" if suffix else "#stable-releases")
         prose = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.S)
         for section in re.split(r"^#+ .+$", prose, flags=re.M):
             images = re.findall(r"!\[[^\]]*\]\((docs/[^)]+-benchmarks(?:\.zh-CN)?\.svg)\)", section)
-            labels = re.findall(r"\[(rjaq [\d.]+)\]\(docs/ai-benchmarks\.md#stable-releases\)", section)
+            labels = re.findall(r"\[(rjaq [\d.]+)\]\(" + re.escape(target) + r"\)", section)
             if not images and not labels:
                 continue
             for image in images:
@@ -258,7 +288,7 @@ def check_notices(sections):
         raise ValueError("Keep the Rattle attribution identical in both third-party notices")
 
 
-def main():
+def main(refresh=None):
     success = True
     try:
         pairs = paired_sections(report_pending=True)
@@ -281,9 +311,21 @@ def main():
         success = False
     if not success:
         return 1
+    try:
+        readme_demo.main(["--check"])
+        check_reviews(pairs, refresh)
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
     print("Bilingual documentation matches. Benchmark charts are up to date.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--refresh", action="append", nargs=2, metavar=("ENGLISH", "CHINESE"),
+                        help="refresh one reviewed pair after all offline checks pass")
+    args = parser.parse_args()
+    if args.refresh and len(args.refresh) != 1:
+        parser.error("specify --refresh only once")
+    sys.exit(main(args.refresh[0] if args.refresh else None))

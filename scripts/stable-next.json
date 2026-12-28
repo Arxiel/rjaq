@@ -1,0 +1,404 @@
+{
+  "combined_sha256": "eed92ee693fb92f12c9e0758c61089672a237facdb28b43c366dc8b31615ff2f",
+  "peers": {
+    "logq": {
+      "source": "https://github.com/MnO2/logq",
+      "project": "MnO2/logq",
+      "tag": "v0.6.1",
+      "build": "c11d15aca9a2c0be70d1106453fc8ded44cc72b1",
+      "commit_url": "https://github.com/MnO2/logq/commit/c11d15aca9a2c0be70d1106453fc8ded44cc72b1",
+      "observed_utc": "2026-12-28T00:52:16Z",
+      "release": "https://github.com/MnO2/logq/releases/tag/v0.6.1",
+      "latest": "https://github.com/MnO2/logq/releases/latest",
+      "released_utc": "2026-12-22T19:09:18Z",
+      "url": "https://github.com/MnO2/logq/releases/download/v0.6.1/logq-x86_64-unknown-linux-musl.tar.xz",
+      "sha256": "f8d6e96478974bbeb9d3f5a59392cd61f510aced82fadfc2ddd5ade86359521c",
+      "archive_sha256": "ba9c89bf0aa2dc4b0b0d46ea9c04b0e896fdd36176827f873baeebf12f91d14e",
+      "asset_listing": "https://github.com/MnO2/logq/releases/expanded_assets/v0.6.1",
+      "assets": [
+        {
+          "name": "logq-x86_64-unknown-linux-musl.tar.xz",
+          "url": "https://github.com/MnO2/logq/releases/download/v0.6.1/logq-x86_64-unknown-linux-musl.tar.xz",
+          "sha256": "ba9c89bf0aa2dc4b0b0d46ea9c04b0e896fdd36176827f873baeebf12f91d14e",
+          "bytes": 3444760,
+          "published_sha256": "ba9c89bf0aa2dc4b0b0d46ea9c04b0e896fdd36176827f873baeebf12f91d14e",
+          "member": "logq-x86_64-unknown-linux-musl/logq"
+        }
+      ],
+      "loader": false,
+      "prefix": [
+        "{executable}"
+      ],
+      "version_args": [
+        "--version"
+      ],
+      "version": "v0.6.1",
+      "version_output": "logq 0.6.1",
+      "files": {},
+      "build_id": "22a9ee161976c47d5410f2e57856400b306f5bc2",
+      "queries": {
+        "swe-messages": {
+          "args": [
+            "query",
+            "select sum(array_length(messages)) as n from it",
+            "--table",
+            "it:jsonl={input}",
+            "--output",
+            "csv"
+          ],
+          "input": "file"
+        },
+        "swe-outcomes": {
+          "args": [
+            "query",
+            "select model, count(*) as attempts, sum(case when resolved then 1 else 0 end) as solved from it group by model order by model",
+            "--table",
+            "it:jsonl={input}",
+            "--output",
+            "json"
+          ],
+          "input": "file"
+        },
+        "bfcl-turns": {
+          "args": [
+            "query",
+            "select sum(array_length(question)) as n from it",
+            "--table",
+            "it:jsonl={input}",
+            "--output",
+            "csv"
+          ],
+          "input": "file"
+        },
+        "projection": {
+          "args": [
+            "query",
+            "select usage.total_tokens as t from it",
+            "--table",
+            "it:jsonl={input}",
+            "--output",
+            "csv"
+          ],
+          "input": "file"
+        },
+        "wide": {
+          "args": [
+            "query",
+            "select usage.total_tokens as t from it",
+            "--table",
+            "it:jsonl={input}",
+            "--output",
+            "csv"
+          ],
+          "input": "file"
+        }
+      }
+    },
+    "sq": {
+      "source": "https://github.com/neilotoole/sq",
+      "project": "neilotoole/sq",
+      "tag": "v0.59.0",
+      "build": "224fc400606720dd9b12e2c21dfc6c8045288443",
+      "commit_url": "https://github.com/neilotoole/sq/commit/224fc400606720dd9b12e2c21dfc6c8045288443",
+      "observed_utc": "2026-12-28T00:51:16Z",
+      "release": "https://github.com/neilotoole/sq/releases/tag/v0.59.0",
+      "latest": "https://github.com/neilotoole/sq/releases/latest",
+      "released_utc": "2026-12-24T22:08:28Z",
+      "url": "https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz",
+      "sha256": "c0518a8985afec162a09d34448dc34e7a9a625fae97318bea52ba9516dad4cdb",
+      "archive_sha256": "28504b1d2173f5490f105758045963cd9a2d1b368f507a262788b0bb6f2579e5",
+      "asset_listing": "https://github.com/neilotoole/sq/releases/expanded_assets/v0.59.0",
+      "assets": [
+        {
+          "name": "sq-0.59.0-linux-amd64.tar.gz",
+          "url": "https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz",
+          "sha256": "28504b1d2173f5490f105758045963cd9a2d1b368f507a262788b0bb6f2579e5",
+          "bytes": 53056436,
+          "published_sha256": "28504b1d2173f5490f105758045963cd9a2d1b368f507a262788b0bb6f2579e5",
+          "member": "sq"
+        }
+      ],
+      "loader": false,
+      "prefix": [
+        "{executable}"
+      ],
+      "version_args": [
+        "--version"
+      ],
+      "version": "v0.59.0",
+      "version_output": "sq v0.59.0",
+      "files": {},
+      "build_id": "5ed3401df757cd066fab823622c34c06e0f65bbd",
+      "queries": {
+        "swe-messages": {
+          "args": [
+            "sql",
+            "--csv",
+            "--no-header",
+            "select sum(json_array_length(messages)) from data"
+          ],
+          "input": "stdin-file",
+          "reason": "no-input",
+          "control": {
+            "status": "no-input",
+            "returncode": 1,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 0,
+            "stderr_sha256": "c3ca1b08805bc3f5ea46bc69210cb7ed978a8f4c2796e86dc4a5750acc27dd18",
+            "canonical_sha256": "06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7",
+            "input_mode": "stdin-file",
+            "source": "traces.jsonl",
+            "wrapped": false,
+            "source_sha256": "f9c314e4360554f752299b6a2352404da0b0f961760378b594732912fa4b4049",
+            "source_bytes": 310,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"model\":\"z\",\"resolved\":false,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"a\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"z\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n",
+            "expected_utf8": "6\n",
+            "observation": "The JSONL driver drops nested arrays."
+          }
+        },
+        "swe-outcomes": {
+          "args": [
+            "sql",
+            "--text",
+            "--no-header",
+            "select json_group_array(json_object('model',model,'attempts',attempts,'solved',solved)) from (select model,count(*) as attempts,sum(resolved) as solved from data group by model order by model)"
+          ],
+          "input": "stdin-file"
+        },
+        "bfcl-turns": {
+          "args": [
+            "sql",
+            "--csv",
+            "--no-header",
+            "select sum(json_array_length(question)) from data"
+          ],
+          "input": "stdin-file",
+          "reason": "no-input",
+          "control": {
+            "status": "no-input",
+            "returncode": 1,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 0,
+            "stderr_sha256": "b0c9702e348f1ee0648b931ddc622a0edf806630811dbcfd4037af6cb625579b",
+            "canonical_sha256": "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+            "input_mode": "stdin-file",
+            "source": "bfcl.jsonl",
+            "wrapped": false,
+            "source_sha256": "fa7c975a6935c528cf2acd8c03fd3d6e690be0d7c7858b72e5a2148c78f787a7",
+            "source_bytes": 190,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"question\":[[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}]]}\n{\"question\":[[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}]]}\n",
+            "expected_utf8": "5\n",
+            "observation": "The JSONL driver drops nested arrays."
+          }
+        },
+        "projection": {
+          "args": [
+            "sql",
+            "--csv",
+            "--no-header",
+            "select usage_total_tokens from data order by rowid"
+          ],
+          "input": "stdin-file"
+        },
+        "wide": {
+          "args": [
+            "sql",
+            "--csv",
+            "--no-header",
+            "select usage_total_tokens from data order by rowid"
+          ],
+          "input": "stdin-file"
+        }
+      }
+    },
+    "jdx": {
+      "source": "https://github.com/eladbash/jdx",
+      "project": "eladbash/jdx",
+      "tag": "v0.2.0",
+      "build": "ebe4c3c880c578069e15245acac5920288fbd5dc",
+      "commit_url": "https://github.com/eladbash/jdx/commit/ebe4c3c880c578069e15245acac5920288fbd5dc",
+      "observed_utc": "2026-12-28T00:52:19Z",
+      "release": "https://github.com/eladbash/jdx/releases/tag/v0.2.0",
+      "latest": "https://github.com/eladbash/jdx/releases/latest",
+      "released_utc": "2026-02-23T13:50:06Z",
+      "url": "https://github.com/eladbash/jdx/releases/download/v0.2.0/jdx-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "5aa1ace2906a5d808c7fa0347156dc671c79709bb97e31faf55ae2bec0f694af",
+      "archive_sha256": "925b144335410e40d6a35298cb69e349c0da85877a3a0e6359eb4c3d0cd54207",
+      "asset_listing": "https://github.com/eladbash/jdx/releases/expanded_assets/v0.2.0",
+      "assets": [
+        {
+          "name": "jdx-x86_64-unknown-linux-gnu.tar.gz",
+          "url": "https://github.com/eladbash/jdx/releases/download/v0.2.0/jdx-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "925b144335410e40d6a35298cb69e349c0da85877a3a0e6359eb4c3d0cd54207",
+          "bytes": 2672666,
+          "published_sha256": "925b144335410e40d6a35298cb69e349c0da85877a3a0e6359eb4c3d0cd54207",
+          "member": "jdx"
+        }
+      ],
+      "loader": true,
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}:/usr/lib64",
+        "{executable}"
+      ],
+      "version_args": [
+        "--version"
+      ],
+      "version": "v0.2.0",
+      "version_output": "jdx 0.2.0",
+      "files": {
+        "libssl": "140098aafeeb7a69c502cb362a4e6d9382fae4d68a349e2e7b8ba6b8385ad39d",
+        "libcrypto": "7602b7691b3dc69820fd0255ead37a578ee3fe0aab18afaa7c99dccdd4d1cfba",
+        "libgcc": "b5c3ac46d96c819779cfa4a300d69237e99d617279bb28f5be1b5520099720fc",
+        "libm": "62f8b41b793a1858b3760c62aa978b57e67cd0a2fa698fd77b684e3cab28dfd8",
+        "libc": "7eb4cc476ece274b0b353331a9e8410c62766b28d773dbe0452dd5976c5e3404",
+        "loader": "b5b4f11e78d71ebb1a72f144c57af7316c958bf1303d5dae528599250fe612f3",
+        "libz": "ea27bd91663bd6cd6742c04dc3da48c3d453d20314805b44bdd9b801df49048e"
+      },
+      "build_id": "60a6d4335ccaeeeb1a79b8d09f2fa84bc6c0e977",
+      "elf_interpreter_name": "ld-linux-x86-64.so.2",
+      "queries": {
+        "swe-messages": {
+          "args": [
+            "--non-interactive",
+            "-i",
+            "ndjson",
+            "-o",
+            "ndjson",
+            "-Q",
+            ".[*].messages",
+            "{input}"
+          ],
+          "input": "file",
+          "reason": "no-query",
+          "control": {
+            "status": "no-query",
+            "returncode": 0,
+            "stdout_sha256": "01c7890891055ac288dff8146166991ceae305e4f02a20d2711cfb04d1911e09",
+            "stdout_bytes": 309,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "canonical_sha256": "06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7",
+            "input_mode": "file",
+            "source": "traces.jsonl",
+            "wrapped": false,
+            "source_sha256": "f9c314e4360554f752299b6a2352404da0b0f961760378b594732912fa4b4049",
+            "source_bytes": 310,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"model\":\"z\",\"resolved\":false,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"a\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"z\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n",
+            "expected_utf8": "6\n",
+            "observation": "Wildcard on an array returns it unchanged. Non-interactive mode has no aggregation stage."
+          }
+        },
+        "swe-outcomes": {
+          "args": [
+            "--non-interactive",
+            "-i",
+            "ndjson",
+            "-o",
+            "ndjson",
+            "-Q",
+            ".[*].model",
+            "{input}"
+          ],
+          "input": "file",
+          "reason": "no-query",
+          "control": {
+            "status": "no-query",
+            "returncode": 0,
+            "stdout_sha256": "01c7890891055ac288dff8146166991ceae305e4f02a20d2711cfb04d1911e09",
+            "stdout_bytes": 309,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "canonical_sha256": "eab8149101c5f5141ed5f182be7d59d67ae2266a787eab73b8ffd5e5eeec020a",
+            "input_mode": "file",
+            "source": "traces.jsonl",
+            "wrapped": false,
+            "source_sha256": "f9c314e4360554f752299b6a2352404da0b0f961760378b594732912fa4b4049",
+            "source_bytes": 310,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"model\":\"z\",\"resolved\":false,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"a\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"}]}\n{\"model\":\"z\",\"resolved\":true,\"messages\":[{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"},{\"content\":\"x\",\"role\":\"user\"}]}\n",
+            "expected_utf8": "[{\"model\":\"a\",\"attempts\":1,\"solved\":1},{\"model\":\"z\",\"attempts\":2,\"solved\":1}]\n",
+            "observation": "Wildcard on an array returns it unchanged. Non-interactive mode has no aggregation stage."
+          }
+        },
+        "bfcl-turns": {
+          "args": [
+            "--non-interactive",
+            "-i",
+            "ndjson",
+            "-o",
+            "ndjson",
+            "-Q",
+            ".[*].question",
+            "{input}"
+          ],
+          "input": "file",
+          "reason": "no-query",
+          "control": {
+            "status": "no-query",
+            "returncode": 0,
+            "stdout_sha256": "d1b234f342abc83e826f23c471a0aa9045db37c5408550032539f3ff2d4fc310",
+            "stdout_bytes": 189,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "canonical_sha256": "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+            "input_mode": "file",
+            "source": "bfcl.jsonl",
+            "wrapped": false,
+            "source_sha256": "fa7c975a6935c528cf2acd8c03fd3d6e690be0d7c7858b72e5a2148c78f787a7",
+            "source_bytes": 190,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"question\":[[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}]]}\n{\"question\":[[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}],[{\"content\":\"x\",\"role\":\"user\"}]]}\n",
+            "expected_utf8": "5\n",
+            "observation": "Wildcard on an array returns it unchanged. Non-interactive mode has no aggregation stage."
+          }
+        },
+        "projection": {
+          "args": [
+            "--non-interactive",
+            "-i",
+            "ndjson",
+            "-o",
+            "ndjson",
+            "-Q",
+            ".[*].usage.total_tokens",
+            "{input}"
+          ],
+          "input": "file",
+          "reason": "no-query",
+          "control": {
+            "status": "no-query",
+            "returncode": 0,
+            "stdout_sha256": "2f73bca7a3a80c4b703bfd43b371b0b2ff71e4be953a010c5e1cc5315e84c5e9",
+            "stdout_bytes": 161,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "canonical_sha256": "7f43ebb95d1df55615c26a658d706771cdb9c4f9997c165690659ed74ae5b89e",
+            "input_mode": "file",
+            "source": "events.jsonl",
+            "wrapped": false,
+            "source_sha256": "3898c5164e7e67143a182c1cf031cdeb04dea9140b21c6caca6667ca270d5ece",
+            "source_bytes": 162,
+            "probe_output": "tiny-unmodified-input",
+            "fixture_utf8": "{\"usage\":{\"total_tokens\":17},\"text\":\"x\"}\n{\"usage\":{\"total_tokens\":2},\"text\":\"x\"}\n{\"usage\":{\"total_tokens\":17},\"text\":\"x\"}\n{\"usage\":{\"total_tokens\":4},\"text\":\"x\"}\n",
+            "expected_utf8": "17\n2\n17\n4\n",
+            "observation": "Wildcard on an array returns it unchanged. Non-interactive mode has no aggregation stage."
+          }
+        },
+        "wide": {
+          "args": [
+            "--non-interactive",
+            "-i",
+            "json",
+            "-o",
+            "yaml",
+            "-Q",
+            ".usage.total_tokens",
+            "{input}"
+          ],
+          "input": "file"
+        }
+      }
+    }
+  }
+}

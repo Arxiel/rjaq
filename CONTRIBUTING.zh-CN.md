@@ -78,11 +78,16 @@ python3 tests/release_checks.py
 的升级结果顺序和清单摘要。性能测量请在发布主机上单独运行。
 发布前请按 [Linux 发布手册](docs/releasing.zh-CN.md)执行完整的本地验证。
 
-单独查看篇幅报告可运行 `python3 scripts/doc_lengths.py`。
-`./scripts/ci.sh check` 也会输出该报告。中英文分别统计非空的物理行数和
-非空白字符数，示例和表格也计入。`scripts/doc-pages.json` 中的 `proposed_lines`
-仅供参考。新登记的页面和自动生成的对比报告不设上限。#342 完成前，
-共用的英文横评报告显示横评入口的建议上限，中文入口标为待译。历史归档仍须验证。
+运行 `python3 scripts/doc_lengths.py` 检查篇幅，或用 `./scripts/ci.sh check`
+执行全部静态检查。中英文分别统计，示例和表格都计入非空物理行数。
+非空白字符数仅供参考。`scripts/doc-pages.json` 的 `line_limits` 从上限的
+90% 开始预警，恰好达到上限仍通过，超出才失败。
+
+每份 README 限 100 行，路线图限 90 行，用户指南限 850 行。
+请将长示例移入指南、任务细节移入 issue、维护步骤移入开发指南或发布手册。
+横评入口完成双语登记后，每种语言限 350 行。完整对比和历史记录请放到链接指向的详情页。
+归档和自动生成的报告不设篇幅上限，仍须通过完整性校验。
+调整上限时，在 PR 中说明原因，列出两个语言版本调整前后的行数。
 
 - 每次提交前运行 `python3 scripts/check-dialect.py` 并修复所有失败项。
   `./scripts/ci.sh check` 也会运行这项检查。
@@ -90,14 +95,14 @@ python3 tests/release_checks.py
 - 两种语言共用同一张 [rjaq 标志](docs/rjaq-logo.png)。
   [图表生成脚本](scripts/benchmark_charts.py)用陶土橙突出 rjaq，浅色模式用
   `#B8745D`，深色模式用 `#D9957E`。
-  修改图表样式或[稳定版对比表](docs/ai-benchmarks.md#stable-releases)后，运行
+  修改图表样式或[历史对比表](docs/ai-benchmarks.zh-CN.md#历史稳定版)后，运行
   `python3 scripts/benchmark_charts.py`，再检查中英文文档。
 - 优化时请遵循[项目维护说明](AGENTS.zh-CN.md)，对比改动前后的构建，记录各自的提交和 SHA-256
   摘要，把原始样本保存在 `docs/benchmarks/` 中，同时报告性能提升和退化。
 
 ## 选择对比工具
 
-每次做基准测试或设计评审时，都要按本次任务[重新调研对比工具](docs/ai-benchmarks.md#choosing-comparison-tools)。
+每次做基准测试或设计评审时，都要按本次任务[重新调研对比工具](docs/ai-benchmarks.zh-CN.md#选择对照工具)。
 查阅上游最新文档和发布记录，补充新发现的相关项目。记录日期、项目网址、确切版本或提交、
 命令、实测行为和局限，说明 rjaq 应借鉴或避免哪些做法。
 
@@ -105,8 +110,8 @@ python3 tests/release_checks.py
 将标签、提交、构建标识和摘要保存在机器可读的证据中。新增的 README 亮点、基准报告正文、
 表格和图表只写工具名和观察日期，省去版本号。两种语言的 README 都可以精选经验证的优势，
 注明工作负载和条件，直接链接到包含较慢结果、排除项和原始数据的完整对比。
-源码构建和历史测量要分别标注。[#310](https://github.com/Constantine3/rjaq/issues/310)
-迁移要求版本号的校验前，请保留原有历史链接。
+源码构建和历史测量要分别标注。将 [#310](https://github.com/Constantine3/rjaq/issues/310)
+的当前横评与历史表格及其原始发行版信息分开保存。
 
 在相同条件下运行每个适用的工具。每个工具在每项用例上都要给出经核验的结果或排除依据。
 各工具的原生等价写法与完全相同的命令分组列出，只对核验一致的结果排名。
@@ -148,10 +153,29 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 请求评审前，对照两侧差异，核查否定、默认值、限制、单位、顺序、代码、
 错误文本、限定条件和性能退化。可运行命令及其输出须逐字节一致。
+[逐节评审试点](https://github.com/Constantine3/rjaq/issues/346)覆盖两份 README。
+请人工对照两种语言，包括图片说明、折叠示例、输出和新增的横评亮点。
+审阅改动后，在仓库根目录运行以下命令，只刷新这一对页面的记录。
+
+```sh
+python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
+```
+
+请结合两份页面审阅 `README.i18n.json` 的差异。第 `0` 节是前言，路径为 `[]`。
+后续路径按英文标题层级排列。各级标题末尾的 `[n]` 表示同一父标题下同名标题
+第几次出现，从 `1` 开始。中英文各自计算
+`json.dumps([level, heading, body], ensure_ascii=False, separators=(",", ":"))`
+的 UTF-8 字节所对应的 SHA-256。双语解析器以 UTF-8 读取文件，将 CRLF 和 CR
+统一为 LF，并分离标题级别和文字。正文完整保留空行、注释、代码围栏和
+`# true` 等预期输出。
+
+校验和刷新记录前，脚本都会先检查结构、链接、示例、终端演示图和基准证据。
+CI 只读记录，其他页面仍须通过现有检查。逐对审阅并刷新后，不带参数运行
+`python3 scripts/check-readmes.py`，一次核对所有已登记的记录。刷新只记录人工审阅结果，
+无法判断译文是否同义，也不会执行示例。`core` 任务会用实际程序运行首个示例。
+
 在 Linux 上运行 `python3 scripts/check-readmes.py`、`./scripts/ci.sh check`、
 `python3 tests/ci_checks.py` 和 `python3 tests/release_checks.py`。
-这些检查有助于发现偏差，无法证明译文与原文同义。逐节评审记录和刷新命令仍待
-[#346](https://github.com/Constantine3/rjaq/issues/346) 完成。
 
 ## 请求评审
 

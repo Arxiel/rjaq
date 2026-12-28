@@ -32,7 +32,7 @@
 简述每项用户可感知的改进、修复和取舍。待发布条目分别归入 `Unreleased` 和 `尚未发布`，
 发布时再移到标有日期的版本标题下。
 
-每次开展基准测试或设计评审时，都要针对当前工作负载[重新调研对比工具](docs/ai-benchmarks.md#choosing-comparison-tools)。
+每次开展基准测试或设计评审时，都要针对当前工作负载[重新调研对比工具](docs/ai-benchmarks.zh-CN.md#选择对照工具)。
 查阅各项目最新的文档和发布记录，补充相关替代工具。对每个工具都要注明观察日期，
 提供可复现的结果并说明取舍。在每个用例上运行所有适用的工具。保留失败和排除项及其证据。
 将完全相同的命令与使用各工具原生语法的等价命令分开记录。只有验证过结果一致时才能比较速度。
@@ -41,28 +41,35 @@
 默认使用最新正式发布的稳定版产物。对照发布记录和 Homebrew 配方核验 rjaq。
 在机器可读的证据中固定确切的标签、修订版本、构建 ID 和摘要。
 新增的 README 亮点、基准报告正文、表格和图表使用工具名称和观察日期，不写版本号。
-分别标明开发构建、候选构建与历史测试结果。保持[历史对比](docs/ai-benchmarks.md#stable-releases)、
+分别标明开发构建、候选构建与历史测试结果。保持[历史对比](docs/ai-benchmarks.zh-CN.md#历史稳定版)、
 图表和原始记录不变。禁止将归档的测量结果改标为当前结果。
 
 每项优化都要在改动前后的构建上运行受影响的基准测试，即便版本号不变也要运行。
 将原始样本保存在 `docs/benchmarks/` 中，用各自的修订版本和 SHA-256 标明两个可执行文件的身份，
-同时报告改进和退化。在[报告](docs/ai-benchmarks.md)中写明完整结果和复现步骤。
+同时报告改进和退化。在[报告](docs/ai-benchmarks.zh-CN.md)中写明完整结果和复现步骤。
 两种语言的变更记录都要从对应条目链接到该节。
 
-归档的 `Measurement log` 中须保留唯一的 `<!-- release-benchmark: historical -->` 标记、
-下一行带版本号的链接和发布产物的摘要。新增结果时，核对 `docs/benchmarks/stable.json`
+英文归档的 `Measurement log` 中须保留唯一的 `<!-- release-benchmark: historical -->` 标记、
+下一行带版本号的链接和发布产物的摘要。中文报告引用同一份原始日志。
+从英文报告生成中文表格中的数值，保留两种语言的图表说明。
+新增结果时，核对 `docs/benchmarks/stable.json`
 中的测试条件、`docs/benchmarks/stable-tools.json` 中的工具身份
 和 `docs/benchmarks/stable.jsonl` 中的原始样本。在主线上审查对照程序、加载器和查询，
 再将摘要固定在 `scripts/stable-peers.sha256` 中。审查发布版或候选版的身份及采样器输出的原始行后，
 将 `docs/benchmarks/stable.json` 的小写 SHA-256 摘要和一个 LF 换行符写入
 `docs/benchmarks/stable-run.sha256`。将这份审查记录与清单、原始样本一同保存。
 没有横评时不要保留这三个文件。运行 `python3 scripts/benchmark_charts.py`
-更新双语报告、图表和 README 的性能对比部分。审阅两种语言的内容并运行
-`python3 scripts/check-readmes.py`。核实公开发布的程序及其实测结果后，才能在首页介绍性能。
+更新双语报告、图表和 README 的性能对比部分。若首页有改动，审阅两种语言的内容后运行
+`python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md`。
+无论首页是否改动，都要运行 `python3 scripts/check-readmes.py`。
+核实公开发布的程序及其实测结果后，才能在首页介绍性能。
 
 将审定的历史数据文件按原路径、字节数和 SHA-256 摘要追加到
 `scripts/benchmark-history.tsv`。在 `scripts/benchmark-sections.json`
 中登记新增章节和中英文页面指向它们的链接。保留原有文件和链接。
+在总览保留原有标题。
+将 `docs/benchmark-history/` 内各节的英文和中文锚点记入 `topics`，
+并从两种语言的页面链接到同一批原始数据。
 当前横评文件和审阅摘要单独校验。复核清单差异后离线运行
 `python3 scripts/check-readmes.py`。
 

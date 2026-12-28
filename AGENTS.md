@@ -65,8 +65,10 @@ and reproduction steps in [the report](docs/ai-benchmarks.md). Link to
 that section from the changelog entries in both languages.
 
 Keep the single `<!-- release-benchmark: historical -->` marker in the
-archive's `Measurement log`, the numbered link on the next line and the
-release asset digest. For new results, verify the run details in
+English archive's `Measurement log`, the numbered link on the next line
+and the release asset digest. The Chinese report uses the same raw log.
+Generate its table values from the English report and retain both sets of captions.
+For new results, verify the run details in
 `docs/benchmarks/stable.json`, the tool identities in `docs/benchmarks/stable-tools.json`
 and the raw samples in `docs/benchmarks/stable.jsonl`. Review the peer
 programs, loaders and queries on main before pinning their digest in
@@ -75,15 +77,19 @@ the sampler's original rows before recording the lowercase SHA-256 of
 `docs/benchmarks/stable.json` followed by one LF in `docs/benchmarks/stable-run.sha256`.
 Keep that review record with the manifest and raw samples. Leave all three absent
 when there is no comparison. Run `python3 scripts/benchmark_charts.py`
-to refresh both reports, their charts
-and the README benchmark sections. Review both languages and run
-`python3 scripts/check-readmes.py`. Leave the homepage free of performance
-claims until the published binary and its measurements are verified.
+to refresh both reports, their charts and the README benchmark sections.
+After reviewing both languages, run
+`python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md`
+if the homepage changed. Run `python3 scripts/check-readmes.py` in all cases.
+Leave the homepage free of performance claims until the published binary and its measurements are verified.
 
 Append reviewed historical files to `scripts/benchmark-history.tsv` with
 their original paths, byte counts and SHA-256 digests. Update the heading
 and link map in `scripts/benchmark-sections.json` for new sections and
 incoming links in both languages. Keep existing files and links intact.
+Preserve the original headings in the overview.
+For each section in `docs/benchmark-history/`, register its English and
+Chinese anchors under `topics` and link to the same raw data from both pages.
 Active comparison files and their review digest are checked separately. Review the
 inventory diff and run `python3 scripts/check-readmes.py` offline.
 
