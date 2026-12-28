@@ -6,9 +6,8 @@
 
 [使用指南](guide.zh-CN.md) · [完整对比](stable-comparison.zh-CN.md) · [历史结果](#历史稳定版) · [复现对比](#复现对比)
 
-这里记录以往的 Linux x86-64 构建处理智能体轨迹、token 用量和工具调用的表现。
-发行版测量日志的快照日期为 2026-12-23。短任务耗时包含进程启动，会受主机负载影响。
-各专题分别注明所用的发行版或源码构建，并保留变慢的用例、失败记录和排除项。
+本页记录以往的 Linux x86-64 构建处理智能体轨迹、token 用量和工具调用的表现。发行版测量日志截至 2026-12-23。
+各专题注明构建、退化、失败和排除项。短任务耗时包含进程启动，会受主机负载影响。
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md) · [轨迹规模与关联](benchmark-history/traces-and-joins.zh-CN.md) · [分组、溢写与限制](benchmark-history/grouping-and-spill.zh-CN.md)
 
@@ -16,7 +15,9 @@
 
 [事件路径与子树裁剪](benchmark-history/event-paths.zh-CN.md) · [分组与条件求和](benchmark-history/grouped-and-filtered-sums.zh-CN.md) · [下标汇总与筛选](benchmark-history/indexed-summaries-and-selection.zh-CN.md)
 
-[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md) · [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md) · [分隔文本列](benchmark-history/delimited-projection.zh-CN.md) · [YAML 文档边界](benchmark-history/yaml-stream.zh-CN.md)
+[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md) · [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md) · [分隔文本列](benchmark-history/delimited-projection.zh-CN.md)
+
+[双构建测量](benchmark-history/paired-builds.zh-CN.md) · [YAML 文档边界](benchmark-history/yaml-stream.zh-CN.md)
 
 ## 分组与投影查询的升级对照
 
@@ -43,10 +44,9 @@
 下载 [rjaq 0.14.0](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0)、
 [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 和
 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0) 的 Linux x86-64 程序。
-测量使用的文件是 `jq-linux-amd64` 和 `jaq-x86_64-unknown-linux-gnu`。
-把这三个程序分别命名为 `rjaq`、`jq` 和 `jaq`，放在 `PATH` 中。
-使用 Python 3 和位于 `/usr/bin/time` 的 GNU time 运行[基准脚本](../scripts/bench-ai.py)。
-脚本在 `TMPDIR` 下生成约 303 MiB 的临时合成数据，运行结束后会将其删除。
+使用 `jq-linux-amd64` 和 `jaq-x86_64-unknown-linux-gnu`。将三个程序命名为 `rjaq`、`jq` 和 `jaq`，放进 `PATH`。
+用 Python 3 和位于 `/usr/bin/time` 的 GNU time 运行[基准脚本](../scripts/bench-ai.py)。
+脚本在 `TMPDIR` 下写入约 303 MiB 的合成数据，运行结束后删除。
 
 ```sh
 python3 scripts/bench-ai.py --repeat 9 > results.jsonl
@@ -431,9 +431,7 @@ map(.question | length) | add
 
 [事件路径与子树裁剪](benchmark-history/event-paths.zh-CN.md#其他读取工具对事件路径的处理)
 
-## 带默认值的下标路径
-
-[路径、默认值与投影](benchmark-history/paths-and-projections.zh-CN.md#带默认值的下标路径)
+## [带默认值的下标路径](benchmark-history/paths-and-projections.zh-CN.md#带默认值的下标路径)
 
 ### 复现下标路径测量
 
@@ -503,6 +501,10 @@ map(.question | length) | add
 
 [规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#单个-1-gib-字符串)
 
+## 检查键和下标是否存在
+
+[规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#检查键和下标是否存在)
+
 ## 内存与兼容性限制
 
 [规划、汇总与内存](benchmark-history/planning-and-memory.zh-CN.md#内存与兼容性限制)
@@ -519,18 +521,14 @@ map(.question | length) | add
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md#耗时与内存)
 
-## 受限分组预算下的重复键计数
+## [受限分组预算下的重复键计数](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)
 
-[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)
+## [宽记录中的数组长度求和](benchmark-history/slurped-lengths.zh-CN.md#宽记录中的数组长度求和)
 
-## 宽记录中的数组长度求和
+## [跳过宽大的 CSV 和 TSV 字段](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)
 
-[数组长度求和](benchmark-history/slurped-lengths.zh-CN.md#宽记录中的数组长度求和)
+## [对比长日志内存和落盘](benchmark-history/paired-builds.zh-CN.md#对比长日志内存和落盘)
 
-## 跳过宽大的 CSV 和 TSV 字段
+## [统计 CSV 和 TSV 记录的字节数](benchmark-history/delimited-projection.zh-CN.md#统计-csv-和-tsv-记录的字节数)
 
-[分隔文本列](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)
-
-## 在输入结束前读取 YAML
-
-[YAML 文档边界](benchmark-history/yaml-stream.zh-CN.md#在输入结束前读取-yaml)
+## [在输入结束前读取 YAML](benchmark-history/yaml-stream.zh-CN.md#在输入结束前读取-yaml)

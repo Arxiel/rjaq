@@ -813,6 +813,7 @@ class Flags(unittest.TestCase):
                         plan = json.load(p.stdout)
                         self.assertEqual((plan["format"], plan["plan"]), ("yaml-stream", "records"))
                         self.assertIs(plan["streaming"], True)
+                        self.assertNotIn("max_row_bytes", plan)
                 finally:
                     if p.poll() is None:
                         p.kill()
@@ -1170,6 +1171,36 @@ class Flags(unittest.TestCase):
                     self.assertEqual(source.read_bytes(), original)
                 self.assertEqual(target.read_bytes(), b'<r><_d7 p:k1="42"/></r>\n')
                 self.check(["-c", ".c[0]", target], expected=b'{"t":"_d7","a":{"p:k1":"42"}}\n')
+
+    def test_xml_declaration_matches_utf8_output(self):
+        import xml.etree.ElementTree as ET
+
+        edit = 'if .t then .c = ["café"] else . end'
+        fix = 'if .xmldecl then .xmldecl.encoding = "UTF-8" else . end | ' + edit
+        root = b'<r encoding="latin">ok</r>\n'
+        changed = root.replace(b"ok", "café".encode())
+        with tempfile.TemporaryDirectory() as tmp:
+            source, old, new = (Path(tmp, name + ".xml") for name in ("in", "out", "new"))
+            for encoding in ("ISO-8859-1", "US-ASCII", "UTF-16"):
+                decl = f'<?xml version="1.0" encoding="{encoding}"?>\n'.encode()
+                for args in (["--to", "xml"], ["--to", "xml", "-i"], ["-o", old], ["-o", new]):
+                    with self.subTest(encoding=encoding, args=args):
+                        source.write_bytes(decl + root)
+                        old.write_bytes(b"keep\n")
+                        new.unlink(missing_ok=True)
+                        self.check([*args, edit, source], status=2)
+                        self.assertEqual(source.read_bytes(), decl + root)
+                        self.assertEqual(old.read_bytes(), b"keep\n")
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, old})
+                self.check(["--to", "xml", "-i", fix, source])
+                data = source.read_bytes()
+                self.assertEqual(data, b'<?xml version="1.0" encoding="UTF-8"?>\n' + changed)
+                node = ET.fromstring(data)
+                self.assertEqual((node.text, node.attrib), ("café", {"encoding": "latin"}))
+
+        for attr in ("", ' encoding="UTF-8"', ' encoding="utf-8"'):
+            decl = f'<?xml version="1.0"{attr}?>\n'.encode()
+            self.check(["--from", "xml", "--to", "xml", edit], decl + root, decl + changed)
 
     def test_xml_declaration_and_special_nodes(self):
         for separator in (b" ", b"\t", b"\r", b"\n", b"\r\n"):

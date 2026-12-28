@@ -173,6 +173,34 @@ For a focused check, run `python3 tests/agent_cli.py ./bazel-bin/rjaq`.
 Use `./scripts/test.sh` for broader coverage. The [development guide](docs/development.md#tests)
 explains how to compare results with jq and jaq.
 
+### Replay the long-log checks
+
+Hosted `core` reuses the proof-checked CLI. To run just its 61 long-log
+cases offline on Linux, use the same build, GNU time and a fresh output
+path. The runner generates local inputs and records 109 samples. Reading
+the report checks the digest and results without running the CLI.
+
+```sh
+cmp bazel-bin/rjaq bazel-bin/rjaq.verdict
+sha=$(sha256sum < bazel-bin/rjaq.verdict | cut -d' ' -f1)
+python3 scripts/long_logs.py run bazel-bin/rjaq --sha256 "$sha" --output logs.json
+python3 scripts/long_logs.py read logs.json --sha256 "$sha"
+```
+
+Add `--case csv-2097152-skip-before` to both commands to inspect that case
+with its 64 KiB control. A focused report cannot pass the full check.
+Keep the first failure and its replay command.
+
+The gate checks exact bytes, row counts and exits. For small outputs,
+each peak must stay below 8,192 KiB. When the skipped field grows from
+64 KiB to 2 MiB, the median of three peaks may grow by at most 1,024 KiB
+for each CSV and TSV projection or field count. Returning a large value
+or a full record has a separate size-dependent bound. With a 65,536-byte
+group budget, two keys must fit in memory. For 30,000 distinct keys,
+spilling must occur when allowed and `--no-spill` must exit 5 with
+`spill_disabled` and no output. The checks use raw KiB and bytes.
+Elapsed time is recorded separately.
+
 ## Translation review
 
 Either language can lead a change. Keep the paired section and its links current

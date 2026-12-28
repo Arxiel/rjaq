@@ -55,6 +55,7 @@ impl Plan<'_> {
 pub(crate) enum Reason {
     Format(String),
     SequenceFormat,
+    RowFormat,
     StreamFormat,
     UnsupportedLimit(Limit),
 }
@@ -70,6 +71,7 @@ impl Rejection {
         match &self.reason {
             Reason::Format(message) => message,
             Reason::SequenceFormat => "--seq requires JSON or raw input",
+            Reason::RowFormat => "--max-row-bytes requires CSV or TSV input",
             Reason::StreamFormat => "--stream requires JSON input",
             Reason::UnsupportedLimit(Limit::Bytes) => aggregate::BUDGET_USAGE,
             Reason::UnsupportedLimit(Limit::Groups) =>
@@ -82,6 +84,9 @@ pub(crate) fn choose<'e>(
     expr: &'e Expr, vars: &Bindings, format: &str, opts: &Options,
 ) -> Result<Plan<'e>, Rejection> {
     cli_formats::check_input(format).map_err(|e| Rejection { reason: Reason::Format(e), category: "io" })?;
+    if opts.max_row_bytes.is_some() && !matches!(format, "csv" | "tsv") {
+        return Err(Rejection { reason: Reason::RowFormat, category: "usage" });
+    }
     if opts.seq && !matches!(format, "json" | "raw" | "raw0") {
         return Err(Rejection { reason: Reason::SequenceFormat, category: "usage" });
     }

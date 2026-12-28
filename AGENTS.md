@@ -99,6 +99,10 @@ inventory diff and run `python3 scripts/check-readmes.py` offline.
 
 ## Version changes
 
+Apply the [version policy](docs/releasing.md#choose-the-version) to the
+changes since the last stable tag. In the candidate PR, record the version
+choice, compatibility impact and evidence for the required scope.
+
 Every version bump must ship a concrete, verifiable improvement. Describe
 the user-visible change in the release notes and include evidence such as
 a regression test, a reproducible measurement or an installation check.

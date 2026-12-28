@@ -141,6 +141,29 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 可单独运行 `python3 tests/agent_cli.py ./bazel-bin/rjaq`，也可用 `./scripts/test.sh`
 运行更完整的测试。与 jq 和 jaq 的对照方法见[开发指南](docs/development.zh-CN.md#测试)。
 
+### 复查长日志用例
+
+托管的 `core` 复用通过证明检查的命令行程序。在 Linux 上单独离线运行这 61 个长日志用例时，
+请使用同一构建、GNU time 和尚不存在的输出路径。脚本在本地生成输入并记录 109 个样本。
+读取报告时会校验摘要和结果，无需运行命令行程序。
+
+```sh
+cmp bazel-bin/rjaq bazel-bin/rjaq.verdict
+sha=$(sha256sum < bazel-bin/rjaq.verdict | cut -d' ' -f1)
+python3 scripts/long_logs.py run bazel-bin/rjaq --sha256 "$sha" --output logs.json
+python3 scripts/long_logs.py read logs.json --sha256 "$sha"
+```
+
+在两条 Python 命令后都加上 `--case csv-2097152-skip-before`，
+可一起复查该用例和 64 KiB 对照。单项报告不能通过完整验收。请保留首次失败结果及其复查命令。
+
+验收逐字节核对输出，并检查行数和退出状态。对于小输出，每次峰值都必须低于 8,192 KiB。
+跳过的字段从 64 KiB 增至 2 MiB 时，CSV 和 TSV 各项列投影或字段计数的三次峰值中位数
+最多可增加 1,024 KiB。返回大值或完整记录时，另按输入大小限制内存。
+分组预算为 65,536 字节时，两个键必须能在内存中处理。遇到 30,000 个不同键时，
+允许溢写则必须发生溢写，使用 `--no-spill` 则必须报告 `spill_disabled`、
+以状态码 5 退出且没有输出。验收使用原始 KiB 和字节数，另记耗时。
+
 ## 翻译评审
 
 英文或中文都可以先改。修改约束、默认值或示例时，同步更新对应章节及链接。

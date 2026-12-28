@@ -1,0 +1,7 @@
+{
+  "ignoredFiles": [
+    "(^|/)docs/[^/]+-benchmarks([.]zh-CN)?[.]svg$",
+    "(^|/)docs/rjaq-(banner|demo|demo-narrow)[.]svg$",
+    "(^|/)docs/rjaq-logo[.]png$"
+  ]
+}

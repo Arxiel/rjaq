@@ -14,6 +14,7 @@ Apply FILTER (default: .) to each input. Read stdin when no files are given.
       --raw-input0          Read NUL-separated strings
       --max-groups N        Limit distinct keys in the first streaming group table with -s
       --max-group-bytes N   Share N bytes across -s group buffers, folds and output
+      --max-row-bytes N     Limit each CSV or TSV record to N bytes before decoding
       --group-stats         Report grouping memory and spill counters as JSON on stderr
       --json-errors         Write CLI errors as JSON on stderr (place before other options)
       --capabilities        List supported long options as JSON (use alone)
@@ -70,6 +71,7 @@ pub struct Options {
     pub seq: bool,
     pub stream: bool,
     pub stream_errors: bool,
+    pub max_row_bytes: Option<usize>,
     pub max_groups: Option<usize>,
     pub max_group_bytes: Option<usize>,
     pub spill_dir: Option<String>,
@@ -208,6 +210,9 @@ impl Options {
                 self.operand(arg)?;
             }
         }
+        if self.tests && self.max_row_bytes.is_some() {
+            return Err("--max-row-bytes conflicts with --run-tests".to_string());
+        }
         if self.check && self.tests {
             return Err("--check conflicts with --run-tests".to_string());
         }
@@ -246,6 +251,11 @@ impl Options {
     declare_options! {
         self, flag, args,
         "null-input" | "n" => self.null_input = true,
+        "max-row-bytes" => {
+            let n = argument(args, flag)?.parse::<usize>().unwrap_or(0);
+            if n == 0 { return Err("--max-row-bytes expects a positive byte count".to_string()); }
+            self.max_row_bytes = Some(n);
+        },
         "max-groups" => {
             self.max_groups = Some(argument(args, flag)?.parse::<usize>()
                 .map_err(|_| "--max-groups expects a nonnegative integer".to_string())?);
