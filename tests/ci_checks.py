@@ -488,6 +488,8 @@ def check_core_timings():
         shutil.copy(ROOT / "scripts/ci.sh", scripts)
         calls = root / "calls"
         summary = root / "step summary.md"
+        (root / "bazel-bin").mkdir()
+        (root / "bazel-bin/rjaq.verdict").touch()
         for name, key in {
             "scripts/setup.sh": "stage=setup",
             "scripts/test.sh": "stage=$1",

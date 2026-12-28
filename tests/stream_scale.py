@@ -1,6 +1,8 @@
 """Linux memory checks for JSON strings, input folds and arrays. Use TMPDIR on a large disk."""
 
 import argparse
+import hashlib
+import json
 from functools import partial
 import os
 from pathlib import Path
@@ -181,7 +183,17 @@ def measure(program, source, flags, query, expected, *, observe=None):
     return peak, None
 
 
-def report(label, peak, flags, query):
+def save_peaks(target, program, peaks):
+    if target is not None:
+        with open(shutil.which(program) or program, "rb") as binary:
+            sha = hashlib.file_digest(binary, "sha256").hexdigest()
+        with target.open("x", encoding="utf-8") as dst:
+            print(json.dumps(dict(sha256=sha, rows=peaks)), file=dst)
+
+
+def report(label, peak, flags, query, *, source=None, expected=None, raw=None):
+    if raw is not None:
+        raw.append([label, [*flags, query], source.stat().st_size, hashlib.sha256(expected).hexdigest(), peak])
     print(f"{label}, {peak / 1024:.2f} MiB peak RSS, {' '.join([*flags, query])}")
 
 
@@ -192,7 +204,7 @@ def write_counters(source, rows):
             out.write(line)
 
 
-def input_pair(program, source, order=INPUT_ROWS, *, observe=None, verbose=False):
+def input_pair(program, source, order=INPUT_ROWS, *, observe=None, verbose=False, raw=None):
     """Keep launch order for replay, but always subtract small from large."""
     peaks = {}
     errors = []
@@ -208,7 +220,7 @@ def input_pair(program, source, order=INPUT_ROWS, *, observe=None, verbose=False
                 peak, error = measure(program, source, flags, query, expected, observe=sample)
             peaks[rows] = peak
             if verbose and peak is not None:
-                report(f"{rows} rows", peak, flags, query)
+                report(f"{rows} rows", peak, flags, query, source=source, expected=expected, raw=raw)
             if error:
                 errors.append(f"{rows} rows: {error}")
     except BaseException:
@@ -234,7 +246,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("program")
     parser.add_argument("--mib", type=int, default=DEFAULT_MIB)
+    parser.add_argument("--raw-peaks", type=Path)
     args = parser.parse_args()
+    raw = [] if args.raw_peaks else None
     if args.mib < 1:
         parser.error("--mib must be positive")
     cases = scenarios(args.mib)
@@ -246,10 +260,10 @@ def main():
                 peak, error = measure(args.program, source, flags, query, expected)
                 if error:
                     raise MeasurementError(f"{label}, {query}: {error}")
-                report(label, peak, flags, query)
+                report(label, peak, flags, query, source=source, expected=expected, raw=raw)
 
         pages = InputPages(args.program)
-        _, _, error = input_pair(args.program, source, observe=pages, verbose=True)
+        _, _, error = input_pair(args.program, source, observe=pages, verbose=True, raw=raw)
         if error:
             raise MeasurementError("\n".join([error, *(pages.describe(n) for n in INPUT_ROWS)]))
 
@@ -290,6 +304,7 @@ def main():
                 out.write(b"," + row)
             out.write(b"]\n")
         run(f"{rows} rows")
+    save_peaks(args.raw_peaks, args.program, raw)
 
 
 if __name__ == "__main__":

@@ -54,6 +54,15 @@
   {
     "path": [
       "Contributing to rjaq [1]",
+      "Test interpreter changes [1]",
+      "Replay the long-log checks [1]"
+    ],
+    "en": "7b72ae98aba52de12d6b898fa14e2882a956809ca4d04d68545e061d0d773f00",
+    "zh-CN": "1245338c3eb34997084b5f213304b3cdf25a5f86e4e9e29cd3a7005524373104"
+  },
+  {
+    "path": [
+      "Contributing to rjaq [1]",
       "Translation review [1]"
     ],
     "en": "1d3b672a56baf780b3746b9317f34a87048d28a749583be644c2b9119f508398",
