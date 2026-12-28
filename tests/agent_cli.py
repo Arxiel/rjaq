@@ -400,6 +400,24 @@ class AgentCLI(unittest.TestCase):
                         status=2, file=dest, message=message))
                     self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
 
+    def test_xml_encoding_errors_precede_root_count(self):
+        direct = "select(.ok) | {t}"
+        plan = run(self.program, ["--explain", "--to", "xml", direct])
+        self.assertEqual(json.loads(plan.stdout)["plan"], "direct")
+        for args, data, message in [
+            (["-n", '[{comment:"--"},{t:"a"},{t:"b"}]'], b"", "invalid XML comment content"),
+            (["-n", '({t:"a"},{t:null})'], b"", "expected XML string"),
+            ([direct], b'{"ok":true,"t":"a"}\n{"ok":true,"t":null}\n', "expected XML string"),
+        ]:
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, "out.xml").write_bytes(b"<old/>\n")
+                p = run(self.program, ["--json-errors", "-o", "out.xml", *args], data, cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                    status=2, file="<stdin>", message=message))
+                self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()},
+                                 {"out.xml": b"<old/>\n"})
+
     def test_xml_roots_are_per_destination(self):
         one = b"<log><a/></log>\n"
         two = b"<log><a/><b/></log>\n"
