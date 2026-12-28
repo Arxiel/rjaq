@@ -363,6 +363,65 @@ def direct_counts(root):
     assert not list(root.iterdir())
 
 
+def conditional_counts(root):
+    query = ("group_by(.model) | map({model:.[0].model,attempts:length,"
+             "solved:(map(select(.resolved))|length)})")
+    rows = wire(dict(model="z" if i % 2 else "a", resolved=i % 3 == 0) for i in range(2048))
+    missing = str(root / "missing")
+    for policy in [(), ("--no-spill",), ("--spill-dir", missing)]:
+        status, out, err = run(rows, query, "--max-group-bytes", "65536",
+                               "--group-stats", "--json-errors", *policy)
+        assert status == 0 and out == (b'[{"model":"a","attempts":1024,"solved":342},'
+                                       b'{"model":"z","attempts":1024,"solved":341}]\n')
+        stats = json.loads(err)
+        assert (stats["input_rows"], stats["group_count"], stats["output_rows"]) == (2048, 2, 1)
+        assert 0 < stats["peak_accumulator_bytes"] <= stats["peak_bytes"] <= 65536
+        assert stats["spill_bytes"] == stats["merge_passes"] == stats["merge_write_bytes"] == 0
+    q = "group_by(.k)|map({id:.[0].k,n:length,t:(map(select(.ok))|length)})"
+    truth = wire(dict(k="x", ok=x) for x in [None, False, True, 0, "", [], {}])
+    truth += b'{"k":"x"}\n{"k":"bad","k":"x","ok":false,"ok":0}\n'
+    assert run(truth * 256, q, "--max-group-bytes", "65536", "--no-spill") == (
+        0, b'[{"id":"x","n":2304,"t":1536}]\n', b"")
+    # Preserve the first spelling in each group and the last repeated field.
+    keys = b'{}\nnull\n{"k":1.00}\n{"k":1,"ok":0}\n{"k":-0.0}\n{"k":0}\n'
+    keys += wire(dict(k=k, ok=True) for k in [False, True, "x", [1], [1.0], {"b": 1, "a": 2}])
+    for variant in [q, q.replace("t:", "id:")]:
+        measured(b"", variant, 1024)
+        measured(keys * 80, variant, 65536, "--no-spill")
+        measured(keys * 80, variant, 1024, "-S", root=root)
+    measured(keys + b"1\n", q, 4096, "--json-errors", error=True)
+    for other in [q.replace(".[0].k", ".[0].ok"), q.replace(".ok", ".ok == true"), q + "|reverse"]:
+        failed(run(truth * 256, other, "--max-group-bytes", "65536", "--no-spill"), 5, b"group buffer")
+
+    # The smallest optional index admits six keys. Stay within the
+    # limit for integer keys even while the final count pair is live.
+    six = wire(dict(k=i, ok=i % 2) for i in range(6)) * 64
+    assert measured(six, q, 2048, "--no-spill")["peak_accumulator_bytes"] > 0
+    failed(run(six, q, "--max-group-bytes", "2047", "--no-spill"), 5, b"group buffer")
+
+    # The first two keys have partial counts when the table fills. Revisit
+    # both after several runs, including a different numeric spelling.
+    prefix = b'{"k":1.00,"ok":0}\n{"k":2,"ok":false}\n' * 100
+    many = prefix + wire(dict(k=i, ok=i % 3 == 0) for i in range(1200))
+    many += b'{"k":1,"ok":true}\n{"k":2,"ok":true}\n'
+    for limit in (1024, 4096):
+        stats = measured(many, q, limit, root=root)
+        assert stats["input_rows"] == 1402 and stats["group_count"] == 1200
+        assert stats["merge_passes"] >= 2 and stats["merge_write_bytes"] > 0
+    flags = ["--max-group-bytes", "4096", "--json-errors"]
+    assert run(many, q, *flags, "--max-groups", "1200") == run(many, q)
+    failed(run(many, q, *flags, full=True), 2, b"spill_io_error")
+    for data, extra, status, code in [
+        (many, ["--max-groups", "1199"], 5, "group_limit_exceeded"),
+        (many, ["--no-spill"], 5, "spill_disabled"),
+        (many, ["--spill-dir", missing], 2, "spill_io_error"),
+        (many + b"[1,]", ["--no-spill"], 5, "invalid_input"),
+    ]:
+        rc, out, err = run(data, q, *flags, "--group-stats", *extra)
+        assert rc == status and not out and json.loads(err)["code"] == code, err
+    assert not list(root.iterdir())
+
+
 def accounting(root):
     failed(run(b"1", "group_by(.)|length", "--group-stats"), 2, b"--max-group-bytes")
     stats = measured(b"1 2 1", "group_by(.) | map(length)", 4096, "--no-spill")
@@ -738,6 +797,7 @@ with tempfile.TemporaryDirectory(prefix="rjaq-spill-") as temp:
     grouped_sum_projection(Path(temp))
     staged_add_errors(Path(temp))
     direct_counts(Path(temp))
+    conditional_counts(Path(temp))
     accounting(Path(temp))
     downstream_summaries(Path(temp))
     nested_fields(Path(temp))

@@ -532,3 +532,5 @@ map(.question | length) | add
 ## [统计 CSV 和 TSV 记录的字节数](benchmark-history/delimited-projection.zh-CN.md#统计-csv-和-tsv-记录的字节数)
 
 ## [在输入结束前读取 YAML](benchmark-history/yaml-stream.zh-CN.md#在输入结束前读取-yaml)
+
+## [受限分组预算下的条件计数](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的条件计数)

@@ -1,0 +1,385 @@
+{
+  "date": "2026-12-28",
+  "tools": {
+    "jq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "documentation": "https://github.com/jqlang/jq/blob/34f7186b86743a083a589741b6cea95293524108/README.md",
+      "sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "same-cli",
+      "note": "Use the same filter and regular-file stdin on the typed workload."
+    },
+    "jaq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "revision": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "documentation": "https://github.com/01mf02/jaq/blob/0ee33bbcf44aed00c91748071e5031e8a5410339/README.md",
+      "sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "same-cli",
+      "note": "Use the same filter and regular-file stdin on the typed workload."
+    },
+    "gojq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "revision": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "documentation": "https://github.com/itchyny/gojq/blob/d12562d5df5ce08fad7b6389861dd3fd9d50d5db/README.md",
+      "sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "sorted-fields",
+      "note": "The fields are serialized in sorted order. Validate that exact shape separately."
+    },
+    "qj": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "revision": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "documentation": "https://github.com/6/qj/blob/67569d66af8cb337b6c33e65060cd0a55385eac2/README.md",
+      "sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}",
+        "{executable}"
+      ],
+      "scope": "same-cli",
+      "note": "Use the same filter and regular-file stdin on the typed workload."
+    },
+    "sjq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "revision": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "documentation": "https://github.com/simdjson/sjq/blob/107f89c40a0b0439dc61b02fdbe211bd62bdc204/README.md",
+      "sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "same-cli",
+      "note": "Use the same filter and regular-file stdin on the typed workload."
+    },
+    "zq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "revision": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "documentation": "https://github.com/Enriquefft/zq/blob/979276c6618148ecebce071527d2daf63f1af2f3/README.md",
+      "sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "whole-array-counts",
+      "note": "The six-row control returned three copies of the whole-array totals instead of three sorted groups."
+    },
+    "mlr": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "documentation": "https://github.com/johnkerl/miller/blob/be73dcd88b96976f06c21e2a2cd9c0f74b653bd5/README.md",
+      "sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "duckdb": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "documentation": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Two SQL threads, string and Boolean columns, memory_limit=2GB."
+    },
+    "polars": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/pola-rs/polars/releases/tag/py-2.2.0",
+      "revision": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+      "documentation": "https://github.com/pola-rs/polars/blob/08b2814ce6386c0efe0fea512912353f42a8b7b6/README.md",
+      "sha256": "8291c1b91b0e6d641ce38ed6baacd42c5cfcf051b5a6af05bcdb016c5b331814",
+      "prefix": [
+        "{python}",
+        "-BIS"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "qsv": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "revision": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "documentation": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/README.md",
+      "sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}:/usr/lib64",
+        "{executable}"
+      ],
+      "scope": "no-final-lf",
+      "note": "Validate the ordered array without the final LF."
+    },
+    "yq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "documentation": "https://github.com/mikefarah/yq/blob/c445872bc57a912fb752f753abb620fd249f8f09/README.md",
+      "sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "fx": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "documentation": "https://github.com/antonmedv/fx/blob/0cd57fae925d65f2f488b227d9c141316859e893/README.md",
+      "sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "dasel": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/TomWright/dasel/releases/tag/v3.12.1",
+      "revision": "10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "documentation": "https://github.com/TomWright/dasel/blob/10a84d04b959afe5121bdbc172b3e50369370ac7/README.md",
+      "sha256": "faa0c23edcd91c400a9ce401a0b2ab0840a969b0c287fef6a79db498e0724001",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "conversion",
+      "note": "The grouped expression rejects raw JSONL. Converting the stream to an array changes the workload."
+    },
+    "jql": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/yamafaktory/jql/releases/tag/jql-v9.0.6",
+      "revision": "3caa45eda5284864d4639317ccea3273874f03c2",
+      "documentation": "https://github.com/yamafaktory/jql/blob/3caa45eda5284864d4639317ccea3273874f03c2/README.md",
+      "sha256": "22d94f90d4e57763ec71fee594c96140bda13eb6d2b50885ed23878aaf7b3a4b",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "no-query",
+      "note": "Projects fields from individual lines. No cross-line grouped count in this selector."
+    },
+    "jg": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/micahkepe/jsongrep/releases/tag/v0.11.0",
+      "revision": "28d55ce89546178b281951aac2cb249762cafc92",
+      "documentation": "https://github.com/micahkepe/jsongrep/blob/28d55ce89546178b281951aac2cb249762cafc92/README.md",
+      "sha256": "4128e481e3a2c22789e3cd65cb75dd243b4c9566b7e64a6d805ef67c6184fcff",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "no-query",
+      "note": "Projects the named fields per row. Counting matches does not provide per-key counts."
+    },
+    "jj": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/tidwall/jj/releases/tag/v1.9.2",
+      "revision": "edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "documentation": "https://github.com/tidwall/jj/blob/edc12d8082f6012a0b3577f3421f18eb42b51a12/README.md",
+      "sha256": "6f5c2dbdb7258b7899c210048db9ad382945be574dc308c2da7b9b6d095047bc",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "no-query",
+      "note": "Projects the two fields. Counting all matches does not group counts by key."
+    },
+    "jp": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/jmespath/jp/releases/tag/0.2.1",
+      "revision": "1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "documentation": "https://github.com/jmespath/jp/blob/1331b6f3cbdbea8820b89eea5b8d1a92148f6b32/README.md",
+      "sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "no-query",
+      "note": "The array projection produces null on the raw stream. The grouped-count expression was rejected."
+    },
+    "qq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "documentation": "https://github.com/JFryy/qq/blob/76cb81f8ab5f38f5dd956082369a5abe416d53d5/README.md",
+      "sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "tq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/commandzero/tq/releases/tag/v0.5.0",
+      "revision": "214b39945989edcfc3b693b21c27bf6c5fd1f366",
+      "documentation": "https://github.com/commandzero/tq/blob/214b39945989edcfc3b693b21c27bf6c5fd1f366/README.md",
+      "sha256": "8c8451aabb4df679893c6e29115406b1c9a9868003b30ec6b9b7e73439b3af1b",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "fq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/wader/fq/releases/tag/v0.18.0",
+      "revision": "6f01e5ba28957801ba6154458c0e89d1eb7e8941",
+      "documentation": "https://github.com/wader/fq/blob/6f01e5ba28957801ba6154458c0e89d1eb7e8941/README.md",
+      "sha256": "c62928ba3387b2b6b172231659fb76248b89f4591a007f479fc9794133ba0acd",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "jello": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/kellyjonbrazil/jello/releases/tag/v2.1.0",
+      "revision": "8af3970366723eb40408ad823edbf2b893e9617e",
+      "documentation": "https://github.com/kellyjonbrazil/jello/blob/8af3970366723eb40408ad823edbf2b893e9617e/README.md",
+      "sha256": "40f99155b0d8e2f813d72bd0d768d1d2679638fa417278dede7e99e0ee99b4fa",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "trdsql": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/noborus/trdsql/releases/tag/v1.2.3",
+      "revision": "d02cd91adc553408935605f09217b5ade48f766d",
+      "documentation": "https://github.com/noborus/trdsql/blob/d02cd91adc553408935605f09217b5ade48f766d/README.md",
+      "sha256": "642cdbab1fbee3a2b7dc68d757c095464e094c2a4a30b57bac0a2111e206a8b8",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "dsq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/multiprocessio/dsq/releases/tag/v0.23.0",
+      "revision": "0ff1a1218f57fbd81d9dae48e82cbe3f24572b88",
+      "documentation": "https://github.com/multiprocessio/dsq/blob/0ff1a1218f57fbd81d9dae48e82cbe3f24572b88/README.md",
+      "sha256": "178486b82817c5821f9946eb1510beae526b66c2b474da4376deff6a0428bb13",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "wrapped-rows",
+      "note": "Validate the ordered row strings in the native result wrapper."
+    },
+    "jsift": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/aikoschurmann/jsift/releases/tag/v3.1.0",
+      "revision": "e931e21c138b8f6a3597f0dea8c41530d797be09",
+      "documentation": "https://github.com/aikoschurmann/jsift/blob/e931e21c138b8f6a3597f0dea8c41530d797be09/README.md",
+      "sha256": "8a92b47b8f0a103577b3527c0dac8576ccdfd3550ab1167112a544659d7705f8",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "boolean-sum",
+      "note": "Text columns in first-seen order sum Boolean values to zero in the three-group control."
+    },
+    "tq-raised": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/commandzero/tq/releases/tag/v0.5.0",
+      "revision": "214b39945989edcfc3b693b21c27bf6c5fd1f366",
+      "documentation": "https://github.com/commandzero/tq/blob/214b39945989edcfc3b693b21c27bf6c5fd1f366/README.md",
+      "sha256": "8c8451aabb4df679893c6e29115406b1c9a9868003b30ec6b9b7e73439b3af1b",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "The default tq query with a 134217728-byte token ceiling. A separate configuration of the same tool."
+    },
+    "duckdb-single": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "documentation": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "One SQL thread, string and Boolean columns, memory_limit=2GB."
+    },
+    "duckdb-eight": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "documentation": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Eight SQL threads, string and Boolean columns, memory_limit=2GB."
+    },
+    "logq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/MnO2/logq/releases/tag/v0.6.1",
+      "revision": "c11d15aca9a2c0be70d1106453fc8ded44cc72b1",
+      "documentation": "https://github.com/MnO2/logq/blob/c11d15aca9a2c0be70d1106453fc8ded44cc72b1/README.md",
+      "sha256": "f8d6e96478974bbeb9d3f5a59392cd61f510aced82fadfc2ddd5ade86359521c",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Use the native filename query on sorted string keys and Boolean flags."
+    },
+    "sq": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/neilotoole/sq/releases/tag/v0.59.0",
+      "revision": "224fc400606720dd9b12e2c21dfc6c8045288443",
+      "documentation": "https://github.com/neilotoole/sq/blob/224fc400606720dd9b12e2c21dfc6c8045288443/README.md",
+      "sha256": "c0518a8985afec162a09d34448dc34e7a9a625fae97318bea52ba9516dad4cdb",
+      "prefix": [
+        "{executable}"
+      ],
+      "scope": "native",
+      "note": "Native SQL with a regular file on stdin. Compare only the typed columns on valid data."
+    },
+    "jdx": {
+      "observed": "2026-12-28",
+      "release": "https://github.com/eladbash/jdx/releases/tag/v0.2.0",
+      "revision": "ebe4c3c880c578069e15245acac5920288fbd5dc",
+      "documentation": "https://github.com/eladbash/jdx/blob/ebe4c3c880c578069e15245acac5920288fbd5dc/README.md",
+      "sha256": "5aa1ace2906a5d808c7fa0347156dc671c79709bb97e31faf55ae2bec0f694af",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}:/usr/lib64",
+        "{executable}"
+      ],
+      "scope": "no-query",
+      "note": "The non-interactive wildcard returns input rows instead of grouping them."
+    }
+  },
+  "extra": [
+    "jonq",
+    "flatjsonl"
+  ],
+  "source_only": [
+    "jqp",
+    "jless",
+    "gron",
+    "pyyaml"
+  ]
+}

@@ -780,7 +780,15 @@
       "Measuring rjaq on AI logs [1]",
       "[Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof) [1]"
     ],
-    "en": "40895fdc911b94cd0c89fe3d0329ca5c2f3430b3cc4a6a14bb758de0cb20894b",
-    "zh-CN": "cb2ddd8ac244722d89f3ae79922edc3d0b2c2db9f2903330a8df3ed22b1aca4c"
+    "en": "7ef8727c69fb5b3850c64e76f2470491985f3e3a9c6e6401737c89968183e589",
+    "zh-CN": "5c9fada44568779a2b818c309b05fbb1b60e3dffdf4b0684f1ee0df65b648dd2"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Counting outcomes under a grouping budget](benchmark-history/repeated-counts.md#counting-outcomes-under-a-grouping-budget) [1]"
+    ],
+    "en": "99212928963f32e3dd0dfb8e41d1c81be637a6426dce2c17952eef952e317617",
+    "zh-CN": "bd20043c466b460aa1d1611bf70198a305adc56f526696ce58e115449d827657"
   }
 ]

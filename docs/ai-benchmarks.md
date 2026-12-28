@@ -548,3 +548,5 @@ English table and copies the archived values to the Chinese tables. Run
 ## [Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records)
 
 ## [Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof)
+
+## [Counting outcomes under a grouping budget](benchmark-history/repeated-counts.md#counting-outcomes-under-a-grouping-budget)
