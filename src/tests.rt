@@ -426,6 +426,22 @@ fn xml_escapes_bare_ampersands_and_preserves_references() {
 
 #[test]
 #[unconfined]
+fn xml_escapes_cdata_terminators_in_adjacent_text() {
+    let node = r#"{"t":"r","a":{"x":"]]>"},"c":["a]]",[">b ","]]&gt;"],{"t":"i"},"]]",">"]}"#;
+    check(
+        "toxml",
+        node,
+        &[r#""<r x=\"]]>\">a]]&gt;b ]]&gt;<i/>]]&gt;</r>""#],
+    );
+    check(
+        "toxml | fromxml | [.a.x, .c[0], .c[2]]",
+        node,
+        &[r#"["]]>","a]]&gt;b ]]&gt;","]]&gt;"]"#],
+    );
+}
+
+#[test]
+#[unconfined]
 fn xml_name_ranges_and_processing_instruction_text() {
     let node = r#"{"t":"🧪","a":{"x":"first","\u1680x":"second"},"c":[{"t":"e\u0301·x"},{"pi":{"target":"a\u203fb","content":"\u3000text"}}]}"#;
     check("toxml | fromxml | .a | [.x, .[\"\\u1680x\"]]", node, &[r#"["first","second"]"#]);
