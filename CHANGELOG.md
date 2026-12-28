@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- XML output writes literal `<` signs in element text as `&lt;`, while keeping
+  existing entity references intact. This prevents successful exports and
+  in-place edits from producing malformed XML.
+
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 
 - JSON sequence recovery now resets unfinished `fromstream` values when a live
