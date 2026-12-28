@@ -1,5 +1,6 @@
 """Compare facts that must survive translation. Review translated prose separately."""
 
+import argparse
 import hashlib
 import json
 import math
@@ -8,6 +9,8 @@ import re
 from statistics import median
 import sys
 
+import readme_demo
+from doc_reviews import check_reviews
 from benchmark_charts import REPORT, TOOLS, charts, read_table
 from doc_pairs import COMMENT, REPOSITORY_BLOB, link_targets, paired_sections, visible_text
 from benchmark_history import check_inventory
@@ -258,7 +261,7 @@ def check_notices(sections):
         raise ValueError("Keep the Rattle attribution identical in both third-party notices")
 
 
-def main():
+def main(refresh=None):
     success = True
     try:
         pairs = paired_sections(report_pending=True)
@@ -281,9 +284,21 @@ def main():
         success = False
     if not success:
         return 1
+    try:
+        readme_demo.main(["--check"])
+        check_reviews(pairs, refresh)
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
     print("Bilingual documentation matches. Benchmark charts are up to date.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--refresh", action="append", nargs=2, metavar=("ENGLISH", "CHINESE"),
+                        help="refresh one reviewed pair after all offline checks pass")
+    args = parser.parse_args()
+    if args.refresh and len(args.refresh) != 1:
+        parser.error("specify --refresh only once")
+    sys.exit(main(args.refresh[0] if args.refresh else None))

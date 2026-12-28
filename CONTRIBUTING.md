@@ -181,11 +181,34 @@ when changing a constraint, default or example. Use the
 Before requesting review, compare the paired diff for negation, defaults,
 limits, units, ordering, code, error text, qualifications and performance
 regressions. Keep runnable commands and their output byte-for-byte equivalent.
+The [section review pilot](https://github.com/Constantine3/rjaq/issues/346)
+covers the two READMEs. Check both languages by hand, including image
+descriptions, expandable examples, output and any new benchmark highlights.
+After reviewing a change, refresh only this pair from the repository root.
+
+```sh
+python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
+```
+
+Review the `README.i18n.json` diff with both pages. Section `0` is the
+preamble with path `[]`. Later paths follow the English heading hierarchy.
+Each label ends in `[n]`, counting identical headings under one parent from
+`1`. Each side has its own SHA-256 of the UTF-8 bytes of
+`json.dumps([level, heading, body], ensure_ascii=False, separators=(",", ":"))`.
+The paired parser reads UTF-8, normalizes CRLF and CR to LF and separates
+the heading level and text. The full body includes blank lines, comments,
+code fences and expected output such as `# true`.
+
+Both modes validate structure, links, examples, terminal illustrations and
+benchmark evidence before checking or refreshing the record. CI reads the
+record without rewriting it. Other pages keep their existing checks.
+Refresh each reviewed pair separately, then run `python3 scripts/check-readmes.py`
+without arguments to check all enrolled records together.
+A refresh records your review. It cannot verify meaning or run the example.
+The `core` job runs the first example against the executable.
+
 Run `python3 scripts/check-readmes.py`, `./scripts/ci.sh check`,
 `python3 tests/ci_checks.py` and `python3 tests/release_checks.py` on Linux.
-The checks help find drift. They cannot establish that the prose means the
-same thing. The section-review record and refresh command remain pending
-under [#346](https://github.com/Constantine3/rjaq/issues/346).
 
 ## Request review
 

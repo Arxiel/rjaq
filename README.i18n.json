@@ -1,0 +1,91 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]"
+    ],
+    "en": "e215d826844cca993f54cd68149586949c16b6089925b336da68067eb934450f",
+    "zh-CN": "efa48c07461953bb3c015524c4ffcfaa854ac8c47a140ed4e90ea097d59948d3"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Install [1]"
+    ],
+    "en": "f7eb43355a51f6e4d2637db568ca52403facbcb093ba7e685f39c5ce92acdfbb",
+    "zh-CN": "f359e2495bec8446b4b01ad41bfbde92a0b9ee3381a7b1f17aae19ab7662e152"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Benchmarks [1]"
+    ],
+    "en": "7c3ae31eb2c7b614d0290e5725b97d25d5e23a32ad9713df4c341ce6f41dc8e4",
+    "zh-CN": "21a3d725dde0b5d82b4b822c91e4d559b70a35256a787e4d0d4e263c90f95289"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]"
+    ],
+    "en": "963da48fa60bd361a3f4f6bb3dc9f74e1063fff707b7ee39cf99c55846223793",
+    "zh-CN": "0e72e5098fd6dacaf0d34db0fa1a9380418f75dc0b88a11f76cecc535b34e80b"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]",
+      "Did the retry work? [1]"
+    ],
+    "en": "4852c9a277c446a71501f043cbfc67c9d2e4d444d38c6deb417b2c1018a5774d",
+    "zh-CN": "cba5ebab07022a5a35f8c1b377c6128483a5b3d1d3f3e85eb61df3dae918d5b1"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]",
+      "Which MCP call needs a status check? [1]"
+    ],
+    "en": "5620739b1d7fdc1745d8ebeb1f9b382bf9516a04ba51db83c486d167ccd2c390",
+    "zh-CN": "46ee61eb8b96f5a6ceb3981e7d2ce677c0306c07974d8c8396280eb71b192cf7"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]",
+      "Which agent used more tokens? [1]"
+    ],
+    "en": "1574349e728a6885293d433e2e9511142b9e500dfc960298060805d3d458b5c0",
+    "zh-CN": "aa6c51e01f72b884967078cac51e986792be74a7cc378c96bc5c2c249e4d23ce"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]",
+      "How many tokens did the model use? [1]"
+    ],
+    "en": "1b91714806d439f3600dc2a07362669950bb8b2febf859bb518c3a1d85ce08a2",
+    "zh-CN": "978559b44a85c1b03692ada040cf6eade22f6e69c1505a7dd1a3565b4e32665b"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Agent workflows [1]",
+      "Where did the run fail? [1]"
+    ],
+    "en": "e0ba1f8e380efe9e4d5da2196ff9e50927265e9812248d69694ef7361c5fcdc2",
+    "zh-CN": "73e7564cd26e3781dbe5fe9ff1cf0331fd7408e9f337362a2d02cc8349054bc7"
+  },
+  {
+    "path": [
+      "<img src=\"docs/rjaq-banner.svg\" width=\"100%\" alt=\"rjaq\"> [1]",
+      "Built with Rattle [1]"
+    ],
+    "en": "084cdb078687e9fe04bc5f457b7394663d764c2c54e50d3e27e06d8571e10109",
+    "zh-CN": "5dc487e5e88e83c91c82143272ff440392a0edabfc2fba27cb9dd578f1980e63"
+  }
+]

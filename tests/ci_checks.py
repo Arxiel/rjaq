@@ -12,6 +12,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
+from doc_review_checks import check_readme_reviews, refresh_fixture
 from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
@@ -252,6 +253,7 @@ printf true
     register.write_text(json.dumps(inventory))
     for home, target in zip(homes, ("build%20notes.md#build-it-1", "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1")):
         home.write_text(home.read_text() + f"\n[Build](docs/moved/{target}) [First](docs/moved/{target[:-2]})\n")
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
 
     def reject(path, old, new, diagnostic):
@@ -276,6 +278,7 @@ printf true
         home.write_text(original + f"\n\n[Guide][ref] [Guide](docs/guide{suffix}.md 'guide')\n\n"
                         f"[ref]: docs/guide{suffix}.md (guide)\n\n"
                         "See `[ref]: missing.md` for an example.\n")
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
     for target in ("SECURITY.md#absent", "docs/absent.md", "SECURITY.md#security-policy"):
         if "SECURITY.md" not in inventory["pending"] and target.startswith("SECURITY.md"):
@@ -283,6 +286,7 @@ printf true
         for home, original in zip(homes, saved):
             home.write_text(original + f"\n[Report]({main}{target})\n")
         if target.endswith("#security-policy"):
+            refresh_fixture(work)
             check(0, "Benchmark charts are up to date")
         else:
             check(1, f"README.md -> {main}{target}")
@@ -316,8 +320,10 @@ printf true
             reject(home, switch, hidden, f"{home.name} must switch to")
         original = home.read_text()
         home.write_text(original.replace(switch, "\\\\" + switch, 1))
+        refresh_fixture(work)
         check(0, "Benchmark charts are up to date")
         home.write_text(original)
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
 
     for command, path in (("rjaq -cs --max-group-bytes 1048576 \\", homes[1]), ("    echo example \\", zh)):
@@ -363,6 +369,7 @@ printf true
 
     for home in homes:
         shutil.copy(ROOT / home.name, home)
+    shutil.copy(ROOT / "README.i18n.json", work)
     moved.rename(docs / "archive")
     check(1, "Missing required documentation pair: docs/moved/build notes.md")
     inventory["required"][-1] = "docs/archive/build notes.md"
@@ -899,7 +906,7 @@ def main():
         work = Path(tmp)
         for directory in ("src", "scripts", "docs", "Formula", ".github", "examples", "tests", "proofs"):
             shutil.copytree(ROOT / directory, work / directory, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, work)
 
         def check(code, diagnostic):
@@ -956,6 +963,7 @@ def main():
         changelog.write_text(original)
         check_inventory(work, check)
         check_community(work, check)
+        check_readme_reviews(work, check)
         check_pages(work, check)
         check_compatibility(work, check)
         check_benchmarks(work, check)

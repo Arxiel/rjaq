@@ -148,10 +148,29 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 请求评审前，对照两侧差异，核查否定、默认值、限制、单位、顺序、代码、
 错误文本、限定条件和性能退化。可运行命令及其输出须逐字节一致。
+[逐节评审试点](https://github.com/Constantine3/rjaq/issues/346)覆盖两份 README。
+请人工对照两种语言，包括图片说明、折叠示例、输出和新增的横评亮点。
+审阅改动后，在仓库根目录运行以下命令，只刷新这一对页面的记录。
+
+```sh
+python3 scripts/check-readmes.py --refresh README.md README.zh-CN.md
+```
+
+请结合两份页面审阅 `README.i18n.json` 的差异。第 `0` 节是前言，路径为 `[]`。
+后续路径按英文标题层级排列。各级标题末尾的 `[n]` 表示同一父标题下同名标题
+第几次出现，从 `1` 开始。中英文各自计算
+`json.dumps([level, heading, body], ensure_ascii=False, separators=(",", ":"))`
+的 UTF-8 字节所对应的 SHA-256。双语解析器以 UTF-8 读取文件，将 CRLF 和 CR
+统一为 LF，并分离标题级别和文字。正文完整保留空行、注释、代码围栏和
+`# true` 等预期输出。
+
+校验和刷新记录前，脚本都会先检查结构、链接、示例、终端演示图和基准证据。
+CI 只读记录，其他页面仍须通过现有检查。逐对审阅并刷新后，不带参数运行
+`python3 scripts/check-readmes.py`，一次核对所有已登记的记录。刷新只记录人工审阅结果，
+无法判断译文是否同义，也不会执行示例。`core` 任务会用实际程序运行首个示例。
+
 在 Linux 上运行 `python3 scripts/check-readmes.py`、`./scripts/ci.sh check`、
 `python3 tests/ci_checks.py` 和 `python3 tests/release_checks.py`。
-这些检查有助于发现偏差，无法证明译文与原文同义。逐节评审记录和刷新命令仍待
-[#346](https://github.com/Constantine3/rjaq/issues/346) 完成。
 
 ## 请求评审
 
