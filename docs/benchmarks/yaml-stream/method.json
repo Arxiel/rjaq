@@ -1,0 +1,532 @@
+{
+  "observed": "2026-12-28T04:59:01+00:00",
+  "cpu": 16,
+  "sibling": 17,
+  "platform": "x86_64",
+  "system": "Linux",
+  "release": "6.6.119-49.27.tl4.x86_64",
+  "processors": [
+    "AMD EPYC 9K65 192-Core Processor"
+  ],
+  "gnu_time": "time (GNU Time) 1.9",
+  "wall_clock": "CLOCK_MONOTONIC",
+  "rounds": 7,
+  "open_seconds": 0.75,
+  "timeout_seconds": 45,
+  "programs": {
+    "before": {
+      "revision": "c5ca3ffedad2373dfa9adf6dd893508cdd6b5cec",
+      "tree": "4a8d680d3537da6bcc7234a7e6528be5a704fe67",
+      "src": "460c680d7377c6b6f0140820e500e29091bfe546",
+      "sha256": "2a835095cf17012f4c7f715552a495bc51d56f097901281fa488942691638c42"
+    },
+    "stream": {
+      "revision": "a393d5a28a527be26df7b9232ba2c1272417a9a0",
+      "tree": "4665557dfd2f1f6557d23c1da957cc92b86d8062",
+      "src": "9e32bceacedef7e50bf69bd9b52ffd04b31cca9a",
+      "sha256": "0b2140995086191604e54d548185702439ae845ebf9d65c5adcce78e4ab0c5d2"
+    },
+    "ordinary": {
+      "revision": "a393d5a28a527be26df7b9232ba2c1272417a9a0",
+      "tree": "4665557dfd2f1f6557d23c1da957cc92b86d8062",
+      "src": "9e32bceacedef7e50bf69bd9b52ffd04b31cca9a",
+      "sha256": "0b2140995086191604e54d548185702439ae845ebf9d65c5adcce78e4ab0c5d2"
+    }
+  },
+  "readers": {
+    "stable": {
+      "row": [
+        "{rjaq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{rjaq}",
+        "--from",
+        "yaml",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{rjaq}",
+        "--from",
+        "yaml",
+        "-nc",
+        "first(inputs)"
+      ],
+      "flush": [
+        "{rjaq}",
+        "--from",
+        "yaml",
+        "--unbuffered",
+        "-c",
+        "."
+      ]
+    },
+    "before": {
+      "row": [
+        "{before}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{before}",
+        "--from",
+        "yaml",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{before}",
+        "--from",
+        "yaml",
+        "-nc",
+        "first(inputs)"
+      ],
+      "flush": [
+        "{before}",
+        "--from",
+        "yaml",
+        "--unbuffered",
+        "-c",
+        "."
+      ]
+    },
+    "ordinary": {
+      "row": [
+        "{ordinary}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{ordinary}",
+        "--from",
+        "yaml",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{ordinary}",
+        "--from",
+        "yaml",
+        "-nc",
+        "first(inputs)"
+      ],
+      "flush": [
+        "{ordinary}",
+        "--from",
+        "yaml",
+        "--unbuffered",
+        "-c",
+        "."
+      ]
+    },
+    "stream": {
+      "row": [
+        "{stream}",
+        "--from",
+        "yaml-stream",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{stream}",
+        "--from",
+        "yaml-stream",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{stream}",
+        "--from",
+        "yaml-stream",
+        "-nc",
+        "first(inputs)"
+      ],
+      "flush": [
+        "{stream}",
+        "--from",
+        "yaml-stream",
+        "--unbuffered",
+        "-c",
+        "."
+      ]
+    },
+    "jaq": {
+      "row": [
+        "{jaq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{jaq}",
+        "--from",
+        "yaml",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{jaq}",
+        "--from",
+        "yaml",
+        "-c",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "gojq": {
+      "row": [
+        "{gojq}",
+        "--yaml-input",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{gojq}",
+        "--yaml-input",
+        "-c",
+        ".id"
+      ],
+      "first": [
+        "{gojq}",
+        "--yaml-input",
+        "-c",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "yq": {
+      "row": [
+        "{yq}",
+        "-p=yaml",
+        "-o=json",
+        "-I=0",
+        ".",
+        "-"
+      ],
+      "id": [
+        "{yq}",
+        "-p=yaml",
+        "-o=json",
+        "-I=0",
+        ".id",
+        "-"
+      ]
+    },
+    "mlr": {
+      "row": [
+        "{mlr}",
+        "--iyaml",
+        "--ojsonl",
+        "cat"
+      ],
+      "id": [
+        "{mlr}",
+        "--iyaml",
+        "--onidx",
+        "cut",
+        "-f",
+        "id"
+      ]
+    },
+    "fx": {
+      "row": [
+        "{fx}",
+        "--yaml",
+        "JSON.stringify"
+      ],
+      "id": [
+        "{fx}",
+        "--yaml",
+        ".id"
+      ]
+    },
+    "dasel": {
+      "row": [
+        "{dasel}",
+        "query",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "--root",
+        "--compact"
+      ],
+      "id": [
+        "{dasel}",
+        "query",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "--compact",
+        "id"
+      ]
+    },
+    "jg": {
+      "row": [
+        "{jg}",
+        "--compact",
+        "-f",
+        "yaml",
+        "-o",
+        "json",
+        ""
+      ],
+      "id": [
+        "{jg}",
+        "--porcelain",
+        "-f",
+        "yaml",
+        "-o",
+        "json",
+        "id"
+      ]
+    },
+    "qq": {
+      "row": [
+        "{qq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "."
+      ],
+      "id": [
+        "{qq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "if type == \"array\" then .[].id else .id end"
+      ],
+      "first": [
+        "{qq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "tq": {
+      "row": [
+        "{tq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "--unbuffered",
+        "."
+      ],
+      "id": [
+        "{tq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "--unbuffered",
+        ".id"
+      ],
+      "first": [
+        "{tq}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "-c",
+        "--unbuffered",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "fq": {
+      "row": [
+        "{fq}",
+        "-d",
+        "yaml",
+        "-c",
+        "-V",
+        "."
+      ],
+      "id": [
+        "{fq}",
+        "-d",
+        "yaml",
+        "-c",
+        "-V",
+        ".id"
+      ],
+      "first": [
+        "{fq}",
+        "-d",
+        "yaml",
+        "-c",
+        "-V",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "trdsql": {
+      "row": [
+        "{trdsql}",
+        "-iyaml",
+        "-ojson",
+        "select * from stdin"
+      ],
+      "id": [
+        "{trdsql}",
+        "-iyaml",
+        "-oraw",
+        "select cast(id as integer) from stdin order by rowid"
+      ]
+    },
+    "dsq": {
+      "row": [
+        "{dsq}",
+        "-s",
+        "yaml",
+        "select * from {}"
+      ],
+      "id": [
+        "{dsq}",
+        "-s",
+        "yaml",
+        "select id from {}"
+      ]
+    },
+    "jdx": {
+      "row": [
+        "{jdx}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "--non-interactive",
+        "-Q",
+        "."
+      ],
+      "id": [
+        "{jdx}",
+        "-i",
+        "yaml",
+        "-o",
+        "json",
+        "--non-interactive",
+        "-Q",
+        ".id"
+      ]
+    },
+    "kislyuk": {
+      "row": [
+        "{python}",
+        "-BIS",
+        "-c",
+        "import sys;sys.path.insert(0,\"{local}/yamlpy\");from yq import cli;cli()",
+        "-c",
+        "--unbuffered",
+        "."
+      ],
+      "id": [
+        "{python}",
+        "-BIS",
+        "-c",
+        "import sys;sys.path.insert(0,\"{local}/yamlpy\");from yq import cli;cli()",
+        "-c",
+        "--unbuffered",
+        ".id"
+      ],
+      "first": [
+        "{python}",
+        "-BIS",
+        "-c",
+        "import sys;sys.path.insert(0,\"{local}/yamlpy\");from yq import cli;cli()",
+        "-c",
+        "--unbuffered",
+        "-n",
+        "first(inputs)"
+      ]
+    },
+    "yaml-js": {
+      "row": [
+        "{node}",
+        "-e",
+        "const y=require(process.argv[1]); for (const v of y.parseAllDocuments(require('fs').readFileSync(0,'utf8'))) { if(v.errors.length) throw v.errors[0]; console.log(JSON.stringify(v.toJS())); }",
+        "{local}/node/yaml/package"
+      ],
+      "id": [
+        "{node}",
+        "-e",
+        "const y=require(process.argv[1]); for (const v of y.parseAllDocuments(require('fs').readFileSync(0,'utf8'))) { if(v.errors.length) throw v.errors[0]; console.log(JSON.stringify(v.toJS().id)); }",
+        "{local}/node/yaml/package"
+      ]
+    },
+    "js-yaml": {
+      "row": [
+        "{node}",
+        "-e",
+        "const y=require(process.argv[1]); y.loadAll(require('fs').readFileSync(0,'utf8'), v=>console.log(JSON.stringify(v)));",
+        "{local}/node/js-yaml/package/dist/js-yaml.cjs.js"
+      ],
+      "id": [
+        "{node}",
+        "-e",
+        "const y=require(process.argv[1]); y.loadAll(require('fs').readFileSync(0,'utf8'), v=>console.log(JSON.stringify(v.id)));",
+        "{local}/node/js-yaml/package/dist/js-yaml.cjs.js"
+      ]
+    },
+    "pyyaml": {
+      "row": [
+        "{python}",
+        "-BIS",
+        "-c",
+        "import sys,json;sys.path.insert(0,'{local}/yamlpy');import yaml\nfor v in yaml.safe_load_all(sys.stdin.buffer): print(json.dumps(v,separators=(\",\",\":\"),ensure_ascii=False),flush=True)"
+      ],
+      "id": [
+        "{python}",
+        "-BIS",
+        "-c",
+        "import sys,json;sys.path.insert(0,'{local}/yamlpy');import yaml\nfor v in yaml.safe_load_all(sys.stdin.buffer): print(json.dumps(v['id'],separators=(\",\",\":\"),ensure_ascii=False),flush=True)"
+      ]
+    }
+  },
+  "scripts": {
+    "replay.py": "d6d381810257b04c7a8647fc561b68e1cf01195470d61f308b187f66c6ce9fea",
+    "cases.py": "08b53668afbf1a5d42edb372cc2175bf3f75d3f06ba0da01b146058860cc131f"
+  },
+  "files": {
+    "few": {
+      "documents": 128,
+      "width": 2048,
+      "sha256": "540bd5d35215d159abbbfc4b596537f794eec8926514dea8b63febdfec3aa98f",
+      "out_sha256": "1abb39224f6060360f5496650d517647668639c968d65a54baa4fefe032fb6e9"
+    },
+    "many": {
+      "documents": 4096,
+      "width": 2048,
+      "sha256": "27b313ae93da51f29615a44e834248c27a635b62f8699678d877b452d44474fc",
+      "out_sha256": "2cf645aec1ff09ceac94895976db7d23ae80271c8af1e11cf353f416f09ad77e"
+    },
+    "wide": {
+      "documents": 1,
+      "width": 8388608,
+      "sha256": "54974c6aaa495a484ea80be1eb7e362b9497a49a2d2a9c87194905070347c7cb",
+      "out_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  },
+  "interpreter": "3.15.3"
+}

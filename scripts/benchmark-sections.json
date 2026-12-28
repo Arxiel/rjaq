@@ -129,6 +129,9 @@
     },
     "docs/benchmark-history/delimited-projection.md": {
       "skipping-wide-csv-and-tsv-fields": "跳过宽大的-csv-和-tsv-字段"
+    },
+    "docs/benchmark-history/yaml-stream.md": {
+      "reading-yaml-before-eof": "在输入结束前读取-yaml"
     }
   },
   "sections": {
@@ -470,12 +473,19 @@
       "docs/benchmarks/delimited-projection/extras/raised.json",
       "docs/benchmarks/delimited-projection/extras/escaped.json",
       "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json"
+    ],
+    "reading-yaml-before-eof": [
+      2,
+      "docs/benchmarks/yaml-stream/method.json",
+      "docs/benchmarks/yaml-stream/survey.json",
+      "docs/benchmarks/yaml-stream/samples.jsonl"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#reading-yaml-before-eof",
       "#skipping-wide-csv-and-tsv-fields",
       "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",

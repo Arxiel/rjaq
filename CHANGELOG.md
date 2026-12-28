@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- `--from yaml-stream` can deliver a completed YAML document while the writer
+  keeps the pipe open. In the [4,096-document test](docs/ai-benchmarks.md#reading-yaml-before-eof),
+  peak RSS fell from 11,128 to 2,684 KiB and elapsed time rose from 18.65 to 24.29 ms.
+  Earlier output survives a later input error. Large documents still need memory.
 - CSV and TSV readers can skip large fields when counting columns with
   `length` or selecting one column such as `.[0]`. In the [16 MiB example](docs/ai-benchmarks.md#skipping-wide-csv-and-tsv-fields),
   peak RSS fell from 35,428 to 2,352 KiB. Returning a large value still needs

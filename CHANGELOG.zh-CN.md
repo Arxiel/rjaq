@@ -10,6 +10,10 @@
 
 ## 尚未发布
 
+- `--from yaml-stream` 可在写入方保持管道打开时返回已读完的 YAML 文档。
+  在 [4,096 份文档的测试](docs/ai-benchmarks.zh-CN.md#在输入结束前读取-yaml)中，
+  峰值 RSS 从 11,128 KiB 降至 2,684 KiB，耗时从 18.65 ms 增至 24.29 ms。
+  后续输入出错时保留已有输出。大文档仍需占用内存。
 - 读取 CSV 和 TSV 时，用 `length` 统计列数或用 `.[0]` 等查询选取一列可跳过大字段。
   [16 MiB 示例](docs/ai-benchmarks.zh-CN.md#跳过宽大的-csv-和-tsv-字段)的峰值 RSS 从 35,428 KiB 降至 2,352 KiB。
   返回大字段仍需内存，读取 CSV 整行的耗时从 55.01 ms 增至 58.23 ms。

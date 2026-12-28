@@ -16,7 +16,7 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md) · [Grouped and filtered sums](benchmark-history/grouped-and-filtered-sums.md) · [Indexed summaries and selection](benchmark-history/indexed-summaries-and-selection.md)
 
-[Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md)
+[Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md) · [YAML document boundaries](benchmark-history/yaml-stream.md)
 
 ## Upgrade measurements for group and projection queries
 
@@ -547,3 +547,7 @@ English table and copies the archived values to the Chinese tables. Run
 ## Skipping wide CSV and TSV fields
 
 [Delimited columns](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
+
+## Reading YAML before EOF
+
+[YAML document boundaries](benchmark-history/yaml-stream.md#reading-yaml-before-eof)

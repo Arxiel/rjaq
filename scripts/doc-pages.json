@@ -21,6 +21,7 @@
     "docs/benchmark-history/sums-and-folds.md",
     "docs/benchmark-history/traces-and-joins.md",
     "docs/benchmark-history/upgrades-and-tools.md",
+    "docs/benchmark-history/yaml-stream.md",
     "docs/benchmarks/repeated-counts/final/report.md",
     "docs/compatibility.md",
     "docs/development.md",

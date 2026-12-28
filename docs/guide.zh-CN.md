@@ -189,8 +189,8 @@ rjaq --explain -s --max-group-bytes 4194304 'group_by(.id) | map(length)'
   `format` 是推断出的输入格式，或由 `--from` 指定的格式。
 - `plan` 表示读取策略，取值包括 `records`、`path`、`fields`、
   `direct`、`summary`、`events`、`projected-events` 和 `aggregate`。
-- 读取器可增量处理输入时，`streaming` 为真。普通整批读取、空输入模式和需要
-  读取完整文本的 YAML、XML、TOML 均为假。增量折叠也可能等到输入结束才输出。
+- 读取器可增量处理输入时，`streaming` 为真。普通整批读取、空输入模式、
+  `--from yaml`、XML 和 TOML 均为假。增量折叠也可能等到输入结束才输出。
 - 首层分组表支持限制时，`group_limits` 为真，即使当前没有设置限制。
   使用 `-s` 时，`length` 和 `group_by(.k) | length` 都使用 `aggregate`，
   只有后者支持限制。
@@ -308,6 +308,18 @@ printf 'a = 1\n' | rjaq -cs --from toml .
 printf 'a = 1\n' | rjaq -cs --from toml '[.]'
 # [{"a":1}]
 ```
+
+### 在管道关闭前读取 YAML
+
+运行 `rjaq --from yaml-stream --unbuffered -c .` 可逐份查看已读完的文档。
+让 `...` 单独成行并换行，或以 `---` 后接空格、制表符或换行开始下一份文档。
+末份文档没有边界时需等到输入结束。用 `-nc 'first(inputs)'` 可以提前退出。
+每份文档单独解析锚点。后续语法或 UTF-8 错误不会撤回已写到标准输出的值。
+`-i` 失败时保留该文件原样。输出 YAML 请用 `--to yaml`。
+内存用量取决于当前文档和保留的值。`-s` 会收集整个文件的输入。
+使用 `.` 时，`--explain` 显示 `"plan":"records"` 和 `"streaming":true`。
+不能与 `--stream`、`--seq` 合用。
+此模式仅用于输入。`--from yaml`、`.yaml`、`.yml` 和 `fromyaml` 仍读取完整文本。
 
 ### 比较以 LF 或 CRLF 结尾的原始文本行
 
