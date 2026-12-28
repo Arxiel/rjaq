@@ -69,12 +69,15 @@ def general(root):
 
 
 def group_stats(root):
-    """Measure the reporting cost on identical in-memory and spilling inputs."""
-    source = root / "groups.jsonl"
-    source.write_bytes(b"".join(f"{i}\n".encode() for i in range(128)) * 512)
-    expected = compact([512] * 128)
+    """Toggle reporting on identical input within each storage policy."""
     cases = {}
-    for route, limit in [("memory", 16777216), ("spill", 65536)]:
+    # The old and new builds must both spill. 128 keys now fit in 64 KiB,
+    # so vary cardinality while keeping 65,536 rows and both budgets.
+    for route, limit, groups in [("memory", 16777216, 128), ("spill", 65536, 1024)]:
+        source = root / f"groups-{route}.jsonl"
+        repeat = 65536 // groups
+        source.write_bytes(b"".join(f"{i}\n".encode() for i in range(groups)) * repeat)
+        expected = compact([repeat] * groups)
         for state, options in [("off", []), ("on", ["--group-stats"])]:
             args = ["-cs", "--max-group-bytes", str(limit), *options, "group_by(.) | map(length)"]
             cases[f"{route}.{state}"] = Case(source, args, expected,
@@ -107,7 +110,8 @@ def check_stats(data, case, legacy):
     if "merge_passes" in event and (event["merge_passes"] > 0) != case.labels["spill"]:
         raise ValueError("wrong merge behavior")
     # The 0.16.0 control lacks the per-file fields.
-    expected = dict(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
+    groups = 1024 if case.labels["spill"] else 128
+    expected = dict(file="<stdin>", plan="aggregate", input_rows=65536, group_count=groups, output_rows=1)
     if not legacy or event.keys() & expected.keys():
         if any(type(event.get(k)) is not type(v) or event[k] != v for k, v in expected.items()):
             raise ValueError("wrong per-file grouping counters")
