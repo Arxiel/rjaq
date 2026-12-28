@@ -11,9 +11,9 @@ PAIR = ("README.md", "README.zh-CN.md")
 REFRESH = [sys.executable, "scripts/check-readmes.py", "--refresh"]
 
 
-def refresh_fixture(work):
+def refresh_fixture(work, pair=PAIR):
     # Call this only after deliberate edits in a disposable, positive fixture.
-    subprocess.run([*REFRESH, *PAIR], cwd=work, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([*REFRESH, *pair], cwd=work, check=True, stdout=subprocess.DEVNULL)
 
 
 def check_readme_reviews(work, check):
@@ -50,7 +50,8 @@ def check_readme_reviews(work, check):
     original = snapshot()
     check(0, "Benchmark charts are up to date")
     assert snapshot() == original
-    for args in [(), PAIR[:1], PAIR[::-1], ("docs/guide.md", "docs/guide.zh-CN.md"),
+    for args in [(), PAIR[:1], PAIR[::-1], ("docs/guide.md", "docs/scripting.zh-CN.md"),
+                 ("docs/unregistered.md", "docs/unregistered.zh-CN.md"),
                  (*PAIR, "--refresh", *PAIR)]:
         reject_refresh(*args)
 
@@ -149,24 +150,23 @@ def check_readme_reviews(work, check):
         reject_refresh(*PAIR)
         check(1, "Regenerate docs/public-benchmarks.zh-CN.svg")
 
-    # Enroll a second pair in the child only. Both pairs may need review at once.
+    # Both pairs may need review at once. Check the real CLI and inventory.
     other = ("CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md")
     page, sibling = work / other[1], work / "CONTRIBUTING.i18n.json"
 
     def trial(pair=None, error=None):
-        runner = ("import runpy, sys; sys.path.insert(0, 'scripts'); import doc_reviews; "
-                  "doc_reviews.ENROLLED = ('README', 'CONTRIBUTING'); "
-                  "runpy.run_path('scripts/check-readmes.py', run_name='__main__')")
-        args = ["--refresh", *pair] if pair else []
-        result = subprocess.run([sys.executable, "-c", runner, *args], cwd=work, capture_output=True, text=True)
+        args = [sys.executable, "scripts/check-readmes.py"]
+        if pair:
+            args.extend(["--refresh", *pair])
+        result = subprocess.run(args, cwd=work, capture_output=True, text=True)
         assert result.returncode == int(error is not None) and (not error or error in result.stderr), result
 
     with restore(en, page, record, sibling):
         trial(other)
         previous = sibling.read_bytes(), sibling.stat().st_mtime_ns
         en.write_text(en.read_text() + "\nReview this qualification.\n")
-        page.write_text(page.read_text() + "\n请复核这一限制。\n")
         trial(error="README.i18n.json")
+        page.write_text(page.read_text() + "\n请复核这一限制。\n")
         with restore(page):
             page.write_text(page.read_text() + "[坏链接](missing.md)\n")
             trial(PAIR, "CONTRIBUTING.zh-CN.md -> missing.md")
@@ -187,6 +187,10 @@ def check_readme_reviews(work, check):
         for page, first, second in pages:
             page.write_text(page.read_text() + "\n" + first + second + block)
         refresh_fixture(work)
+        with restore(en, zh):
+            for page, first, _ in pages:
+                change(page, first, "")
+            check(1, "surplus review")
         with restore(en):
             change(en, "## First\n", "## Begin\n")
             check(1, "Begin [1]) changed en, English heading path")

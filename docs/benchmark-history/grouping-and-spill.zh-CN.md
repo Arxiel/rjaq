@@ -15,7 +15,7 @@
 第六条使用单独的 JSONL 文件，把一次模型响应中的 2,048 个增量文本片段拼接起来，每个片段为 8 KiB。
 第七条在输出每个嵌套数组时一并给出两项去重计数。
 测试脚本将输出与独立的 Python 参考结果逐字节比对，还要求当时的新版 rjaq
-在这些输入上的峰值 RSS 中位数不超过 16 MiB。
+在这些输入上的峰值 RSS 中位数低于 16 MiB。
 
 ```sh
 taskset -c 22 python3 scripts/bench-ai.py --rjaq /path/to/rjaq-0.14.0 \

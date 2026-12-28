@@ -124,6 +124,17 @@ def anchors(items):
     return result
 
 
+def documentation_files(suffix):
+    """Use the same repository boundary for pages and review records."""
+    for root, directories, files in os.walk("."):
+        if root == ".":
+            # Git metadata and local build/test output are not documentation.
+            directories[:] = [d for d in directories if d not in {".git", "out", ".rattle"}]
+        for name in files:
+            if name.endswith(suffix):
+                yield (Path(root) / name).as_posix()
+
+
 def discover(report_pending):
     # #334: move an English path from pending to required with its translation.
     # A completed pair stays required even if both files and all links vanish.
@@ -135,12 +146,7 @@ def discover(report_pending):
         print(f"Pending translations: {len(pending)}")
         for page, issue in pending.items():
             print(f"  {page} (#{issue})")
-    paths = set()
-    for root, directories, files in os.walk("."):
-        if root == ".":
-            # Git metadata and local build/test output are not documentation.
-            directories[:] = [d for d in directories if d not in {".git", "out", ".rattle"}]
-        paths.update((Path(root) / name).as_posix() for name in files if name.endswith(".md"))
+    paths = set(documentation_files(".md"))
     pairs = {}
     for en in [*required, *pending]:
         if not en.endswith(".md") or en.endswith(".zh-CN.md"):
@@ -317,6 +323,8 @@ def facts(section, source, pairs, destinations):
 def paired_sections(*, report_pending=False):
     """Return checked (English, Chinese) sections by stem in document order."""
     pages, pairs = discover(report_pending)
+    if unpaired := pages.keys() - pairs.keys():
+        raise ValueError(f"Translation required for review: {min(unpaired)}")
     destinations = {path: anchors(items) for path, items in pages.items()}
     checked = {}
     for path, items in pages.items():
