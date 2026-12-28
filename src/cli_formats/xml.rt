@@ -331,24 +331,27 @@ fn starts_reference(s: &str) -> bool {
     }
 }
 
-fn text_piece(out: &mut String, s: &str) {
-    if s.contains('<') {
-        out.push_str(&s.replace('<', "&lt;"));
-    } else {
-        out.push_str(s);
+fn text_piece(out: &mut String, s: &str, element_text: bool) {
+    let less_than = s.contains('<');
+    let terminator = element_text && s.contains("]]>");
+    match (less_than, terminator) {
+        (true, true) => out.push_str(&s.replace('<', "&lt;").replace("]]>", "]]&gt;")),
+        (true, false) => out.push_str(&s.replace('<', "&lt;")),
+        (false, true) => out.push_str(&s.replace("]]>", "]]&gt;")),
+        (false, false) => out.push_str(s),
     }
 }
 
-fn character_data(out: &mut String, s: &str) {
+fn character_data(out: &mut String, s: &str, element_text: bool) {
     // Splitting once keeps successive bare ampersands from searching
     // overlapping suffixes for the same semicolon.
     let mut pieces = s.split('&');
     if let Some(first) = pieces.next() {
-        text_piece(out, first);
+        text_piece(out, first, element_text);
     }
     for piece in pieces {
         out.push_str(if starts_reference(piece) { "&" } else { "&amp;" });
-        text_piece(out, piece);
+        text_piece(out, piece, element_text);
     }
 }
 
@@ -356,7 +359,7 @@ fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), Stri
     for (key, value) in object(attrs)? {
         let raw = text(value)?;
         let mut escaped = String::new();
-        character_data(&mut escaped, raw);
+        character_data(&mut escaped, raw, false);
         let value = escaped.as_str();
         out.push(' ');
         if element { check_name(key, "attribute")?; }
@@ -381,7 +384,7 @@ fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), Stri
 
 fn flush_text(out: &mut String, text: &mut String) {
     if !text.is_empty() {
-        character_data(out, text);
+        character_data(out, text, true);
         text.clear();
     }
 }
