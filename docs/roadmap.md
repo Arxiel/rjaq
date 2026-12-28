@@ -12,14 +12,26 @@ so scripts can discover all 43 long options before sending data.
 with 0.17.0 and verify the new inventory. The [private replay](https://github.com/Constantine3/rjaq/issues/356)
 records unexpected files and whether discovery read standard input.
 
+This release also reduces memory for some indexed lookups, event filters
+and nested sums. It distinguishes read failures from malformed records.
+
+## Next release
+
+[0.19.0 · Memory budgets for long logs · #267](https://github.com/Constantine3/rjaq/issues/267)
+targets lower memory and less temporary I/O when an agent summarizes a long trace.
+The [milestone](https://github.com/Constantine3/rjaq/milestone/8) has no release date.
+
+- Count repeated keys without spilling when the counts fit the grouping budget.
+  Sum array lengths without keeping the contents of every message.
+- Read one CSV or TSV column or count fields without buffering skipped columns.
+  Once the scanner lands, add an optional `--max-row-bytes` limit. The default stays unlimited.
+- Compare memory and spill across two builds, then replay the agreed limits in required CI.
+- Fix XML exports and in-place edits so adjacent text cannot form `]]>`.
+  Escape bare `&` in text and attributes while preserving existing references.
+
 ## Proposals
 
-- [0.19.0 · Memory budgets · #267](https://github.com/Constantine3/rjaq/issues/267).
-  The 0.18.0 release already reduces memory for selected indexed lookups
-  with defaults, event path filters and nested sums. It distinguishes failed
-  record reads from malformed input. Open work includes repeated-key grouping,
-  CSV and TSV column reads, incremental YAML documents, per-record limits
-  and measurements of memory and spill traffic.
+- Incremental YAML input and grouped conditional counts remain optional.
 - [0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302).
   The proposal starts with faster single-core field selection. Opt-in
   parallel processing would preserve output and error order. The default
