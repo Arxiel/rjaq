@@ -24,6 +24,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML file output rejects a second root element before replacing or creating
   the destination, including roots inside arrays or from separate inputs.
   Standard output and `toxml` still accept XML fragments.
+- XML file output rejects character data outside the root element before
+  replacing or creating the destination. XML whitespace around one root stays
+  valid, while standard output and `toxml` still accept fragments.
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.
