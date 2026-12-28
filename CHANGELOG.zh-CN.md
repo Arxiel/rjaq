@@ -10,6 +10,9 @@
 
 ## 尚未发布
 
+- 输出 XML 时，元素文本中的字面 `<` 会写成 `&lt;`，已有的实体引用保持不变，
+  避免成功导出或原地编辑后产生格式错误的 XML。
+
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 
 - JSON 文本序列恢复时，如果实时 `inputs` 事件源后接一条或多条恒等管道，`fromstream`
