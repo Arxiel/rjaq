@@ -13,6 +13,7 @@ from release_ci import published
 
 CLI = ("rjaq", "jq", "jaq", "gojq", "qj", "sjq", "zq")
 NATIVE = ("mlr", "duckdb", "polars", "qsv", "yq", "fx", "dasel", "jql", "jg", "jj", "jp", "qq", "tq")
+LOADER_SUFFIX = {"qj": "", "qsv": ":/usr/lib64", "jdx": ":/usr/lib64"}
 DUCKDB_THREADS = {"duckdb-single": 1, "duckdb": 2, "duckdb-eight": 8}
 RUNS = 5
 SEED = 617
@@ -126,6 +127,11 @@ def check_peers(root, tools):
         require(set(tools[name]["queries"]) == keys, f"{name} workload inventory")
         for key in keys:
             native = tools[name]["queries"][key]
+            require(isinstance(native, dict), f"{name} query")
+            if "args" in native or "reason" not in native:
+                args = native.get("args")
+                require(isinstance(args, list) and args and all(isinstance(arg, str) for arg in args),
+                        f"{name} needs native arguments")
             require(native.get("input", "file") in ("file", "stdin-file"), f"{name} input mode")
             if "reason" in native:
                 require(native["reason"] in ("no-query", "conversion", "no-input"), f"{name} exclusion")
@@ -138,8 +144,9 @@ def check_peers(root, tools):
                 and tool["version"].lower() not in {"latest", "stable", "main", "master"}
                 and "/latest/" not in tool["url"] and isinstance(tool["files"], dict) and "program" not in tool["files"]
                 and all(digest(v) for v in tool["files"].values()), f"{key} incomplete provenance")
-    for name in ("qj", "qsv"):
-        require(tools[name]["loader"] is True and "loader" in tools[name]["files"], f"{name} loader missing")
+        explicit = key in LOADER_SUFFIX
+        require(tool.get("loader", False) is explicit and ("loader" in tool["files"]) == explicit,
+                f"{key} loader mismatch")
 
 
 def check_inventory(root, header, tools):

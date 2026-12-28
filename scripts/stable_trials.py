@@ -17,7 +17,7 @@ import time
 import zipfile
 
 from release_bench import wait_bounded
-from stable_evidence import (MANIFEST, MAX_KIB, RAW, RUNS, SEED, TOOLS, WALL_NS, WORKLOADS,
+from stable_evidence import (LOADER_SUFFIX, MANIFEST, MAX_KIB, RAW, RUNS, SEED, TOOLS, WALL_NS, WORKLOADS,
                              check_inventory, check_programs,
                              read_comparison, read_json, record, require, schedule, sha, summarize, task)
 
@@ -108,11 +108,11 @@ def prefix(name, tool, paths, work):
         require(paths["program"].parent == paths["runtime_init"].parent
                 and paths["runtime_init"].parents[1] == root, "Polars runtime root mismatch")
         return [str(paths["python"]), "-BIS"]
-    if name not in ("qj", "qsv"):
+    if name not in LOADER_SUFFIX:
         return [str(paths["program"])]
     # Check the libraries actually resolved at startup. Merely hashing the named loader misses substitutions.
     loader = paths["loader"]
-    search = str(loader.parent) + (":/usr/lib64" if name == "qsv" else "")
+    search = str(loader.parent) + LOADER_SUFFIX[name]
     command = [str(loader), "--library-path", search]
     probe = subprocess.run([*command, "--list", paths["program"]], cwd=work, env=environment(work),
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=10)

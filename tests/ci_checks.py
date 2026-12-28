@@ -13,6 +13,7 @@ import sys
 import tempfile
 from unittest.mock import patch
 
+from doc_review_checks import check_readme_reviews, refresh_fixture
 from filters import check_floating
 from planner import check_group_limit, group_limit_cases
 
@@ -184,6 +185,14 @@ def check_inventory(work, check):
             shutil.copy(ROOT / path.relative_to(work), path)
         if not migrating:
             zh.write_text(translation)
+    for name in ("docs/ai-benchmarks.md", "docs/benchmark-history/grouping-and-spill.md"):
+        en = work / name
+        zh = en.with_suffix(".zh-CN.md")
+        for page in (en, zh):
+            page.unlink()
+        check(1, f"Missing required documentation pair: {name} and {zh.relative_to(work)}")
+        for page in (en, zh):
+            shutil.copy(ROOT / page.relative_to(work), page)
     check(0, "Benchmark charts are up to date")
 
 
@@ -253,6 +262,7 @@ printf true
     register.write_text(json.dumps(inventory))
     for home, target in zip(homes, ("build%20notes.md#build-it-1", "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1")):
         home.write_text(home.read_text() + f"\n[Build](docs/moved/{target}) [First](docs/moved/{target[:-2]})\n")
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
 
     def reject(path, old, new, diagnostic):
@@ -277,6 +287,7 @@ printf true
         home.write_text(original + f"\n\n[Guide][ref] [Guide](docs/guide{suffix}.md 'guide')\n\n"
                         f"[ref]: docs/guide{suffix}.md (guide)\n\n"
                         "See `[ref]: missing.md` for an example.\n")
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
     for target in ("SECURITY.md#absent", "docs/absent.md", "SECURITY.md#security-policy"):
         if "SECURITY.md" not in inventory["pending"] and target.startswith("SECURITY.md"):
@@ -284,6 +295,7 @@ printf true
         for home, original in zip(homes, saved):
             home.write_text(original + f"\n[Report]({main}{target})\n")
         if target.endswith("#security-policy"):
+            refresh_fixture(work)
             check(0, "Benchmark charts are up to date")
         else:
             check(1, f"README.md -> {main}{target}")
@@ -305,8 +317,11 @@ printf true
     check(1, "is not a checked archive target")
     for page, original in originals.items():
         page.write_text(original)
-    reject(docs / "ai-benchmarks.md", "#scale-with-the-number-of-groups", "#missing-archive-section",
-           "is not a checked archive target")
+    for suffix in ("", ".zh-CN"):
+        reject(docs / f"benchmark-history/grouping-and-spill{suffix}.md", "#scale-with-the-number-of-groups",
+               "#missing-archive-section", "is not a checked archive target")
+    reject(docs / "ai-benchmarks.zh-CN.md", "grouping-and-spill.zh-CN.md#溢写到磁盘",
+           "grouping-and-spill.zh-CN.md#嵌套分组与输出", "docs/ai-benchmarks.zh-CN.md#溢写到磁盘")
     reject(docs / "release-ci.zh-CN.md", "(releasing.zh-CN.md)", "(missing-release.zh-CN.md)",
            "docs/release-ci.zh-CN.md -> missing-release.zh-CN.md")
     switch = "[简体中文](guide.zh-CN.md)"
@@ -317,8 +332,10 @@ printf true
             reject(home, switch, hidden, f"{home.name} must switch to")
         original = home.read_text()
         home.write_text(original.replace(switch, "\\\\" + switch, 1))
+        refresh_fixture(work)
         check(0, "Benchmark charts are up to date")
         home.write_text(original)
+    refresh_fixture(work)
     check(0, "Benchmark charts are up to date")
 
     for command, path in (("rjaq -cs --max-group-bytes 1048576 \\", homes[1]), ("    echo example \\", zh)):
@@ -364,6 +381,7 @@ printf true
 
     for home in homes:
         shutil.copy(ROOT / home.name, home)
+    shutil.copy(ROOT / "README.i18n.json", work)
     moved.rename(docs / "archive")
     check(1, "Missing required documentation pair: docs/moved/build notes.md")
     inventory["required"][-1] = "docs/archive/build notes.md"
@@ -770,7 +788,6 @@ def check_benchmarks(work, check):
     log = work / f"docs/benchmarks/v{version}.jsonl"
     label = f"rjaq {version}"
     link = f"[{label}](benchmarks/v{version}.jsonl)"
-    comparison = f"[{label}](docs/ai-benchmarks.md#stable-releases)"
     docs = [work / name for name in ("README.md", "README.zh-CN.md")]
     row = dict(program="rjaq", version=label, sha256=digest, bytes=7 * 2**20,
                samples=[[5, 2], [1, 6], [3, 4]])
@@ -781,10 +798,14 @@ def check_benchmarks(work, check):
         switch = "[English](README.md) | 简体中文" if doc == docs[1] else "English | [简体中文](README.zh-CN.md)"
         return f"# rjaq\n\n{switch}\n\n"
 
+    def comparison(doc):
+        target = "ai-benchmarks.zh-CN.md#历史稳定版" if doc == docs[1] else "ai-benchmarks.md#stable-releases"
+        return f"[{label}](docs/{target})"
+
     def fixture(kind="current", cli=version, package=version, asset=digest, rows=None):
         report.write_text(re.sub(r"release-benchmark: (current|historical)", "release-benchmark: " + kind, text))
         for doc, suffix in zip(docs, ("", ".zh-CN")):
-            doc.write_text(home(doc) + f"{comparison} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
+            doc.write_text(home(doc) + f"{comparison(doc)} 7.00 MiB, 3.00 ms, 4.00 MiB\n\n"
                            f"![chart](docs/public-benchmarks{suffix}.svg)\n")
         source.write_text(re.sub(r'println!\("rjaq [0-9.]+"\)', f'println!("rjaq {cli}")', original))
         formula.write_text(f'  version "{package}"\n  sha256 "{asset}"\n')
@@ -806,6 +827,28 @@ def check_benchmarks(work, check):
     report.write_text(report.read_text().replace("30.12 / 2.32", "90.12 / 2.32", 1))
     check(1, "differs from docs/benchmarks/")
     shutil.copy(ROOT / "docs/ai-benchmarks.md", report)
+    suite = "| `public` | 24 | 12 | 5 |"
+    assert suite in report.read_text()
+    report.write_text(report.read_text().replace(suite, suite.replace("12", "11")))
+    check(1, "changed the archived suites")
+    shutil.copy(ROOT / "docs/ai-benchmarks.md", report)
+    localized = report.with_suffix(".zh-CN.md")
+    original_zh = localized.read_text()
+    for old, new, diagnostic in [
+        ("30.12 / 2.32", "90.12 / 2.32", "differs from docs/ai-benchmarks.md"),
+        ("读取消息数和最终 token 数", "读取角色", "changed the historical workloads"),
+        ("![公开数据集](public-benchmarks.zh-CN.svg)", "<!-- ![公开数据集](public-benchmarks.zh-CN.svg) -->",
+         "must link public-benchmarks.zh-CN.svg"),
+        ("![公开数据集](public-benchmarks.zh-CN.svg)", "`![公开数据集](public-benchmarks.zh-CN.svg)`",
+         "must link public-benchmarks.zh-CN.svg"),
+        ("public-benchmarks.zh-CN.svg", "public-benchmarks.svg", "must link public-benchmarks.zh-CN.svg"),
+        ("[完整对比](stable-comparison.zh-CN.md)", "完整对比", "must link the full comparison"),
+        ("### 测量记录", "### 测量记录\n<!-- release-benchmark: historical -->", "single marker"),
+    ]:
+        assert old in original_zh
+        localized.write_text(original_zh.replace(old, new, 1))
+        check(1, diagnostic)
+    localized.write_text(original_zh)
     originals = [page.read_text() for page in docs]
     for page, prior, heading in zip(docs, originals, ("## Benchmarks", "## 性能对比")):
         page.write_text(prior.replace(heading + "\n\n", heading + "\n\n999.25 ms\n\n"))
@@ -832,7 +875,7 @@ def check_benchmarks(work, check):
     valid_legacy()
     # A text-only highlight is checked against the samples too.
     for doc in docs:
-        doc.write_text(home(doc) + f"{comparison} 3.00 ms\n")
+        doc.write_text(home(doc) + f"{comparison(doc)} 3.00 ms\n")
     valid_legacy()
     for doc in docs:
         doc.write_text(doc.read_text().replace("3.00 ms", "99.00 ms"))
@@ -858,7 +901,7 @@ def check_benchmarks(work, check):
     for targets in ([docs[0]], [docs[1]], docs):
         fixture()
         for doc in targets:
-            doc.write_text(doc.read_text().replace(comparison, comparison.replace(label, "rjaq 7.7.7")))
+            doc.write_text(doc.read_text().replace(comparison(doc), comparison(doc).replace(label, "rjaq 7.7.7")))
         check(1, f"{targets[0].name} must link the benchmark to the {label} comparison")
     fixture()
     docs[1].write_text(docs[1].read_text().replace(".zh-CN.svg", ".svg"))
@@ -998,7 +1041,7 @@ def main():
         work = Path(tmp)
         for directory in ("src", "scripts", "docs", "Formula", ".github", "examples", "tests", "proofs"):
             shutil.copytree(ROOT / directory, work / directory, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, work)
 
         def check(code, diagnostic):
@@ -1009,11 +1052,17 @@ def main():
             return log
 
         log = check(0, "Benchmark charts are up to date")
-        if "Documentation length (advisory only)" not in log:
+        if "Documentation length by locale" not in log:
             raise AssertionError("ci.sh check skipped the length report")
         register = work / "scripts/doc-pages.json"
         inventory = json.loads(register.read_text())
-        inventory["proposed_lines"]["README.md"] = False
+        # Exercise a real over-limit pair without invalidating its translation records.
+        limits = inventory["line_limits"]
+        size = sum(bool(line.strip()) for line in (work / "README.md").read_bytes().decode("utf-8").split("\n"))
+        limits["README.md"] = size - 1
+        register.write_text(json.dumps(inventory))
+        check(1, f"README.md (en) has {size} nonblank lines (limit {size - 1}, 1 over)")
+        limits["README.md"] = False
         register.write_text(json.dumps(inventory))
         check(1, "README.md needs a positive integer")
         shutil.copy(ROOT / "scripts/doc-pages.json", register)
@@ -1055,6 +1104,7 @@ def main():
         changelog.write_text(original)
         check_inventory(work, check)
         check_community(work, check)
+        check_readme_reviews(work, check)
         check_pages(work, check)
         check_compatibility(work, check)
         check_benchmarks(work, check)

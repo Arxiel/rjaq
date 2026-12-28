@@ -282,6 +282,43 @@ class Comparison(unittest.TestCase):
                 self.read()
             file.write_text(before)
 
+    def test_reviewed_peers_and_exclusion_controls(self):
+        root = Path(__file__).resolve().parents[1]
+        live = evidence.read_json((root / "docs" / evidence.TOOLS).read_bytes())
+        evidence.check_peers(root, live)
+        incomplete = {k: v for k, v in live.items() if k != "logq"}
+        with self.assertRaisesRegex(ValueError, "unreviewed comparison"):
+            evidence.check_peers(root, incomplete)
+        schedule = list(evidence.schedule(live))
+        self.assertEqual((len(schedule), sum(len(g[-1]) for g in schedule)), (17, 175))
+        for name, included in (("logq", set(evidence.WORKLOADS)),
+                               ("sq", {"swe-outcomes", "projection", "wide"}), ("jdx", {"wide"})):
+            queries = live[name]["queries"]
+            self.assertEqual({key for key, q in queries.items() if "reason" not in q}, included)
+            for key in set(queries) - included:
+                control = queries[key]["control"]
+                self.assertEqual(control["status"], queries[key]["reason"])
+                self.assertEqual(evidence.sha(control["fixture_utf8"].encode()), control["source_sha256"])
+                self.assertEqual(evidence.sha(control["expected_utf8"].encode()), control["canonical_sha256"])
+
+    def test_survey_loader_and_query_types(self):
+        tools = copy.deepcopy(self.record[1])
+        del tools["rjaq"]
+        tools["jdx"] = copy.deepcopy(tools["qsv"])
+        lock = self.root / "scripts/stable-peers.sha256"
+        lock.write_text(evidence.peer_digest(tools) + "\n")
+        evidence.check_peers(self.root, tools)
+        for change in (lambda tool: tool.update(loader=1),
+                       lambda tool: tool.pop("loader"),
+                       lambda tool: tool["files"].pop("loader"),
+                       lambda tool: tool["queries"]["projection"].update(args=[True]),
+                       lambda tool: tool["queries"]["wide"].update(args="--non-interactive")):
+            bad = copy.deepcopy(tools)
+            change(bad["jdx"])
+            lock.write_text(evidence.peer_digest(bad) + "\n")
+            with self.subTest(line=change.__code__.co_firstlineno), self.assertRaises(ValueError):
+                evidence.check_peers(self.root, bad)
+
     def test_every_program_and_explicit_loader(self):
         tools = self.record[1]
         paths = {}
@@ -308,6 +345,24 @@ class Runner(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.work = Path(directory.name)
+
+    def test_jdx_and_qsv_use_the_complete_pinned_library_set(self):
+        paths = {key: self.work / key for key in ("program", "loader", "libc")}
+        for path in paths.values():
+            path.touch()
+        tool = {"files": {"loader": "a", "libc": "b"}}
+        for name, dirs in (("qj", str(self.work)), ("qsv", f"{self.work}:/usr/lib64"),
+                           ("jdx", f"{self.work}:/usr/lib64")):
+            with self.subTest(name=name), mock.patch.object(runner.subprocess, "run") as run:
+                probe = run.return_value
+                probe.returncode, probe.stderr = 0, b""
+                probe.stdout = b"".join(f"{k} => {paths[k]} (0xab)\n".encode() for k in tool["files"])
+                expected = [str(paths["loader"]), "--library-path", dirs]
+                self.assertEqual(runner.prefix(name, tool, paths, self.work), [*expected, str(paths["program"])])
+                self.assertEqual(run.call_args.args[0], [*expected, "--list", paths["program"]])
+                probe.stdout = f"libc => {paths['libc']} (0xab)\n".encode()
+                with self.assertRaises(ValueError):
+                    runner.prefix(name, tool, paths, self.work)
 
     def test_public_cache_and_prepared_traces(self):
         src = self.work / "published"

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 524" width="960" height="524" role="img" aria-labelledby="title desc">
-<title id="title">Project JSONL token counts on 1 core · Same command · File redirected to stdin · Release candidate · 2026-12-27</title>
+<title id="title">Project JSONL token counts on 1 core · Same command · File redirected to stdin · Stable release · 2026-12-28</title>
 <desc id="desc">Log scale · Dots show medians. Lines span the full range. Lower is better. 7 verified · 0 others in table</desc>
 <style>
 text { font: 18px system-ui, "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums; fill: #252421 }
@@ -41,16 +41,14 @@ text { font: 18px system-ui, "Noto Sans CJK SC", sans-serif; font-variant-numeri
 </style>
 <rect class="paper" x=".5" y=".5" width="959" height="523" rx="14"/>
 <text x="24" y="37" class="name" text-anchor="start">Project JSONL token counts on 1 core</text>
-<text x="936" y="37" class="foot" text-anchor="end">Release candidate · 2026-12-27</text>
+<text x="936" y="37" class="foot" text-anchor="end">Stable release · 2026-12-28</text>
 <text x="24" y="69" class="detail" text-anchor="start">Same command · File redirected to stdin</text>
 <text x="24" y="112" class="heading" text-anchor="start">Tool</text>
 <text x="254" y="112" class="heading" text-anchor="start">Wall time (ms)</text>
-<text x="254.0" y="143" class="unit" text-anchor="middle">1</text>
+<text x="254.0" y="143" class="unit" text-anchor="middle">10</text>
 <path class="grid" d="M254.0 155V468"/>
-<text x="329.33" y="143" class="unit" text-anchor="middle">10</text>
-<path class="grid" d="M329.33 155V468"/>
-<text x="404.67" y="143" class="unit" text-anchor="middle">100</text>
-<path class="grid" d="M404.67 155V468"/>
+<text x="367.0" y="143" class="unit" text-anchor="middle">100</text>
+<path class="grid" d="M367.0 155V468"/>
 <text x="480.0" y="143" class="unit" text-anchor="middle">1000</text>
 <path class="grid" d="M480.0 155V468"/>
 <text x="620" y="112" class="heading" text-anchor="start">Peak RSS (MiB)</text>
@@ -61,38 +59,38 @@ text { font: 18px system-ui, "Noto Sans CJK SC", sans-serif; font-variant-numeri
 <text x="846.0" y="143" class="unit" text-anchor="middle">100</text>
 <path class="grid" d="M846.0 155V468"/>
 <text x="24" y="188" class="tool focus" text-anchor="start">rjaq</text>
-<g><title>Wall time · 53.94 ms (53.34–54.07)</title><path class="interval selected" d="M384.10 182H384.55"/><circle class="point selected" cx="384.47" cy="182" r="5.5"/></g>
-<text x="574" y="188" class="focus" text-anchor="end">53.94</text>
+<g><title>Wall time · 56.86 ms (56.28–57.15)</title><path class="interval selected" d="M338.79 182H339.54"/><circle class="point selected" cx="339.30" cy="182" r="5.5"/></g>
+<text x="574" y="188" class="focus" text-anchor="end">56.86</text>
 <g><title>Peak RSS · 2.35 MiB (2.35–2.35)</title><path class="interval selected" d="M661.88 182H661.88"/><circle class="point selected" cx="661.88" cy="182" r="5.5"/></g>
 <text x="940" y="188" class="focus" text-anchor="end">2.35</text>
 <text x="24" y="232" class="tool" text-anchor="start">jq</text>
-<g><title>Wall time · 111.47 ms (110.34–114.73)</title><path class="interval" d="M407.89 226H409.16"/><circle class="point" cx="408.22" cy="226" r="5.5"/></g>
-<text x="574" y="232" class="" text-anchor="end">111.47</text>
-<g><title>Peak RSS · 1.95 MiB (1.95–1.95)</title><path class="interval" d="M652.66 226H652.66"/><circle class="point" cx="652.66" cy="226" r="5.5"/></g>
-<text x="940" y="232" class="" text-anchor="end">1.95</text>
+<g><title>Wall time · 116.85 ms (113.06–118.61)</title><path class="interval" d="M373.02 226H375.38"/><circle class="point" cx="374.64" cy="226" r="5.5"/></g>
+<text x="574" y="232" class="" text-anchor="end">116.85</text>
+<g><title>Peak RSS · 2.25 MiB (2.25–2.25)</title><path class="interval" d="M659.71 226H659.71"/><circle class="point" cx="659.71" cy="226" r="5.5"/></g>
+<text x="940" y="232" class="" text-anchor="end">2.25</text>
 <text x="24" y="276" class="tool" text-anchor="start">jaq</text>
-<g><title>Wall time · 108.17 ms (106.57–108.68)</title><path class="interval" d="M406.75 270H407.39"/><circle class="point" cx="407.24" cy="270" r="5.5"/></g>
-<text x="574" y="276" class="" text-anchor="end">108.17</text>
-<g><title>Peak RSS · 10.12 MiB (10.09–10.20)</title><path class="interval" d="M733.46 270H733.99"/><circle class="point" cx="733.59" cy="270" r="5.5"/></g>
-<text x="940" y="276" class="" text-anchor="end">10.12</text>
+<g><title>Wall time · 106.53 ms (106.04–107.93)</title><path class="interval" d="M369.88 270H370.74"/><circle class="point" cx="370.10" cy="270" r="5.5"/></g>
+<text x="574" y="276" class="" text-anchor="end">106.53</text>
+<g><title>Peak RSS · 12.30 MiB (12.27–12.36)</title><path class="interval" d="M743.02 270H743.38"/><circle class="point" cx="743.15" cy="270" r="5.5"/></g>
+<text x="940" y="276" class="" text-anchor="end">12.30</text>
 <text x="24" y="320" class="tool" text-anchor="start">gojq</text>
-<g><title>Wall time · 202.70 ms (201.06–203.13)</title><path class="interval" d="M427.52 314H427.85"/><circle class="point" cx="427.78" cy="314" r="5.5"/></g>
-<text x="574" y="320" class="" text-anchor="end">202.70</text>
-<g><title>Peak RSS · 10.84 MiB (10.78–11.09)</title><path class="interval" d="M736.69 314H738.08"/><circle class="point" cx="736.96" cy="314" r="5.5"/></g>
-<text x="940" y="320" class="" text-anchor="end">10.84</text>
+<g><title>Wall time · 221.59 ms (214.46–225.46)</title><path class="interval" d="M404.44 314H406.90"/><circle class="point" cx="406.05" cy="314" r="5.5"/></g>
+<text x="574" y="320" class="" text-anchor="end">221.59</text>
+<g><title>Peak RSS · 11.03 MiB (10.78–11.28)</title><path class="interval" d="M736.69 314H738.92"/><circle class="point" cx="737.82" cy="314" r="5.5"/></g>
+<text x="940" y="320" class="" text-anchor="end">11.03</text>
 <text x="24" y="364" class="tool" text-anchor="start">qj</text>
-<g><title>Wall time · 15.02 ms (14.19–15.69)</title><path class="interval" d="M340.78 358H344.06"/><circle class="point" cx="342.64" cy="358" r="5.5"/></g>
-<text x="574" y="364" class="" text-anchor="end">15.02</text>
-<g><title>Peak RSS · 18.26 MiB (18.14–18.27)</title><path class="interval" d="M762.23 358H762.56"/><circle class="point" cx="762.54" cy="358" r="5.5"/></g>
+<g><title>Wall time · 15.54 ms (15.35–15.80)</title><path class="interval" d="M275.02 358H276.44"/><circle class="point" cx="275.63" cy="358" r="5.5"/></g>
+<text x="574" y="364" class="" text-anchor="end">15.54</text>
+<g><title>Peak RSS · 18.26 MiB (18.20–18.27)</title><path class="interval" d="M762.39 358H762.58"/><circle class="point" cx="762.55" cy="358" r="5.5"/></g>
 <text x="940" y="364" class="" text-anchor="end">18.26</text>
 <text x="24" y="408" class="tool" text-anchor="start">sjq</text>
-<g><title>Wall time · 9.70 ms (9.13–10.21)</title><path class="interval" d="M326.35 402H330.01"/><circle class="point" cx="328.35" cy="402" r="5.5"/></g>
-<text x="574" y="408" class="" text-anchor="end">9.70</text>
+<g><title>Wall time · 10.54 ms (10.20–10.97)</title><path class="interval" d="M254.99 402H258.54"/><circle class="point" cx="256.58" cy="402" r="5.5"/></g>
+<text x="574" y="408" class="" text-anchor="end">10.54</text>
 <g><title>Peak RSS · 19.79 MiB (19.79–19.79)</title><path class="interval" d="M766.51 402H766.51"/><circle class="point" cx="766.51" cy="402" r="5.5"/></g>
 <text x="940" y="408" class="" text-anchor="end">19.79</text>
 <text x="24" y="452" class="tool" text-anchor="start">zq</text>
-<g><title>Wall time · 35.30 ms (34.98–36.13)</title><path class="interval" d="M370.30 446H371.36"/><circle class="point" cx="370.59" cy="446" r="5.5"/></g>
-<text x="574" y="452" class="" text-anchor="end">35.30</text>
+<g><title>Wall time · 36.86 ms (36.16–37.69)</title><path class="interval" d="M317.08 446H319.11"/><circle class="point" cx="318.02" cy="446" r="5.5"/></g>
+<text x="574" y="452" class="" text-anchor="end">36.86</text>
 <g><title>Peak RSS · 15.39 MiB (15.39–15.39)</title><path class="interval" d="M754.15 446H754.17"/><circle class="point" cx="754.16" cy="446" r="5.5"/></g>
 <text x="940" y="452" class="" text-anchor="end">15.39</text>
 <path class="rule" d="M24 472H936"/>

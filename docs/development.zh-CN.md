@@ -148,7 +148,7 @@ cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
 这些保证依赖于 [Rattle 的假设和已知限制](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)，
 包括编译器前端和机器模型。栈或堆耗尽仍可能导致程序停止。
 证明范围不涵盖任意过滤器的终止性、与 jaq 的等价性、所有编解码器的正确性或性能上限。
-我们通过[测试](#测试)检查兼容性，并[单独测量耗时和内存](ai-benchmarks.md)。
+我们通过[测试](#测试)检查兼容性，并[单独测量耗时和内存](ai-benchmarks.zh-CN.md)。
 
 ## 测试
 

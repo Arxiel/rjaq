@@ -1498,6 +1498,41 @@ class Flags(unittest.TestCase):
         self.check(["--to", "xml", "."], source, document)
         xml.parsers.expat.ParserCreate().Parse(document, True)
 
+    def test_xml_cdata_terminators_in_text(self):
+        import xml.parsers.expat
+
+        source = json.dumps({
+            "t": "r",
+            "a": {"literal": "]]>>"},
+            "c": ["a]]>b ]]>", "]", "", ["]", ">"], {"t": "i"}, "]]", ">"],
+        }).encode()
+        document = b'<r literal="]]>>">a]]&gt;b ]]&gt;]]&gt;<i/>]]&gt;</r>\n'
+        self.check(["--to", "xml", "."], source, document)
+        self.check(["-r", "toxml"], source, document)
+        self.check(["--from", "xml", "--to", "xml", "."], document, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        # Raw and byte strings use the same ordinary-text escaping.
+        source = b'{"t":"r","c":["\xff]]>",b"]]>"]}'
+        document = '<r>"\ufffd]]&gt;"b"]]&gt;"</r>\n'.encode()
+        self.check(["--to", "xml", "."], source, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source_path = Path(tmp, "source.xml")
+            copy_path = Path(tmp, "copy.xml")
+            source_path.write_bytes(b"<r>before</r>\n")
+            self.check(["-i", "--to", "xml", '.c=["]]",">"]', source_path])
+            self.assertEqual(source_path.read_bytes(), b"<r>]]&gt;</r>\n")
+            xml.parsers.expat.ParserCreate().Parse(source_path.read_bytes(), True)
+            self.check(["--from", "xml", "--to", "xml", "-o", copy_path, ".", source_path])
+            self.assertEqual(copy_path.read_bytes(), source_path.read_bytes())
+
+            before = source_path.read_bytes()
+            self.check(["-i", "--to", "xml", '.c=[{cdata:"]] >" | gsub(" ";"")}]',
+                        source_path], status=2)
+            self.assertEqual(source_path.read_bytes(), before)
+
     def test_layout(self):
         self.check([], b'[1,{"a":true}]', b'[\n  1,\n  {\n    "a": true\n  }\n]\n')
         self.check(["--tab"], b'{"a":[1]}', b'{\n\t"a": [\n\t\t1\n\t]\n}\n')

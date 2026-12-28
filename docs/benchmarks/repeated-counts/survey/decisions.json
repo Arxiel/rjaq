@@ -1,0 +1,705 @@
+{
+  "rjaq": {
+    "tool": "rjaq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "ordinary",
+    "note": "Published baseline, no group budget; keep separate from the two source builds.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "jq": {
+    "tool": "jq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "same-cli",
+    "note": "Direct jq CLI.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "jaq": {
+    "tool": "jaq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "same-cli",
+    "note": "Direct jq CLI.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "gojq": {
+    "tool": "gojq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "same-cli",
+    "note": "Direct jq CLI.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "qj": {
+    "tool": "qj",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "same-cli",
+    "note": "Direct jq CLI with pinned loader and libraries.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "sjq": {
+    "tool": "sjq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": true,
+    "tier": "excluded",
+    "note": "Both invalid inputs return 2 but leak the prefix counts to stdout, even with --no-od on the invalid unselected field. See sjq-lines.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "zq": {
+    "tool": "zq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "The 30,000-key input ended with signal 11 here. Both malformed tails emit prefix counts. Duplicate object names choose the other status.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": true,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": true,
+      "high": false,
+      "err-ok-ok": true
+    }
+  },
+  "qq": {
+    "tool": "qq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": true,
+    "tier": "excluded",
+    "note": "On invalid tails exits 1 and writes diagnostics to stdout, leaving stderr empty.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "tq": {
+    "tool": "tq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "same-cli",
+    "note": "Direct jq CLI. Input tokens are below the default limit.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "fq": {
+    "tool": "fq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Slurps the document as one object. Tiny returns [1]. Use the separate raw-line native invocation.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "mlr": {
+    "tool": "mlr",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Default JSONL reader emits [1,2] and exits 1 after malformed input. See mlr-lines.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "duckdb-single": {
+    "tool": "duckdb",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Explicit VARCHAR and count grouped by status. Ordered list aggregate. SET threads=1, memory_limit=2GB. Duplicate member names rejected, mixed keys differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "duckdb": {
+    "tool": "duckdb",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Explicit VARCHAR and count grouped by status. Ordered list aggregate. SET threads=2, memory_limit=2GB. Duplicate member names rejected, mixed keys differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "duckdb-eight": {
+    "tool": "duckdb",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Explicit VARCHAR and count grouped by status. Ordered list aggregate. SET threads=8, memory_limit=2GB. Duplicate member names rejected, mixed keys differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "polars": {
+    "tool": "polars",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Explicit UTF-8 string schema and streaming group aggregation. Repeated JSON member names resolve differently.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "qsv": {
+    "tool": "qsv",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native-framed",
+    "note": "Native SQL returns an ordered array of n records. Verify its own framing. The string schema differs for duplicate JSON member names and mixed types.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "yq": {
+    "tool": "yq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Explicit JSON eval-all followed by a group-key sort. Mixed types differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "fx": {
+    "tool": "fx",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Strict JSON slurp and a null-prototype JS counter. Tests cover ASCII keys only. Do not infer Unicode collation or mixed-key equality.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "dasel": {
+    "tool": "dasel",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Raw JSONL is not an array to group. The jsonl reader is rejected. Wrapping data in an array works but changes the input.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "jql": {
+    "tool": "jql",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Selector projects one status per line, no per-status aggregate found in the documented operators.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "jg": {
+    "tool": "jg",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Projection and --count give status values and a total match count, no grouped count found.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "jj": {
+    "tool": "jj",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "JSON paths return the status values or a single total count, no grouped count found.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "jp": {
+    "tool": "jp",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "The JSONL projection returns null. Even on a converted array, group_by is an unknown function.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "qq-file": {
+    "tool": "qq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": true,
+    "tier": "excluded",
+    "note": "The explicit file and JSON mode still writes the failure to stdout.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "tq-file": {
+    "tool": "tq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "redundant-setting",
+    "note": "Same executable as tq, explicit JSONL file mode.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "tq-raised": {
+    "tool": "tq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "redundant-setting",
+    "note": "Same executable as tq. Raising the token limit is unnecessary for these short rows.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "fq-file": {
+    "tool": "fq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "native",
+    "note": "Native JSONL decode with inputs/fromjson and explicit filename.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "jello": {
+    "tool": "jello",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "A Python dictionary over the loaded rows, sorted by string keys. Collections are unhashable in the mixed test.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "trdsql": {
+    "tool": "trdsql",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "SQLite ordered subquery and json_group_array. Mixed types differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "dsq": {
+    "tool": "dsq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native-framed",
+    "note": "SQLite grouped count using ORDER BY status. Verify the ordered n-column framing with its own separators and LF. Mixed keys differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "jsift": {
+    "tool": "jsift",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "Grouped counts remain in first-seen order. ORDER BY is read as a filename. Both malformed controls exit 0 with partial groups.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": false,
+      "invalid-unused": false,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  },
+  "sjq-lines": {
+    "tool": "sjq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": true,
+    "tier": "native",
+    "note": "Native JSONL decode with inputs/fromjson validates each line before grouping.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "zq-lines": {
+    "tool": "zq",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "The initial probes passed on strings. In six additional checks per workload, signal 11 ended two high-cardinality runs and four err/ok/ok runs. See repeat.json.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": false,
+      "mixed": true,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "mlr-lines": {
+    "tool": "mlr",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native",
+    "note": "Miller uses NIDX and the literal U+001F separator. Valid JSONL excludes this unescaped control byte. asserting_map(json_parse($1)) rejects partial records. Mixed keys are outside this query.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "logq": {
+    "tool": "logq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native-framed",
+    "note": "Native ordered count via JSON records with one n column and a final newline. array_agg is unavailable. Mixed-key counts differ.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "sq": {
+    "tool": "sq",
+    "eligible_for_string_inputs": true,
+    "matched_extra_controls": false,
+    "tier": "native-stdin",
+    "note": "Native SQL over regular-file stdin with no header. Groups by status and orders by the key before serializing counts. Mixed keys fail during input.",
+    "cases": {
+      "tiny": true,
+      "different-counts": true,
+      "escaped-keys": true,
+      "duplicate-fields": true,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": true,
+      "high": true,
+      "err-ok-ok": true
+    }
+  },
+  "jdx": {
+    "tool": "jdx",
+    "eligible_for_string_inputs": false,
+    "matched_extra_controls": false,
+    "tier": "excluded",
+    "note": "The non-interactive wildcard query passed through rows on all three large inputs. A jq-style grouped count was rejected. No aggregate command in --help.",
+    "cases": {
+      "tiny": false,
+      "different-counts": false,
+      "escaped-keys": false,
+      "duplicate-fields": false,
+      "mixed": false,
+      "short-final": true,
+      "invalid-unused": true,
+      "ok-err-ok": false,
+      "high": false,
+      "err-ok-ok": false
+    }
+  }
+}

@@ -399,7 +399,7 @@ impl Next<'_> {
         let Some(plan) = &mut self.plan else { return self.replay.push(b, value, None); };
         // Defer later-stage failures until all earlier projections succeed.
         if let Kind::Groups(g) = &plan.spec.kind {
-            self.error = self.sorter.push(g, b.downstream(), &value, None, &mut []).err();
+            self.error = self.sorter.push(g, b.downstream(), &value, false, None, &mut []).err();
         } else if let Some(p) = &mut plan.progress {
             plan.spec.push(p, &value);
             let n = p.retained();

@@ -52,10 +52,35 @@ class DisplayChecks(unittest.TestCase):
             shutil.copy(ROOT / path, "docs" if path.is_absolute() else ".")
         self.data = fixture()
 
+    def test_same_filter_excludes_native_and_failed_controls(self):
+        group = next(g for g in self.data["groups"] if g["id"] == "swe-outcomes")
+        peer = dict(tool="qj", status="verified", ms=8.125)
+        group["rows"] = [group["rows"][0], peer]
+        for zh in (False, True):
+            note, = stable_report.survey(self.data, zh)
+            self.assertIn("8.12 ms", note)
+            self.assertIn("21.25 ms", note)
+        peer["status"] = "mismatch"
+        self.assertEqual(stable_report.survey(self.data, False), [])
+        peer["status"] = "verified"
+        group["transport"] = "file"
+        self.assertEqual(stable_report.survey(self.data, True), [])
+
+    def test_exclusion_notes_follow_the_survey(self):
+        rows = [dict(tool=tool, status="excluded") for tool in ("jj", "jql", "dasel", "jp", "jg")]
+        data = dict(groups=[dict(id=key + "-native", workload=key, rows=rows)
+                            for key in ("swe-messages", "swe-outcomes", "bfcl-turns")])
+        for zh in (False, True):
+            text, = stable_report.survey(data, zh)
+            self.assertIn("dasel", text)
+            self.assertIn("jg", text)
+        rows[0]["status"] = "verified"
+        self.assertEqual(stable_report.survey(data, True), [])
+
     def test_bilingual_entry_points(self):
         for folder in ("scripts", "docs", "src", "tests", "proofs", "Formula", "examples", ".github"):
             shutil.copytree(ROOT / folder, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, ".")
         for path in Path("docs").glob("stable-*-benchmarks*.svg"):
             path.unlink()
@@ -64,7 +89,10 @@ class DisplayChecks(unittest.TestCase):
             Path("docs", self.data[name]).touch()
         with patch("stable_evidence.load_comparison", return_value=self.data), redirect_stdout(StringIO()):
             runpy.run_path("scripts/benchmark_charts.py", run_name="__main__")
-            self.assertEqual(runpy.run_path("scripts/check-readmes.py")["main"](), 0)
+            check = runpy.run_path("scripts/check-readmes.py")["main"]
+            # This temporary fixture has its own synthetic stable highlight.
+            self.assertEqual(check([page.name for page in self.homes]), 0)
+            self.assertEqual(check(), 0)
         pictures = list(Path("docs").glob("stable-*-benchmarks*.svg"))
         self.assertEqual(len(pictures), 2 * len(self.data["groups"]))
         for page in self.homes:

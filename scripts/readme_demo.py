@@ -2,12 +2,38 @@
 
 import argparse
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import shlex
 import subprocess
 
-IMAGES = {Path("docs/rjaq-demo.svg"): (960, 74), Path("docs/rjaq-demo-narrow.svg"): (540, 40)}
+WIDE, NARROW = Path("docs/rjaq-demo.svg"), Path("docs/rjaq-demo-narrow.svg")
+IMAGES = {WIDE: (960, 74), NARROW: (540, 40)}
+
+
+class DemoPicture(HTMLParser):
+    """Require an actual responsive source before the fallback in the same picture."""
+
+    def __init__(self):
+        super().__init__()
+        self.narrow = None
+        self.found = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "picture":
+            self.narrow = False
+        elif self.narrow is not None and tag == "source":
+            source = dict(attrs)
+            if (source.get("srcset") == NARROW.as_posix()
+                    and re.fullmatch(r"\(\s*max-width\s*:\s*[1-9]\d*px\s*\)", source.get("media") or "")):
+                self.narrow = True
+        elif self.narrow and tag == "img" and dict(attrs).get("src") == WIDE.as_posix():
+            self.found = True
+
+    def handle_endtag(self, tag):
+        if tag == "picture":
+            self.narrow = None
 
 
 def example(path):
@@ -15,8 +41,10 @@ def example(path):
     intro, _, block = text.partition("```sh\n")
     code, end, _ = block.partition("\n```")
     command, marker, result = code.rpartition("\n# ")
-    sources = re.findall(r'\b(?:src|srcset)="([^"]+)"', intro)
-    if not end or not marker or "\n" in result or not all(p.as_posix() in sources for p in IMAGES):
+    picture = DemoPicture()
+    picture.feed(intro)
+    picture.close()
+    if not end or not marker or "\n" in result or not picture.found:
         raise SystemExit(f"Missing terminal demo in {path}")
     return command, result
 
@@ -114,28 +142,48 @@ def render(command, result, width, columns):
 '''
 
 
-def verify(program, command, result):
-    # Pass only the data and filter to rjaq. Never execute shell code from Markdown.
-    argv = shlex.split(command.replace("\\\n", ""))
-    if argv[:2] != ["printf", r"%s\n"] or argv[-4:-1] != ["|", "rjaq", "-c"]:
+def invocation(command):
+    # Keep command boundaries. Only a pipe or a backslash continues the
+    # example onto the next line. Quoted newlines stay inside their argument.
+    command = re.sub(r"(?<!\\)((?:\\\\)*)\\\n", r"\1", command)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars="\n")
+    lexer.whitespace = " \t"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        argv = list(lexer)
+    except ValueError as error:
+        raise SystemExit(f"Invalid README command: {error}") from error
+    if argv[-5:-4] == ["|"] and re.fullmatch("\n+", argv[-4]):
+        del argv[-4]
+    # shlex removes quotes and backslashes. A quoted or escaped pipe
+    # would print the rest of the command instead of invoking rjaq.
+    pipeline = re.search(r"[ \t]\|[ \t\n]+rjaq[ \t]+-c[ \t]+", command)
+    if (not pipeline or argv[:2] != ["printf", r"%s\n"] or argv[-4:-1] != ["|", "rjaq", "-c"]
+            or not argv[2:-4] or any("\n" in line for line in argv[2:-4])):
         raise SystemExit("Expected printf followed by a compact rjaq query")
-    data = "".join(line + "\n" for line in argv[2:-4])
-    run = subprocess.run([program, "-c", argv[-1]], input=data.encode(),
+    return "".join(line + "\n" for line in argv[2:-4]), argv[-1]
+
+
+def verify(program, data, query, result):
+    # Pass only the data and filter to rjaq. Never execute shell code from Markdown.
+    run = subprocess.run([program, "-c", query], input=data.encode(),
                          capture_output=True, check=True, timeout=10)
     if run.stderr or run.stdout != (result + "\n").encode():
         raise SystemExit("Check the README example against rjaq")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--program", help="also verify against this rjaq executable")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     command, result = example("README.md")
     if (command, result) != example("README.zh-CN.md"):
         raise SystemExit("README terminal examples differ")
+    data, query = invocation(command)
     if args.program or not args.check:
-        verify(args.program or "rjaq", command, result)
+        verify(args.program or "rjaq", data, query, result)
     for image, (width, columns) in IMAGES.items():
         svg = render(command, result, width, columns)
         if args.check:

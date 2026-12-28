@@ -1,0 +1,346 @@
+# 规划、汇总与内存
+
+[English](planning-and-memory.md) | 简体中文
+
+[历史基准](../ai-benchmarks.zh-CN.md)
+
+## 输入规划器集成
+
+[#44 的集成检查](https://github.com/Constantine3/rjaq/issues/44)在同一个构建上验证了三项优化。
+第 2、4、5 批中，全部 13 个目标过滤器都同时满足耗时和内存上限。两种不同的分组计数写法各有一次超时，
+随后各自的两次复核均通过。读取全部输入的对照仍占用 93.520 MiB。
+
+两个从源码构建的程序都报告 `rjaq 0.14.0`。基线构建取自引入规划器之前，候选构建包含[全部九项改动](../ai-benchmarks.zh-CN.md#检查范围)。
+
+| 源码 | 可执行文件 SHA-256 |
+|---|---|
+| 改动前，[`9c8e41a`](https://github.com/Constantine3/rjaq/commit/9c8e41a7e518b764bda4921153aac8eb29c0137e) | `1508de1a60092027088dd39ee565ded7d269c0c88de0fa30239db7e78bfc423c` |
+| 候选构建，[`9c9ff4b`](https://github.com/Constantine3/rjaq/commit/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b) | `c5a76c7a068cb8b36672fdb04fa42483e91f158e55f18339a15718069d6c5e59` |
+
+### 同一构建的结果
+
+以下各表取最后一批完整结果。每个过滤器在每个构建上各预热一次，再交错运行五轮。
+单元格分别给出**实际耗时（ms）和峰值 RSS（MiB）**的中位数，以斜杠分隔。
+耗时变化比较两个构建。倍数为候选构建在该过滤器上的耗时除以它在同组第一个过滤器上的耗时。
+每次运行的标准输出都符合预期，包括末尾的换行符，标准错误均为空，退出码均为 0。
+
+| 过滤器 ID | `9c8e41a` | `9c9ff4b` | 耗时变化 | 倍数 |
+|---|---:|---:|---:|---:|
+| `path.direct` | 11.693 / 2.328 | 11.194 / 2.059 | -4.27% | 1.000× |
+| `path.pipe` | 21.352 / 34.578 | 11.531 / 2.059 | -46.00% | 1.030× |
+| `path.parenthesized` | 20.990 / 34.578 | 11.578 / 2.059 | -44.84% | 1.034× |
+| `path.quoted` | 11.492 / 2.328 | 11.394 / 2.059 | -0.85% | 1.018× |
+| `fold.map` | 10.873 / 2.328 | 10.994 / 2.344 | +1.11% | 1.000× |
+| `fold.parenthesized` | 13.935 / 26.633 | 11.178 / 2.344 | -19.78% | 1.017× |
+| `fold.identity` | 14.389 / 26.602 | 11.286 / 2.344 | -21.57% | 1.027× |
+| `fold.collect` | 11.032 / 2.328 | 11.238 / 2.344 | +1.86% | 1.022× |
+| `group.count` | 41.863 / 6.078 | 40.866 / 6.094 | -2.38% | 1.000× |
+| `group.identity` | 112.074 / 93.652 | 40.736 / 6.094 | -63.65% | 0.997× |
+| `group.tail` | 111.078 / 93.652 | 41.567 / 6.094 | -62.58% | 1.017× |
+| `group.quoted` | 41.209 / 6.078 | 40.649 / 6.094 | -1.36% | 0.995× |
+| `group.key-identity` | 254.132 / 117.406 | 40.870 / 6.094 | -83.92% | 1.000× |
+| `group.ordinary` | 109.870 / 93.512 | 112.412 / 93.520 | +2.31% | 2.751× |
+
+- [对象路径](../ai-benchmarks.zh-CN.md#固定对象路径)越过 32 MiB 的提示词后返回 `314`。两种新增写法最多用时 11.578 ms，上限为 15.993 ms。
+- [数组归约](../ai-benchmarks.zh-CN.md#流式执行-map-和-add)对 16,384 行数据返回 `16384`。两种新增写法最多用时 11.286 ms，上限为 15.742 ms。
+- [去重计数](../ai-benchmarks.zh-CN.md#统计不同分组数)对 200,000 行数据返回 `100000`。三种新增写法最多用时 41.567 ms，上限为 55.126 ms。
+  `group.ordinary` 用函数包装表达式，强制走普通求值器，故不计入目标过滤器。
+
+对象路径和归约的耗时上限为候选构建参照耗时中位数的 1.25 倍再加 2 ms，计数则取 1.30 倍再加 2 ms。
+五个批次中，候选构建在各类查询上的峰值内存中位数保持一致。路径为 2.059 MiB，归约为 2.344 MiB，
+索引计数为 6.094 MiB，均低于各自的 8、8、12 MiB 上限。
+
+| 通用对照 | `9c8e41a` | `9c9ff4b` | 耗时变化 |
+|---|---:|---:|---:|
+| `copy` | 178.462 / 2.328 | 181.984 / 2.059 | +1.97% |
+| `dynamic` | 222.118 / 2.328 | 221.060 / 2.059 | -0.48% |
+| `update` | 244.860 / 2.328 | 248.854 / 2.059 | +1.63% |
+| `sort` | 91.776 / 84.688 | 91.852 / 84.695 | +0.08% |
+| `input` | 93.202 / 2.293 | 92.820 / 2.309 | -0.41% |
+| `int` | 13.879 / 2.293 | 13.746 / 2.309 | -0.95% |
+
+### 复核与原始样本
+
+第 1 批的 `group.identity` 超过耗时上限后，我们将两个套件都重跑了两次。
+第 3 批的 `group.tail` 超过上限后，又将两者各重跑两次。下表按批次列出结果。
+粗体耗时超出了按当批 `group.count` 未舍入中位数计算的上限。每对报告共有 40 行，含 200 个计时样本。
+
+| 批次 | 原始样本 | 参照耗时（ms） | 耗时上限（ms） | `group.identity`（ms） | `group.tail`（ms） | 通用对照最大耗时增幅 |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | [通用对照](../benchmarks/general-planner-9c9ff4b-1.jsonl) · [等价查询](../benchmarks/equivalent-planner-9c9ff4b-1.jsonl) | 43.672 | 58.774 | **62.099** | 42.920 | `dynamic` +1.06% |
+| 2 | [通用对照](../benchmarks/general-planner-9c9ff4b-2.jsonl) · [等价查询](../benchmarks/equivalent-planner-9c9ff4b-2.jsonl) | 45.290 | 60.877 | 45.195 | 43.879 | `copy` +2.75% |
+| 3 | [通用对照](../benchmarks/general-planner-9c9ff4b-3.jsonl) · [等价查询](../benchmarks/equivalent-planner-9c9ff4b-3.jsonl) | 42.202 | 56.862 | 41.201 | **57.625** | `copy` +3.18% |
+| 4 | [通用对照](../benchmarks/general-planner-9c9ff4b-4.jsonl) · [等价查询](../benchmarks/equivalent-planner-9c9ff4b-4.jsonl) | 41.327 | 55.725 | 40.919 | 41.235 | `update` +1.62% |
+| 5 | [通用对照](../benchmarks/general-planner-9c9ff4b-5.jsonl) · [等价查询](../benchmarks/equivalent-planner-9c9ff4b-5.jsonl) | 40.866 | 55.126 | 40.736 | 41.567 | `copy` +1.97% |
+
+所有批次的通用对照中，都没有用例同时满足耗时增幅超过 10% 且增加超过 2 ms，也没有用例的峰值 RSS 增加超过 2 MiB。
+耗时的最大增幅为 3.18%，峰值 RSS 最多增加 0.016 MiB。测量结果仅反映本机表现。
+即使绑定 CPU，仍可能遇到资源争用和时钟频率波动。
+
+### 检查范围
+
+两个程序分别与普通求值器比较，都通过了 [2,206 项规划器对照检查](../../tests/planner.py)，其中 94 项另有独立指定的预期答案。
+在两个构建上回放同一组 2,206 条命令，标准输出和标准错误也都逐字节一致，每条命令的退出码都相同。
+
+- 请求的字段之后出现非法转义，仍会导致整条记录无效。此前有效记录的输出会保留。
+- 启用 `-e` 时，[四种数组归约写法](../ai-benchmarks.zh-CN.md#错误顺序与回退)遇到空数组都返回 `null`，退出码为 1。
+  即使加法先失败，后续的字段查找错误仍优先报告。
+- 输入含两个不同的 ID 时，[分组限制检查](../ai-benchmarks.zh-CN.md#显式分组限制)确认，文本和 JSON 诊断下直接计数的退出码均保持为 0 和 5，
+  三种含恒等过滤器的写法则都保留了用法错误的退出码 2。
+
+候选构建通过了 238 项原生测试，涵盖输入模式与限制的全部 128 种组合。
+此外还通过了 42 个差分用例、1,027 项流式对照、15 项智能体 CLI 测试、380 项溢写检查及格式对照。
+[流式规模测试套件](../../tests/stream_scale.py)通过了 1 GiB 输入测试。
+可执行文件和原生测试程序均与各自的 Rattle 验证产物逐字节相同。
+
+Rattle 校验尝试使用某个读取器所需的充要**模式条件**，以及限制不匹配时的处理优先级。
+我们在独立源码副本中分别做了两处改动。移除 `!self.null_input` 导致 `events_require` 失败，
+加入 `!self.seq` 导致 `events_accept` 失败。两次都保留原始合约，均在定理验证步骤失败。
+过滤器识别与输出等价性另行测试。详见[指南](../guide.zh-CN.md#已验证的合约示例)。
+
+<details>
+<summary>实测构建包含的全部九项改动</summary>
+
+| Issue | 已合入的 PR | `9c9ff4b` 中的实现 |
+|---|---|---|
+| [#35](https://github.com/Constantine3/rjaq/issues/35) | [#48](https://github.com/Constantine3/rjaq/pull/48) | [六条各自有独立预期输出的通用查询](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/scripts/bench-queries.py#L37-L65) |
+| [#36](https://github.com/Constantine3/rjaq/issues/36) | [#49](https://github.com/Constantine3/rjaq/pull/49) | [含全量输入对照在内的十四种写法](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/scripts/bench-queries.py#L67-L108) |
+| [#37](https://github.com/Constantine3/rjaq/issues/37) | [#52](https://github.com/Constantine3/rjaq/pull/52) | [读取输入前为每个文件选择一次读取器](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner.rt#L30-L84) |
+| [#38](https://github.com/Constantine3/rjaq/issues/38) | [#58](https://github.com/Constantine3/rjaq/pull/58) | [模式适用条件与不匹配限制的处理优先级](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/mode.rt) |
+| [#39](https://github.com/Constantine3/rjaq/issues/39) | [#59](https://github.com/Constantine3/rjaq/pull/59) | [按计划执行与整条记录读取器的对比](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/tests/reference.rt) |
+| [#40](https://github.com/Constantine3/rjaq/issues/40) | [#60](https://github.com/Constantine3/rjaq/pull/60) | [执行阶段、分组和路径步骤的只读视图](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner/view.rt) |
+| [#41](https://github.com/Constantine3/rjaq/issues/41) | [#61](https://github.com/Constantine3/rjaq/pull/61) | [跨管道和括号识别完整对象路径](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/planner.rt#L90-L112) |
+| [#42](https://github.com/Constantine3/rjaq/issues/42) | [#68](https://github.com/Constantine3/rjaq/pull/68) | [前缀带括号或含恒等过滤器时对 map 和 add 立即求值](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/aggregate.rt#L464-L488) |
+| [#43](https://github.com/Constantine3/rjaq/issues/43) | [#67](https://github.com/Constantine3/rjaq/pull/67) | [仅用键索引统计不同分组数](https://github.com/Constantine3/rjaq/blob/9c9ff4b46cd394f0e1d44a1a1ecef300493cb99b/src/aggregate.rt#L507-L531) |
+
+</details>
+
+### 复现规划器对比
+
+运行环境为 Linux x86-64（AMD EPYC 9K65），绑定 CPU 26，使用 GNU time 1.9、Python 3.15.3
+和 Rattle [`3237c14`](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56)。
+先[构建](../guide.zh-CN.md#构建)未经改动的基线，将可执行文件保存到 `$BEFORE`，再构建候选版本。
+在候选版本的工作目录中，为两个程序选择同一颗可用的 CPU。以下命令可生成并检查一批新结果。
+
+```sh
+BEFORE=./out/issue-44/rjaq-9c8e41a
+for suite in general equivalent; do
+  taskset -c 26 python3 scripts/bench-queries.py --suite "$suite" --rjaq ./bazel-bin/rjaq \
+    --before "$BEFORE" --repeat 5 --seed 617 > "$suite.jsonl" || exit 1
+  python3 scripts/bench-queries.py --suite "$suite" --rjaq ./bazel-bin/rjaq \
+    --before "$BEFORE" --repeat 5 --seed 617 --check-report "$suite.jsonl" || exit 1
+done
+```
+
+要核对已保存的批次且不重新计时，只需将对应 JSONL 文件路径代入第二条命令并执行。
+[检查器](../../scripts/bench-queries.py)要求可执行文件哈希和参数中的路径匹配，并重新计算中位数和倍数。
+将这些结果与上面的限制逐一比较。
+
+## 宽汇总对象
+
+为解决 [#57](https://github.com/Constantine3/rjaq/issues/57)，[汇总读取器](../../src/aggregate/summary.rt)只遍历一次输入树，
+将借用的执行计划放入对应的输出位置。处理到某一列时才完成该列计划的求值。靠前列的错误仍优先报告，
+即使重名的输出字段本来会覆盖该值。缺少数组时仍按普通表达式求值。空数组可以得到已完成求值的结果 `null`。
+最多四个槽位可内联存放。普通投影不会为归约索引分配空间。
+
+原生测试统计了单批操作中每个归约的一次登记和一次查找，反向登记时也一样。
+列数为 128 和 2,048 时分别访问 256 和 4,096 次。原来每次从头查找的做法在较大的列数下需要比较 2,098,176 次。
+
+环境为 Linux x86-64、AMD EPYC 9K65、逻辑 CPU 26、GNU time 1.9 和 Python 3.15.3。
+每个用例在每个程序上预热一次，再用种子 617 打乱顺序运行 7 轮。单元格给出**耗时（ms）和峰值 RSS（MiB）**的中位数，
+以斜杠分隔。耗时包含进程启动。每次运行都用 Python 参考实现核对完整标准输出，并确认标准错误为空、退出码为 0。
+百分比依据表中显示的中位数计算。两个从源码构建的程序都报告 `rjaq 0.14.0`。
+
+| 源码 | 可执行文件 SHA-256 |
+|---|---|
+| [`24f93b4`](https://github.com/Constantine3/rjaq/commit/24f93b4b58fa9d948035144014f1506ae7ee7536) | `b192741b313355e903a17e306549b3a70f115d2cefe19d9c08da5ccf336ef9f0` |
+| [`357d112`](https://github.com/Constantine3/rjaq/commit/357d11259512148725e5f4fcb364d6168b95afc2) | `89be3039bf8c2e4ee86fadccc333247298343b8487499531a97db6e860781e12` |
+
+每条查询都构造一个固定结构的对象，键从 `f0` 依次排到最后一列。输入为 256 份 `{"x":[1,2],"n":2}` 时，
+`(.x|length)` 和 `.n` 在每一列都写入 2。输入为 256 份 `{"x":[],"n":null}` 时，
+不同归约用例的第 I 列用 `(.x|map(.kI)|add)` 写入 `null`。
+全部 15 份完整输出都与独立生成的预期 JSON 字节串相同。
+
+| 列数和用例 | `24f93b4` | `357d112` | 耗时变化 | RSS 变化 |
+|---|---:|---:|---:|---:|
+| 128 · 重复归约（repeated） | 7.709 / 2.602 | 5.955 / 2.602 | -22.75% | 0.00% |
+| 128 · 普通字段（plain） | 7.531 / 2.066 | 7.423 / 2.066 | -1.43% | 0.00% |
+| 128 · 不同归约（distinct） | 7.630 / 2.852 | 5.857 / 2.852 | -23.24% | 0.00% |
+| 256 · 重复归约（repeated） | 18.349 / 3.102 | 10.679 / 3.102 | -41.80% | 0.00% |
+| 256 · 普通字段（plain） | 13.548 / 2.316 | 13.433 / 2.316 | -0.85% | 0.00% |
+| 256 · 不同归约（distinct） | 17.657 / 3.352 | 10.616 / 3.352 | -39.88% | 0.00% |
+| 512 · 重复归约（repeated） | 37.796 / 3.602 | 20.067 / 3.602 | -46.91% | 0.00% |
+| 512 · 普通字段（plain） | 25.082 / 2.566 | 25.253 / 2.566 | +0.68% | 0.00% |
+| 512 · 不同归约（distinct） | 38.027 / 4.102 | 20.202 / 4.102 | -46.87% | 0.00% |
+| 1024 · 重复归约（repeated） | 119.578 / 4.602 | 40.170 / 4.602 | -66.41% | 0.00% |
+| 1024 · 普通字段（plain） | 49.012 / 3.066 | 49.416 / 3.066 | +0.82% | 0.00% |
+| 1024 · 不同归约（distinct） | 116.182 / 5.602 | 40.144 / 5.602 | -65.45% | 0.00% |
+| 2048 · 重复归约（repeated） | 381.896 / 6.602 | 85.598 / 6.602 | -77.59% | 0.00% |
+| 2048 · 普通字段（plain） | 100.101 / 4.066 | 101.716 / 4.066 | +1.61% | 0.00% |
+| 2048 · 不同归约（distinct） | 379.628 / 10.039 | 85.017 / 10.039 | -77.61% | 0.00% |
+
+在 2,048 列时，重复归约和不同归约的耗时分别为改动前的 22.41% 和 22.39%。
+从 1,024 列加倍后，耗时分别变为原来的 2.13 倍和 2.12 倍。
+在所有测试宽度下，改动前后的 RSS 中位数均相同。普通字段在最宽时耗时增幅最大，达 1.61%。
+通用对照中排序的耗时增幅最大，为 0.52%。
+
+| 通用对照 | `24f93b4` | `357d112` | 耗时变化 | RSS 变化 |
+|---|---:|---:|---:|---:|
+| `copy` | 180.169 / 2.066 | 180.563 / 2.066 | +0.22% | 0.00% |
+| `dynamic` | 221.137 / 2.066 | 217.501 / 2.066 | -1.64% | 0.00% |
+| `update` | 247.695 / 2.066 | 246.409 / 2.066 | -0.52% | 0.00% |
+| `sort` | 90.791 / 84.703 | 91.264 / 84.703 | +0.52% | 0.00% |
+| `input` | 95.520 / 2.316 | 93.696 / 2.316 | -1.91% | 0.00% |
+| `int` | 14.394 / 2.316 | 13.970 / 2.316 | -2.95% | 0.00% |
+
+[汇总用例](../benchmarks/summary-slots-24f93b4.jsonl)和[通用对照](../benchmarks/general-slots-24f93b4.jsonl)中保存了原始样本及输出哈希。
+
+将改动前的可执行文件保存为 `./out/24f93b4`，用 `bazel build //:rjaq` 构建第二个修订版，再从仓库根目录运行。
+要直接检查已提交的报告，跳过计时命令，将 `docs/benchmarks/$suite-slots-24f93b4.jsonl` 传给 `--check-report`。
+
+```sh
+for suite in summary general
+do
+  set -- --suite "$suite" --rjaq ./bazel-bin/rjaq --before ./out/24f93b4 --repeat 7 --seed 617
+  taskset -c 26 python3 scripts/bench-queries.py "$@" > "out/$suite.jsonl" || exit 1
+  python3 scripts/bench-queries.py "$@" --check-report "out/$suite.jsonl" || exit 1
+done
+```
+
+## 流式执行 map 和 add
+
+[#42 的改动](https://github.com/Constantine3/rjaq/issues/42)让 `(.rows | map(.n)) | add` 和 `.rows | map(.n) | . | add`
+能逐项读取数组。下表第一行原本就采用这条执行路径，最后一行使用已有的数组收集规则。
+共 16,384 项，每项都包含 `"n":1` 和一个 1 KiB 的 `name` 字符串。
+每次运行都输出 `16384` 和一个换行符，退出码为 0，标准错误为空。
+
+两个从源码构建的程序都报告 `rjaq 0.14.0`。父提交为
+[`547b82e`](https://github.com/Constantine3/rjaq/commit/547b82ef1420d5d6bb76c227e32c6746b2c93e75)。
+[等价查询](../benchmarks/equivalent-map-add-547b82e.jsonl)和[通用对照](../benchmarks/general-map-add-547b82e.jsonl)用 SHA-256 标识可执行文件。
+两次构建所得的程序都在 Linux x86-64（AMD EPYC 9K65）的 CPU 26 上运行，使用 Python 3.15.3 和 GNU time 1.9。
+每个过滤器在每个构建上都预热一次，再用种子 617 交错运行五轮。
+
+单元格分别列出**实际耗时（ms）和峰值 RSS（MiB）**的中位数，以斜杠分隔。
+最后一列是改动后各过滤器的耗时除以改动后第一个过滤器的耗时。
+
+| 过滤器 | `547b82e` | 加入 #42 后 | 耗时变化 | 相对首行的耗时倍数 |
+|---|---:|---:|---:|---:|
+| `.rows \| map(.n) \| add` | 11.133 / 2.344 | 10.999 / 2.344 | -1.20% | 1.000× |
+| `(.rows \| map(.n)) \| add` | 13.969 / 26.609 | 11.149 / 2.344 | -20.19% | 1.014× |
+| `.rows \| map(.n) \| . \| add` | 14.099 / 26.613 | 11.109 / 2.344 | -21.21% | 1.010× |
+| `[.rows[].n] \| add` | 11.212 / 2.344 | 11.151 / 2.344 | -0.54% | 1.014× |
+
+两个新增用例都低于 15.75 ms 的耗时上限（第一行耗时的 1.25 倍再加 2 ms）。
+四个过滤器的峰值内存均低于 8 MiB。另一次检查将每个 `name` 扩大为 64 KiB（合计 1 GiB），并将地址空间限制为 320 MiB。
+更新后的构建对每个过滤器都给出相同答案，峰值 RSS 均为 2.34 MiB。
+
+### 错误顺序与回退
+
+两种新增写法要求输入为普通 JSON 记录，数组路径固定，内置 `map` 的参数为单个必选字段路径，
+且使用无参数的内置 `add`。目标缺失或类型不是数组时，规划器保留原始过滤器。
+用户定义的函数、会产生多个结果或读取 `input` 的映射表达式仍按原有路径执行。
+
+对于有效记录，后续字段查找的错误仍可能比先前发生的加法错误优先报告。
+要复现该情形和空数组的处理结果，请带上 `-e`，分别执行以下命令。
+
+```sh
+printf '%s\n' '{"rows":[]}' | ./bazel-bin/rjaq -ce '(.rows | map(.n)) | add'
+printf '%s\n' '{"rows":[{"n":1},{"n":"s"},false]}' | ./bazel-bin/rjaq -ce '.rows | map(.n) | . | add'
+```
+
+四个过滤器遇到空数组都输出 `null`，退出码为 1。第二份输入会报 `Error: cannot index false with "n"`，
+标准输出为空，退出码为 5。[CLI 测试](../../tests/planner.py)还检查了以零为初始值的 `reduce .rows[].n as $n (0; . + $n)`。
+这条表达式对第一份输入输出 `0`，对第二份输入报 `Error: cannot calculate 1 + "s"`。
+记录中任何位置的 JSON 格式错误都优先于这两种求值错误。
+
+<details>
+<summary>通用对照、对象路径与不同分组数统计</summary>
+
+前六行是通用对照。没有用例的耗时增幅同时超过 10% 和 2 ms，也没有用例的峰值 RSS 增加超过 2 MiB。
+这些对照中 `int` 的相对耗时增幅最大，达 1.03%。合看两个套件，`group.count` 的增幅最大，达 4.03%。
+普通分组对照仍读取整条记录。这些结果均在本机测得。
+
+| 用例 | `547b82e` | 加入 #42 后 | 耗时变化 |
+|---|---:|---:|---:|
+| `copy` | 182.453 / 2.309 | 181.996 / 2.059 | -0.25% |
+| `dynamic` | 221.378 / 2.309 | 223.552 / 2.059 | +0.98% |
+| `update` | 246.825 / 2.309 | 249.184 / 2.059 | +0.96% |
+| `sort` | 93.522 / 84.699 | 92.185 / 84.695 | -1.43% |
+| `input` | 94.295 / 2.309 | 92.531 / 2.309 | -1.87% |
+| `int` | 13.540 / 2.309 | 13.679 / 2.309 | +1.03% |
+| `path.direct` | 11.688 / 2.309 | 11.507 / 2.059 | -1.55% |
+| `path.pipe` | 11.616 / 2.309 | 11.341 / 2.059 | -2.37% |
+| `path.parenthesized` | 11.639 / 2.309 | 11.403 / 2.059 | -2.03% |
+| `path.quoted` | 11.677 / 2.309 | 11.381 / 2.059 | -2.53% |
+| `group.count` | 39.971 / 6.094 | 41.582 / 6.094 | +4.03% |
+| `group.identity` | 39.895 / 6.094 | 40.483 / 6.094 | +1.47% |
+| `group.tail` | 39.413 / 6.094 | 39.914 / 6.094 | +1.27% |
+| `group.quoted` | 39.735 / 6.094 | 40.448 / 6.094 | +1.79% |
+| `group.key-identity` | 39.980 / 6.094 | 39.813 / 6.094 | -0.42% |
+| `group.ordinary` | 109.258 / 93.523 | 107.137 / 93.520 | -1.94% |
+
+</details>
+
+要复现对比，先将父提交构建出的程序保存在 `$BEFORE`，再构建更新后的源码。两个程序应使用同一颗可用的 CPU。
+[运行脚本](../../scripts/bench-queries.py)每次都会检查完整的标准输出、标准错误和退出码，包括预热。
+
+```sh
+BEFORE=./out/issue-42/rjaq-547b82e
+for suite in general equivalent; do
+  taskset -c 26 python3 scripts/bench-queries.py --suite "$suite" --rjaq ./bazel-bin/rjaq \
+    --before "$BEFORE" --repeat 5 --seed 617 > "$suite.jsonl" || exit 1
+  python3 scripts/bench-queries.py --suite "$suite" --rjaq ./bazel-bin/rjaq \
+    --before "$BEFORE" --repeat 5 --seed 617 --check-report "$suite.jsonl" || exit 1
+done
+```
+
+## 单个 1 GiB 字符串
+
+请在内存和磁盘各有数 GiB 可用空间的机器上运行这组 rjaq 0.14.0 对比。测试绑定 CPU 20，取五次运行的中位数。
+输入中有一个 1 GiB 的 ASCII 字符串，后面紧跟一个用量对象。固定路径和流式路径均返回 `314`。
+流式字符计数返回 `1073741824`。在此输入上，jq 1.8.2 的三条查询每次都报 `Token too long`，退出码为 5。
+脚本单独记录这条诊断，失败的运行不计入性能数据。破折号表示不支持该选项。
+单元格以斜杠分隔耗时（ms）和峰值 RSS（MiB）。
+
+```sh
+taskset -c 20 python3 scripts/bench-ai.py --rjaq /path/to/rjaq-0.14.0 \
+  --before /path/to/rjaq-0.13.0 --jq /path/to/jq-1.8.2 \
+  --jaq /path/to/jaq-3.2.0 --repeat 5 --large-prompt > large.jsonl
+```
+
+| 任务 | rjaq 0.14.0 | jq 1.8.2 | jaq 3.2.0 |
+|---|---:|---:|---:|
+| 按固定路径读取 token 数 | 294.67 / 2.32 | Token too long | 1488.65 / 2584.52 |
+| 使用 `--stream` 读取 token 数 | 278.84 / 2.28 | Token too long | — |
+| 使用 `--stream` 统计字符数 | 305.80 / 2.28 | Token too long | — |
+
+| 任务 | rjaq 0.13.0 | rjaq 0.14.0 |
+|---|---:|---:|
+| 按固定路径读取 token 数 | 302.05 / 2.04 | 294.67 / 2.32 |
+| 使用 `--stream` 读取 token 数 | 279.00 / 2.04 | 278.84 / 2.28 |
+| 使用 `--stream` 统计字符数 | 304.55 / 2.04 | 305.80 / 2.28 |
+
+独立的 [0.14.0 发布检查](https://github.com/Constantine3/rjaq/blob/v0.14.0/tests/stream_scale.py)
+将虚拟地址空间限制为 320 MiB，运行八条查询，要求每条查询的峰值 RSS 低于 8 MiB。
+在 0.14.0 上，错误扫描的峰值为 2.03 MiB，其余七条查询的峰值均为 2.28 MiB，
+其中包括序列恢复和逐项重建 16,384 个数组元素。
+
+```sh
+git show v0.14.0:tests/stream_scale.py | taskset -c 20 python3 - /path/to/rjaq-0.14.0
+```
+
+## 内存与兼容性限制
+
+`--max-groups N` 统计 `-s` 模式下第一个流式分组层级中不同键的数量。`--max-group-bytes N`
+让活跃排序缓冲区、大小可变的累加器状态、归并缓冲区、支持的后续阶段和暂存的 JSON 输出共用一个上限。
+当前记录、临时工作空间、诊断信息、固定控制结构和整个数组的求值都可能使 RSS 超过这项预算。
+`--group-stats` 会报告数组何时被物化。适用范围和错误详见[指南](../guide.zh-CN.md#按字节限制分组缓冲区)。
+
+简单归约保留当前选中的字段和累加器。大量不同的对象键、选中的大元素或持续增大的结果都可能占用大量内存。
+包含动态下标、分支更新或额外输入读取的表达式使用通用求值器。出现类型错误时，程序可能保留出错的值以便生成诊断信息。
+如果过滤器请求原始字符串，`--stream` 会在一个事件中返回整个字符串。收集完整事件也可能占用大量内存。
+
+事件格式遵循 [jq 的流式处理约定](https://jqlang.org/manual/v1.8/#streaming)。
+rjaq 保留 `1.2e3` 这样的十进制原始写法，jq 可能输出 `1.2E+3`。遇到 `.5` 或 `2.` 这样的非标准数值时，rjaq 会报错。
+启用 `--stream-errors` 后，恢复处理会跳过损坏行的剩余部分。字符串中未经转义的换行符可能导致报错位置不同或产生额外诊断。
+如需错误恢复，请确保每行恰好包含一条完整的 JSON 记录。

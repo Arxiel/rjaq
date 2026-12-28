@@ -47,7 +47,7 @@
 升级注意事项见[变更记录](../CHANGELOG.zh-CN.md)，下载文件和校验值见
 [GitHub Releases](https://github.com/Constantine3/rjaq/releases)，
 耗时和峰值内存见[横评](stable-comparison.zh-CN.md)。
-[历史归档](ai-benchmarks.md)保留了以往的测量结果和测试条件。
+[历史归档](ai-benchmarks.zh-CN.md)保留了以往的测量结果和测试条件。
 
 ## 长期跟踪 · 1.0 之前的稳定性与支持范围
 
