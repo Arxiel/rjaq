@@ -1,0 +1,54 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]"
+    ],
+    "en": "43687f09e9873096c7a5211aa35fb0317e1b39fde1f0497f3480aca6b4e42ab1",
+    "zh-CN": "aed54e64832cc296c29676569e7b98dc771153f503cea550a1e81265ed928760"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]",
+      "Cut a candidate [1]"
+    ],
+    "en": "f12b5afb0678ef9b8fb0dbb19ee32f8254f7f5658598cf1699110fd80d56a7c0",
+    "zh-CN": "52363dcbd141732970d38657a3ed59f84f4c5d3820a54ed857218b70fe220e6c"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]",
+      "Keep fixes separate [1]"
+    ],
+    "en": "dd4003b8c6ee1546ef045609f5e5a24fe6edc909d192d57833e47269767188cc",
+    "zh-CN": "318a3921ddb76bce5c97794317628320ecb85c82a15a814a56517bfe37d362ab"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]",
+      "Replay and inspect [1]"
+    ],
+    "en": "4300e01ca0a40e85e8d824eb736bf92743b2b9da41bb04f66ec32f5d3f9c7188",
+    "zh-CN": "658cfec12cad78650b41ffc8b846417ae73262ac4f7a032e524985f2423b16e3"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]",
+      "Comparison coverage [1]"
+    ],
+    "en": "8aa6e0c96f17c22e11e1977dfbb8148b1bd21fbb591c6e2f3729251b76e46cd0",
+    "zh-CN": "ac6d4dfb13b64f018b7857490ca1f57928769866268005477ea79e7d9ca5fecc"
+  },
+  {
+    "path": [
+      "Freezing and verifying a Linux release [1]",
+      "Check the artifacts [1]"
+    ],
+    "en": "3097265bac702028fc362c19196042fa715731ba36b630a86f3dd36729747010",
+    "zh-CN": "e4c13901270098175d38c869d37e81f5af63fd80f291138abbcecfd07171aeb4"
+  }
+]

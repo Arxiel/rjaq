@@ -151,6 +151,15 @@ def check_inventory(work, check):
             register.write_text(json.dumps(inventory))
             (work / other).unlink()
         if name == "tests/upstream/README.md":
+            # The legacy #380 slot must not let a completed pair bypass review.
+            translation = zh.read_bytes()
+            inventory["required"].remove(name)
+            inventory["pending"][name] = 380
+            register.write_text(json.dumps(inventory))
+            zh.unlink()
+            check(1, f"Translation required for review: {name}")
+            shutil.copy(ROOT / "scripts/doc-pages.json", register)
+            zh.write_bytes(translation)
             target = str(zh.relative_to(work))
             development = work / "docs/development.zh-CN.md"
             original = development.read_text()
@@ -260,6 +269,12 @@ printf true
     check(1, "Unclassified pair: docs/moved/build notes.md")
     inventory["required"].append("docs/moved/build notes.md")
     register.write_text(json.dumps(inventory))
+    review = en.with_suffix(".i18n.json")
+    check(1, "docs/moved/build notes.i18n.json (docs/moved/build notes.md, "
+             "docs/moved/build notes.zh-CN.md): missing review file")
+    assert not review.exists()
+    refresh_fixture(work, (en.relative_to(work), zh.relative_to(work)))
+    reviewed = review.read_bytes()
     for home, target in zip(homes, ("build%20notes.md#build-it-1", "build%20notes.zh-CN.md#%E6%9E%84%E5%BB%BA-1")):
         home.write_text(home.read_text() + f"\n[Build](docs/moved/{target}) [First](docs/moved/{target[:-2]})\n")
     refresh_fixture(work)
@@ -387,6 +402,7 @@ printf true
     inventory["required"][-1] = "docs/archive/build notes.md"
     register.write_text(json.dumps(inventory))
     check(0, "Benchmark charts are up to date")
+    assert (docs / "archive" / review.name).read_bytes() == reviewed
     (docs / "archive").rename(moved)
     inventory["required"][-1] = "docs/moved/build notes.md"
     register.write_text(json.dumps(inventory))
@@ -396,8 +412,10 @@ printf true
     zh.unlink()
     check(1, "build notes.md and docs/moved/build notes.zh-CN.md")
     en.unlink()
-    moved.rmdir()
     shutil.copy(ROOT / "scripts/doc-pages.json", register)
+    check(1, "orphaned review file: docs/moved/build notes.i18n.json")
+    review.unlink()
+    moved.rmdir()
     unknown = docs / "unclassified.md"
     unknown.write_text("# New page")
     check(1, "docs/unclassified.md and docs/unclassified.zh-CN.md")
@@ -1041,7 +1059,7 @@ def main():
         work = Path(tmp)
         for directory in ("src", "scripts", "docs", "Formula", ".github", "examples", "tests", "proofs"):
             shutil.copytree(ROOT / directory, work / directory, ignore=shutil.ignore_patterns("__pycache__"))
-        for path in [*ROOT.glob("*.md"), ROOT / "README.i18n.json", ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
+        for path in [*ROOT.glob("*.md"), *ROOT.glob("*.i18n.json"), ROOT / "LICENSE", ROOT / "BUILD.bazel"]:
             shutil.copy(path, work)
 
         def check(code, diagnostic):
