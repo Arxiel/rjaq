@@ -8,8 +8,8 @@
     "path": [
       "Measuring rjaq on AI logs [1]"
     ],
-    "en": "c62443ec300bcbf6d0530428a001bdf497a7eb6a5849e07ab3118e18492413cd",
-    "zh-CN": "f5c515c15800cb4d145ff40580a939c975c6e5c1161299929433d6c9c4d1bbce"
+    "en": "f3fd8fe719d0d7fcd64f0ee71f0c847f8552a59fe9af072036b7c221a1030651",
+    "zh-CN": "515d6442ea3a8c0249e7a706a9e28c8c2b776a823641591335530da90528b442"
   },
   {
     "path": [
@@ -748,7 +748,15 @@
       "Measuring rjaq on AI logs [1]",
       "Summing array lengths in wide records [1]"
     ],
-    "en": "c3d887db901f270c29c780c7f47e600486e8e72e3d8c3285461d1d5d54ff47a5",
-    "zh-CN": "3008a974ad68e66faef56217fcc9291d9080c5e06ab0398ec810511946ffedee"
+    "en": "d5e591b633aee7b82c89e89389a29aaa85fbe2b5ca2f00ebad7e5da0d006d64b",
+    "zh-CN": "7bf1ea4803e6379720a6c85d7e44c992c8e08b323ac99494305c4019fd208b30"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "Skipping wide CSV and TSV fields [1]"
+    ],
+    "en": "df790f9b0333d355aac1d21e8e8c1e88ef885cf8e0e75d4396719c00c72ffb1a",
+    "zh-CN": "ac91447d77e0e5a447441188d73573f6773399b36c048e8878e7f0a7fec5ad1c"
   }
 ]

@@ -1589,6 +1589,67 @@ class Flags(unittest.TestCase):
         for key in ["1", "null", '"a"|tobytes']:
             self.check(["-nr", "{(" + key + "):1}|tologfmt"], status=5)
 
+    def test_delimited_projection_at_buffer_boundaries(self):
+        # Move the quote pair or escaped tab across two different refills.
+        for pos in [8191, 8192, 8193, 16383, 16384, 16385]:
+            padded = "x" * (pos - 3)
+            for fmt, raw, text in [
+                ("csv", b'7,"' + padded.encode() + b'""a,\r\nb",8\r\n',
+                 padded + '"a,\r\nb'),
+                ("tsv", b'7\t/' + padded.encode() + b'\\ta\\nb\t8\r\n',
+                 "/" + padded + "\ta\nb"),
+            ]:
+                with self.subTest(pos=pos, fmt=fmt):
+                    self.check(["--from", fmt, "-c", "length"], raw, b"3\n")
+                    self.check(["--from", fmt, "-c", ".[1]"], raw, json.dumps(text).encode() + b"\n")
+                    self.check(["--from", fmt, "-c", ".[2]"], raw, b"8\n")
+
+
+    def test_projected_delimited_fields(self):
+        for fmt, raw, values in [
+            ("csv", b',7,"true","a""b\r\nc",\r\nfalse,"",+3,,x\r\n4,-5,"end',
+             [[None, 7, "true", 'a"b\r\nc', None], [False, "", 3, None, "x"], [4, -5, "end"]]),
+            ("tsv", b'\t7\ttrue\ta\\tb\t\r\nfalse\t\\n\t+3\t\tx\r\n4\t-5\tend\\',
+             [[None, 7, True, "a\tb", None], [False, "\n", 3, None, "x"], [4, -5, "end\\"]]),
+        ]:
+            flags = ["--from", fmt, "-ce"]
+            self.check([*flags, "length"], raw, b"5\n5\n3\n")
+            self.check([*flags, "length"], b"", b"", 4, quiet=True)
+            for index in [0, 1, 2, 3, 4, 5, 2**63 - 1, 2**64]:
+                column = [row[index] if index < len(row) else None for row in values]
+                expected = b"".join(json.dumps(x).encode() + b"\n" for x in column)
+                self.check([*flags, f".[{index}]"], raw, expected, int(column[-1] is None), quiet=True)
+            self.check([*flags, "def length: 17; length"], raw, b"17\n" * 3)
+            self.check([*flags, ".[0+1]"], raw, b'7\n""\n-5\n' if fmt == "csv" else b'7\n"\\n"\n-5\n')
+            self.check([*flags, "-s", "length"], raw, b"3\n")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory, "data." + fmt)
+                path.write_bytes(raw)
+                self.check(["-c", ".[0]", path], expected=b"null\nfalse\n4\n")
+                self.check(["-c", "length", path], expected=b"5\n5\n3\n")
+
+    def test_delimited_projection_waits_for_a_complete_record(self):
+        for fmt, partial, rest in [("csv", b'7,"a\nb', b'"\r\n'), ("tsv", b'7\tx\r', b'\n')]:
+            for query, expected in [(".[0]", b"7\n"), ("length", b"2\n")]:
+                with self.subTest(fmt=fmt, query=query), subprocess.Popen(
+                    [self.program, "-c", "--from", fmt, query],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(partial)
+                        p.stdin.flush()
+                        self.assertFalse(select.select([p.stdout], [], [], 0.1)[0])
+                        p.stdin.write(rest)
+                        p.stdin.flush()
+                        self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                        self.assertEqual(os.read(p.stdout.fileno(), 64), expected)
+                        self.assertIsNone(p.poll())
+                        self.assertEqual(p.communicate(timeout=5), (b"", b""))
+                        self.assertEqual(p.returncode, 0)
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
+
     def test_delimited_types_and_escape_boundaries(self):
         self.check(["--from", "csv", "-c"], b'-042,"-042",+007,12e2,true,"true",,12#3\r\n',
                    b'[-42,"-042",7,12e2,true,"true",null,"12#3"]\n')

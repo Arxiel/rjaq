@@ -10,6 +10,9 @@
 
 ## 尚未发布
 
+- 读取 CSV 和 TSV 时，用 `length` 统计列数或用 `.[0]` 等查询选取一列可跳过大字段。
+  [16 MiB 示例](docs/ai-benchmarks.zh-CN.md#跳过宽大的-csv-和-tsv-字段)的峰值 RSS 从 35,428 KiB 降至 2,352 KiB。
+  返回大字段仍需内存，读取 CSV 整行的耗时从 55.01 ms 增至 58.23 ms。
 - 对 `map(.messages | length) | add` 这类一次读入后求和的查询，现可校验选中的数组而不保留其元素。
   [宽记录测试](docs/ai-benchmarks.zh-CN.md#宽记录中的数组长度求和)的峰值 RSS 从 10,852 KiB 降至 2,408 KiB。
   `question` 小样的耗时从 2.51 ms 增至 2.63 ms。普通求值仍可能保留整个数组。
