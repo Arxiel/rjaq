@@ -10,6 +10,10 @@
 
 ## 尚未发布
 
+- `--from yaml-stream` 可在写入方保持管道打开时返回已读完的 YAML 文档。
+  在 [4,096 份文档的测试](docs/ai-benchmarks.zh-CN.md#在输入结束前读取-yaml)中，
+  峰值 RSS 从 11,128 KiB 降至 2,684 KiB，耗时从 18.65 ms 增至 24.29 ms。
+  后续输入出错时保留已有输出。大文档仍需占用内存。
 - 设置 [`--max-row-bytes N`](docs/scripting.zh-CN.md#限制-csv-或-tsv-单条记录的大小) 后，
   CSV 或 TSV 记录一旦超出字节预算就会报错，即使查询跳过大字段也一样。默认仍不限。
 - 读取 CSV 和 TSV 时，用 `length` 统计列数或用 `.[0]` 等查询选取一列可跳过大字段。

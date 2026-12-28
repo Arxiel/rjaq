@@ -755,7 +755,9 @@ class AgentCLI(unittest.TestCase):
             for fmt in ("json", "raw", "raw0", "logfmt", "cbor", "xml", "toml", "yaml", "yaml-stream"):
                 p = self.run_unread([*limit, *flags, "--from", fmt, "-n", "inputs"], b"keep")
                 self.assertEqual((p.returncode, p.stdout), (2, b""))
-                self.assertEqual(json.loads(p.stderr)["category"], "usage")
+                # Reject the row limit on a recognized format. An unknown format also exits 2.
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", file="<stdin>",
+                    category="usage", status=2, message="--max-row-bytes requires CSV or TSV input"))
             p = self.run_unread([*limit, *flags, ".", "missing.csv", "later.json"], b"keep")
             self.assertEqual((p.returncode, p.stdout), (2, b""))
             self.assertEqual(json.loads(p.stderr)["file"], "later.json")

@@ -134,6 +134,9 @@
     },
     "docs/benchmark-history/paired-builds.md": {
       "comparing-long-log-memory-and-spill": "对比长日志内存和落盘"
+    },
+    "docs/benchmark-history/yaml-stream.md": {
+      "reading-yaml-before-eof": "在输入结束前读取-yaml"
     }
   },
   "sections": {
@@ -508,12 +511,19 @@
       2,
       "docs/benchmarks/row-limits/observations.json",
       "docs/benchmarks/row-limits/summary.json"
+    ],
+    "reading-yaml-before-eof": [
+      2,
+      "docs/benchmarks/yaml-stream/method.json",
+      "docs/benchmarks/yaml-stream/survey.json",
+      "docs/benchmarks/yaml-stream/samples.jsonl"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#reading-yaml-before-eof",
       "#skipping-wide-csv-and-tsv-fields",
       "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",

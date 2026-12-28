@@ -6,9 +6,8 @@ English | [简体中文](ai-benchmarks.zh-CN.md)
 
 [Guide](guide.md) · [Full comparison](stable-comparison.md) · [Historical results](#stable-releases) · [Reproduce the comparison](#reproduce-the-comparison)
 
-This archive shows how earlier Linux x86-64 builds handled agent traces, token counts and tool calls.
-The release log snapshot dates to 2026-12-23. Short runs include startup and can vary with host load.
-Each topic identifies its own release or source builds, including slower cases, failures and exclusions.
+Earlier Linux x86-64 builds processed agent traces, token counts and tool calls. The release log covers runs through 2026-12-23.
+Each topic names the builds, slowdowns, failures and exclusions. Short timings include startup and vary with host load.
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md) · [Trace scaling and joins](benchmark-history/traces-and-joins.md) · [Grouping, spill and limits](benchmark-history/grouping-and-spill.md)
 
@@ -18,7 +17,7 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Repeated keys and spill](benchmark-history/repeated-counts.md) · [Array length totals](benchmark-history/slurped-lengths.md) · [Delimited columns](benchmark-history/delimited-projection.md)
 
-[Paired measurements](benchmark-history/paired-builds.md)
+[Paired measurements](benchmark-history/paired-builds.md) · [YAML document boundaries](benchmark-history/yaml-stream.md)
 
 ## Upgrade measurements for group and projection queries
 
@@ -45,11 +44,9 @@ Each topic identifies its own release or source builds, including slower cases, 
 Use the Linux x86-64 downloads from [rjaq 0.14.0](https://github.com/Constantine3/rjaq/releases/tag/v0.14.0),
 [jq 1.8.2](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) and
 [jaq 3.2.0](https://github.com/01mf02/jaq/releases/tag/v3.2.0).
-The measured jq asset was `jq-linux-amd64` and the jaq asset was
-`jaq-x86_64-unknown-linux-gnu`. Put the executables on `PATH` as
-`rjaq`, `jq` and `jaq`. Run the [benchmark](../scripts/bench-ai.py)
-with Python 3 and GNU time at `/usr/bin/time`. It creates about 303 MiB
-of temporary synthetic data under `TMPDIR` and removes it after the run.
+Use `jq-linux-amd64` and `jaq-x86_64-unknown-linux-gnu`. Name the three executables `rjaq`, `jq` and `jaq` on `PATH`.
+Run the [benchmark](../scripts/bench-ai.py) with Python 3 and GNU time at `/usr/bin/time`.
+It writes about 303 MiB of synthetic data to `TMPDIR` and removes it afterward.
 
 ```sh
 python3 scripts/bench-ai.py --repeat 9 > results.jsonl
@@ -549,3 +546,5 @@ English table and copies the archived values to the Chinese tables. Run
 ## [Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill)
 
 ## [Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records)
+
+## [Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof)

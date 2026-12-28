@@ -103,8 +103,8 @@
       "Usage [1]",
       "Inspect the input plan [1]"
     ],
-    "en": "3e5368c3a3c26ce30ddf38cd603c912f29f7768af136105a7aade8aff44b6cb5",
-    "zh-CN": "88874aea0569c6503111072f7aebeb06559e641b49776a61a1081f9348be687f"
+    "en": "64a26b8ea2161c2f36c1cf6d9aa07c3b04996ea36e6e863fdd95a0d75a7f2782",
+    "zh-CN": "ed842ccf10835ff1cbe925457fa196fe6fc2c8f0783079259bfdaaaa2d98de89"
   },
   {
     "path": [
@@ -141,6 +141,15 @@
     ],
     "en": "a4b7425dcea6af9e22f0eb0537a0aa42754008a4764330e6743b9414c53ea30c",
     "zh-CN": "2787c76f7c7b91a35a3df7696f295ee27ef89823160d60b9977e2a6676a70158"
+  },
+  {
+    "path": [
+      "Using and developing rjaq [1]",
+      "Usage [1]",
+      "Read YAML before the pipe closes [1]"
+    ],
+    "en": "c17c8b63291a8c8989cbd7d23c9490fdc2fc2735324b9cd681fdcb1a101dd918",
+    "zh-CN": "d44f9f6555dd6f771eeb2b6490b09053e3ec99dbff82867f6a6b65db3841ba31"
   },
   {
     "path": [

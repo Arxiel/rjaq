@@ -83,7 +83,7 @@ impl Rejection {
 pub(crate) fn choose<'e>(
     expr: &'e Expr, vars: &Bindings, format: &str, opts: &Options,
 ) -> Result<Plan<'e>, Rejection> {
-    cli_formats::check(format).map_err(|e| Rejection { reason: Reason::Format(e), category: "io" })?;
+    cli_formats::check_input(format).map_err(|e| Rejection { reason: Reason::Format(e), category: "io" })?;
     if opts.max_row_bytes.is_some() && !matches!(format, "csv" | "tsv") {
         return Err(Rejection { reason: Reason::RowFormat, category: "usage" });
     }

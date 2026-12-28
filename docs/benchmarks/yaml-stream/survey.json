@@ -1,0 +1,1029 @@
+{
+  "observed": "2026-12-28",
+  "pinned_inventory": {
+    "revision": "0104ee9fde1be845faf15ed573096ef7bbee6e6e",
+    "path": "docs/benchmarks/stable-tools.json",
+    "sha256": "489839584b5315c78ac089c1725896773e4104f76b0af24f0be8585e6eceb6b9"
+  },
+  "peers": {
+    "jq": {
+      "project": "jqlang/jq",
+      "source": "https://github.com/jqlang/jq",
+      "tag": "jq-1.8.2",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "build": "34f7186b86743a083a589741b6cea95293524108",
+      "build_id": "0ebe5e235d5742c8130152e28cb1d081554d06bb",
+      "archive_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:37Z"
+    },
+    "jaq": {
+      "project": "01mf02/jaq",
+      "source": "https://github.com/01mf02/jaq",
+      "tag": "v3.2.0",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "build": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "build_id": "da96222803acbecdde01dfef1ad952d2ef1c5e8e",
+      "archive_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "url": "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-unknown-linux-gnu",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:37Z"
+    },
+    "gojq": {
+      "project": "itchyny/gojq",
+      "source": "https://github.com/itchyny/gojq",
+      "tag": "v0.12.21",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "build": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "build_id": "51c8137f7c123616424c61c83d847ed5f30cc059",
+      "archive_sha256": "065ba52401a5fdc1f3e475ba392c55783c5752a4779c0a1e8359fc94a7b53e5f",
+      "sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "url": "https://github.com/itchyny/gojq/releases/download/v0.12.21/gojq_v0.12.21_linux_amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:38Z"
+    },
+    "qj": {
+      "project": "6/qj",
+      "source": "https://github.com/6/qj",
+      "tag": "v0.3.0",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "build": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "build_id": "7cd17250e025c0e5cf7302f8c01975eef48b2bcf",
+      "archive_sha256": "7ffec1b2f77db24e9be83c0ee4f0fd2b63de1d848576b819694a3220fa03c549",
+      "sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "url": "https://github.com/6/qj/releases/download/v0.3.0/qj-x86_64-unknown-linux-gnu.tar.gz",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}",
+        "{executable}"
+      ],
+      "files": {
+        "libstdcxx": "7f74fe3a508f7ba823940b16197401f1500d9b3858daafa7296645d779e52de4",
+        "libgcc": "4c9ee976a635286573f14ca2983cc3870c585079861ccba086042ea788682536",
+        "libm": "62f8b41b793a1858b3760c62aa978b57e67cd0a2fa698fd77b684e3cab28dfd8",
+        "libc": "7eb4cc476ece274b0b353331a9e8410c62766b28d773dbe0452dd5976c5e3404",
+        "loader": "b5b4f11e78d71ebb1a72f144c57af7316c958bf1303d5dae528599250fe612f3"
+      },
+      "observed_utc": "2026-12-27T12:22:37Z"
+    },
+    "sjq": {
+      "project": "simdjson/sjq",
+      "source": "https://github.com/simdjson/sjq",
+      "tag": "v0.4.1",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "build": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "build_id": "20dd11db8f2a5f5ff27638e779ba0861ced6eb25",
+      "archive_sha256": "60200bcf5fafda15e2a09cff6f9ef920043f4dd2072d87ef802dbbb6ba277f9b",
+      "sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "url": "https://github.com/simdjson/sjq/releases/download/v0.4.1/sjq-linux-x86_64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:38Z"
+    },
+    "zq": {
+      "project": "Enriquefft/zq",
+      "source": "https://github.com/Enriquefft/zq",
+      "tag": "v0.2.3",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "build": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "archive_sha256": "bbea720970c0efd00ab02fce11ae5f091337485c00623c2d278aa2c5e469133b",
+      "sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "url": "https://github.com/Enriquefft/zq/releases/download/v0.2.3/zq-0.2.3-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:38Z"
+    },
+    "mlr": {
+      "project": "johnkerl/miller",
+      "source": "https://github.com/johnkerl/miller",
+      "tag": "v6.25.0",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "build": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "archive_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "url": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:40Z"
+    },
+    "duckdb": {
+      "project": "duckdb/duckdb",
+      "source": "https://github.com/duckdb/duckdb",
+      "tag": "v2.0.1",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "build": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "archive_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "url": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:40Z"
+    },
+    "polars": {
+      "project": "pola-rs/polars",
+      "source": "https://github.com/pola-rs/polars",
+      "tag": "py-2.2.0",
+      "release": "https://github.com/pola-rs/polars/releases/tag/py-2.2.0",
+      "build": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+      "build_id": "46cee52ae609595b7a12b8c16a5ae99aeea365ee",
+      "archive_sha256": "4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9",
+      "sha256": "8291c1b91b0e6d641ce38ed6baacd42c5cfcf051b5a6af05bcdb016c5b331814",
+      "url": "https://files.pythonhosted.org/packages/ef/f8/45a4df9586584f0ed5e5f06b684e7b1e83fa1e38eb1b67efd73647c07f66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "prefix": [
+        "{python}",
+        "-BIS"
+      ],
+      "files": {
+        "python": "cbbc2302257d877db3f18d8f7ad306f46a681f483f7d364ecab1501f63dbeb25",
+        "polars_init": "e1d959984b6baa00436896db63117ddee4cb010fdc51113c440610eea4ffd3a8",
+        "runtime_init": "be04528f9d4fd9df3b056df19c7dd56fbf0e89bacb7691723678e44691845cf4",
+        "runtime_wheel": "4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9",
+        "polars_wheel": "892770de126ceb0233e7dee9084c69bd49dd3c8939f90c4a53eb7b5dc735d60f"
+      },
+      "observed_utc": "2026-12-27T12:22:46Z"
+    },
+    "qsv": {
+      "project": "dathere/qsv",
+      "source": "https://github.com/dathere/qsv",
+      "tag": "30.0.0",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "build": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "build_id": "dc78244509e64cf48b013862c5c3c1a1b0d8017f",
+      "archive_sha256": "a726a562d4e39452d01c5db43ec994fdeb4e71d3fe32a9404e18cdb96fa02866",
+      "sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "url": "https://github.com/dathere/qsv/releases/download/30.0.0/qsv-30.0.0-x86_64-unknown-linux-gnu.zip",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}:/usr/lib64",
+        "{executable}"
+      ],
+      "files": {
+        "libssl": "140098aafeeb7a69c502cb362a4e6d9382fae4d68a349e2e7b8ba6b8385ad39d",
+        "libcrypto": "7602b7691b3dc69820fd0255ead37a578ee3fe0aab18afaa7c99dccdd4d1cfba",
+        "libstdcxx": "5f01b99a907796cdbcaca31efb3f127ecd6a138faf2bcdc75024529251625637",
+        "libwayland": "4afc396e873c00317ad8a10cf7b34c515c6299122603be20c43f156f72bff3eb",
+        "libgcc": "b5c3ac46d96c819779cfa4a300d69237e99d617279bb28f5be1b5520099720fc",
+        "libm": "62f8b41b793a1858b3760c62aa978b57e67cd0a2fa698fd77b684e3cab28dfd8",
+        "libc": "7eb4cc476ece274b0b353331a9e8410c62766b28d773dbe0452dd5976c5e3404",
+        "loader": "b5b4f11e78d71ebb1a72f144c57af7316c958bf1303d5dae528599250fe612f3",
+        "libz": "ea27bd91663bd6cd6742c04dc3da48c3d453d20314805b44bdd9b801df49048e",
+        "libffi": "8818adfac6a1006ffaf00bd01f624024ee885678e6583fbc7f552d5303e518f4"
+      },
+      "observed_utc": "2026-12-27T12:22:40Z"
+    },
+    "yq": {
+      "project": "mikefarah/yq",
+      "source": "https://github.com/mikefarah/yq",
+      "tag": "v4.55.1",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "build": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "archive_sha256": "9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee",
+      "sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "url": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:41Z"
+    },
+    "fx": {
+      "project": "antonmedv/fx",
+      "source": "https://github.com/antonmedv/fx",
+      "tag": "40.0.2",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "build": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "archive_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "url": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:41Z"
+    },
+    "dasel": {
+      "project": "TomWright/dasel",
+      "source": "https://github.com/TomWright/dasel",
+      "tag": "v3.12.1",
+      "release": "https://github.com/TomWright/dasel/releases/tag/v3.12.1",
+      "build": "10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "build_id": "93d7b8d6d89d30db0ae7580e87ee2ebc47b45638",
+      "archive_sha256": "9b33eeb53ec486ce1b62f619ccacb610b97d5faf3328017b7f98b295f5015b98",
+      "sha256": "faa0c23edcd91c400a9ce401a0b2ab0840a969b0c287fef6a79db498e0724001",
+      "url": "https://github.com/TomWright/dasel/releases/download/v3.12.1/dasel_linux_amd64.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:41Z"
+    },
+    "jql": {
+      "project": "yamafaktory/jql",
+      "source": "https://github.com/yamafaktory/jql",
+      "tag": "jql-v9.0.6",
+      "release": "https://github.com/yamafaktory/jql/releases/tag/jql-v9.0.6",
+      "build": "3caa45eda5284864d4639317ccea3273874f03c2",
+      "archive_sha256": "1db7b9411afaade0a3233f13779ad547e2336639913af9092a84a2c67691beb1",
+      "sha256": "22d94f90d4e57763ec71fee594c96140bda13eb6d2b50885ed23878aaf7b3a4b",
+      "url": "https://github.com/yamafaktory/jql/releases/download/jql-v9.0.6/jql-v9.0.6-x86_64-unknown-linux-musl.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:43Z"
+    },
+    "jg": {
+      "project": "micahkepe/jsongrep",
+      "source": "https://github.com/micahkepe/jsongrep",
+      "tag": "v0.11.0",
+      "release": "https://github.com/micahkepe/jsongrep/releases/tag/v0.11.0",
+      "build": "28d55ce89546178b281951aac2cb249762cafc92",
+      "build_id": "eefb5c9925511ab6fd5f265379be2550efd553d7",
+      "archive_sha256": "ba3e101db2cad519802c82238aaa6293bf3c8122ac759cf64c9841effbf4edde",
+      "sha256": "4128e481e3a2c22789e3cd65cb75dd243b4c9566b7e64a6d805ef67c6184fcff",
+      "url": "https://github.com/micahkepe/jsongrep/releases/download/v0.11.0/jsongrep-0.11.0-x86_64-unknown-linux-musl.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:43Z"
+    },
+    "jj": {
+      "project": "tidwall/jj",
+      "source": "https://github.com/tidwall/jj",
+      "tag": "v1.9.2",
+      "release": "https://github.com/tidwall/jj/releases/tag/v1.9.2",
+      "build": "edc12d8082f6012a0b3577f3421f18eb42b51a12",
+      "archive_sha256": "839928cd38453e6c5f06220e51e7fe3c5a9c13a72f48787d57ebb0fe1656fb09",
+      "sha256": "6f5c2dbdb7258b7899c210048db9ad382945be574dc308c2da7b9b6d095047bc",
+      "url": "https://github.com/tidwall/jj/releases/download/v1.9.2/jj-1.9.2-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:43Z"
+    },
+    "jp": {
+      "project": "jmespath/jp",
+      "source": "https://github.com/jmespath/jp",
+      "tag": "0.2.1",
+      "release": "https://github.com/jmespath/jp/releases/tag/0.2.1",
+      "build": "1331b6f3cbdbea8820b89eea5b8d1a92148f6b32",
+      "archive_sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "sha256": "f3c5d4cd38a971d9c1666555deb208f080b62708b89d0f5f615e4ae605a0cb8e",
+      "url": "https://github.com/jmespath/jp/releases/download/0.2.1/jp-linux-amd64",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:44Z"
+    },
+    "qq": {
+      "project": "JFryy/qq",
+      "source": "https://github.com/JFryy/qq",
+      "tag": "v0.6.0",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "build": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "archive_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "url": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:45Z"
+    },
+    "tq": {
+      "project": "commandzero/tq",
+      "source": "https://github.com/commandzero/tq",
+      "tag": "v0.5.0",
+      "release": "https://github.com/commandzero/tq/releases/tag/v0.5.0",
+      "build": "214b39945989edcfc3b693b21c27bf6c5fd1f366",
+      "build_id": "b242f12932939eec35083fd5ddfe490eefe61639",
+      "archive_sha256": "8bdb804c03c49e8d66534b77a9e9b1c45d8bf52b4c5c9a16c0785511e8940421",
+      "sha256": "8c8451aabb4df679893c6e29115406b1c9a9868003b30ec6b9b7e73439b3af1b",
+      "url": "https://github.com/commandzero/tq/releases/download/v0.5.0/tq-v0.5.0-x86_64-unknown-linux-gnu.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:22:45Z"
+    },
+    "fq": {
+      "project": "wader/fq",
+      "source": "https://github.com/wader/fq",
+      "tag": "v0.18.0",
+      "release": "https://github.com/wader/fq/releases/tag/v0.18.0",
+      "build": "6f01e5ba28957801ba6154458c0e89d1eb7e8941",
+      "build_id": "d3dc59f9c4abfacfc57a85211f7eff7cd5895662",
+      "archive_sha256": "07d9407c0cde116f6d9244b5d477a4570c917fef33d6e77c46ed58a38bf5e2b3",
+      "sha256": "c62928ba3387b2b6b172231659fb76248b89f4591a007f479fc9794133ba0acd",
+      "url": "https://github.com/wader/fq/releases/download/v0.18.0/fq_0.18.0_linux_amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:23:40Z"
+    },
+    "jello": {
+      "project": "kellyjonbrazil/jello",
+      "source": "https://github.com/kellyjonbrazil/jello",
+      "tag": "v2.1.0",
+      "release": "https://github.com/kellyjonbrazil/jello/releases/tag/v2.1.0",
+      "build": "8af3970366723eb40408ad823edbf2b893e9617e",
+      "build_id": "d19ac770174ad52d745fbb0cc30d9f1d00d3adc1",
+      "archive_sha256": "2f3ab95076242e05c8fa2c262bcb9946a08308f3f1081192a1bd224c8bbf7bc2",
+      "sha256": "40f99155b0d8e2f813d72bd0d768d1d2679638fa417278dede7e99e0ee99b4fa",
+      "url": "https://github.com/kellyjonbrazil/jello/releases/download/v2.1.0/jello-2.1.0-linux-x86_64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:23:40Z"
+    },
+    "trdsql": {
+      "project": "noborus/trdsql",
+      "source": "https://github.com/noborus/trdsql",
+      "tag": "v1.2.3",
+      "release": "https://github.com/noborus/trdsql/releases/tag/v1.2.3",
+      "build": "d02cd91adc553408935605f09217b5ade48f766d",
+      "build_id": "4b03b0dd3c677f7dac64053f557a7aa408dbe9f4",
+      "archive_sha256": "812d1e81f98b6a8b6e7c5f1d8ef8e451d6ea75a14bd8a72c1c2334d7c78d9305",
+      "sha256": "642cdbab1fbee3a2b7dc68d757c095464e094c2a4a30b57bac0a2111e206a8b8",
+      "url": "https://github.com/noborus/trdsql/releases/download/v1.2.3/trdsql_v1.2.3_linux_amd64.zip",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:23:43Z"
+    },
+    "dsq": {
+      "project": "multiprocessio/dsq",
+      "source": "https://github.com/multiprocessio/dsq",
+      "tag": "v0.23.0",
+      "release": "https://github.com/multiprocessio/dsq/releases/tag/v0.23.0",
+      "build": "0ff1a1218f57fbd81d9dae48e82cbe3f24572b88",
+      "build_id": "63eece20f54fdbe0bf2be0443613c591b1726960",
+      "archive_sha256": "dfae1ecd578a4869d75ba815cbbbf3ef962fee60794cada25f50c144d5acccb4",
+      "sha256": "178486b82817c5821f9946eb1510beae526b66c2b474da4376deff6a0428bb13",
+      "url": "https://github.com/multiprocessio/dsq/releases/download/v0.23.0/dsq-linux-x64-v0.23.0.zip",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:23:40Z"
+    },
+    "jsift": {
+      "project": "aikoschurmann/jsift",
+      "source": "https://github.com/aikoschurmann/jsift",
+      "tag": "v3.1.0",
+      "release": "https://github.com/aikoschurmann/jsift/releases/tag/v3.1.0",
+      "build": "e931e21c138b8f6a3597f0dea8c41530d797be09",
+      "archive_sha256": "8a92b47b8f0a103577b3527c0dac8576ccdfd3550ab1167112a544659d7705f8",
+      "sha256": "8a92b47b8f0a103577b3527c0dac8576ccdfd3550ab1167112a544659d7705f8",
+      "url": "https://github.com/aikoschurmann/jsift/releases/download/v3.1.0/jsift-linux-amd64",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-27T12:24:32Z"
+    },
+    "logq": {
+      "project": "MnO2/logq",
+      "source": "https://github.com/MnO2/logq",
+      "tag": "v0.6.1",
+      "release": "https://github.com/MnO2/logq/releases/tag/v0.6.1",
+      "build": "c11d15aca9a2c0be70d1106453fc8ded44cc72b1",
+      "build_id": "22a9ee161976c47d5410f2e57856400b306f5bc2",
+      "archive_sha256": "ba9c89bf0aa2dc4b0b0d46ea9c04b0e896fdd36176827f873baeebf12f91d14e",
+      "sha256": "f8d6e96478974bbeb9d3f5a59392cd61f510aced82fadfc2ddd5ade86359521c",
+      "url": "https://github.com/MnO2/logq/releases/download/v0.6.1/logq-x86_64-unknown-linux-musl.tar.xz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-28T00:52:16Z"
+    },
+    "sq": {
+      "project": "neilotoole/sq",
+      "source": "https://github.com/neilotoole/sq",
+      "tag": "v0.59.0",
+      "release": "https://github.com/neilotoole/sq/releases/tag/v0.59.0",
+      "build": "224fc400606720dd9b12e2c21dfc6c8045288443",
+      "build_id": "5ed3401df757cd066fab823622c34c06e0f65bbd",
+      "archive_sha256": "28504b1d2173f5490f105758045963cd9a2d1b368f507a262788b0bb6f2579e5",
+      "sha256": "c0518a8985afec162a09d34448dc34e7a9a625fae97318bea52ba9516dad4cdb",
+      "url": "https://github.com/neilotoole/sq/releases/download/v0.59.0/sq-0.59.0-linux-amd64.tar.gz",
+      "prefix": [
+        "{executable}"
+      ],
+      "files": {},
+      "observed_utc": "2026-12-28T00:51:16Z"
+    },
+    "jdx": {
+      "project": "eladbash/jdx",
+      "source": "https://github.com/eladbash/jdx",
+      "tag": "v0.2.0",
+      "release": "https://github.com/eladbash/jdx/releases/tag/v0.2.0",
+      "build": "ebe4c3c880c578069e15245acac5920288fbd5dc",
+      "build_id": "60a6d4335ccaeeeb1a79b8d09f2fa84bc6c0e977",
+      "archive_sha256": "925b144335410e40d6a35298cb69e349c0da85877a3a0e6359eb4c3d0cd54207",
+      "sha256": "5aa1ace2906a5d808c7fa0347156dc671c79709bb97e31faf55ae2bec0f694af",
+      "url": "https://github.com/eladbash/jdx/releases/download/v0.2.0/jdx-x86_64-unknown-linux-gnu.tar.gz",
+      "prefix": [
+        "{loader}",
+        "--library-path",
+        "{loader_dir}:/usr/lib64",
+        "{executable}"
+      ],
+      "files": {
+        "libssl": "140098aafeeb7a69c502cb362a4e6d9382fae4d68a349e2e7b8ba6b8385ad39d",
+        "libcrypto": "7602b7691b3dc69820fd0255ead37a578ee3fe0aab18afaa7c99dccdd4d1cfba",
+        "libgcc": "b5c3ac46d96c819779cfa4a300d69237e99d617279bb28f5be1b5520099720fc",
+        "libm": "62f8b41b793a1858b3760c62aa978b57e67cd0a2fa698fd77b684e3cab28dfd8",
+        "libc": "7eb4cc476ece274b0b353331a9e8410c62766b28d773dbe0452dd5976c5e3404",
+        "loader": "b5b4f11e78d71ebb1a72f144c57af7316c958bf1303d5dae528599250fe612f3",
+        "libz": "ea27bd91663bd6cd6742c04dc3da48c3d453d20314805b44bdd9b801df49048e"
+      },
+      "observed_utc": "2026-12-28T00:52:19Z"
+    },
+    "stable": {
+      "source": "https://github.com/Constantine3/rjaq",
+      "tag": "v0.18.0",
+      "url": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/rjaq-linux-x86_64",
+      "sha256": "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
+      "revision": "bf0685d72a3abd7cb81410386f0c590b37ab82e7",
+      "observed_utc": "2026-12-28",
+      "formula_sha256": "cfbae442721455cd23a69f8fe2b7cad6c18ac7641d947cc96ac7fc9937346874"
+    }
+  },
+  "supplement": {
+    "PyYAML": {
+      "source": "https://pypi.org/project/PyYAML/",
+      "version": "6.0.5",
+      "url": "https://files.pythonhosted.org/packages/02/96/cfa22457b87f4b6a549489b26e63c541e578086e8feb5e0c7e459aa64c56/pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "de71486f7196b2a0300b1df9688baefd98f4795ef18d9b67d0b284a62bec6fae",
+      "published": "2026-12-15T00:31:32.585993Z"
+    },
+    "argcomplete": {
+      "source": "https://pypi.org/project/argcomplete/",
+      "version": "3.9.3",
+      "url": "https://files.pythonhosted.org/packages/9a/7a/e32fbe6c4ef02934fa1188035039d5bc9d5b8928c8e8d4f74ab78bd31e9c/argcomplete-3.9.3-py3-none-any.whl",
+      "sha256": "ef2964bcf8ec0b46015be696bf5fa2ad78e2f3b176163da58a0439f01a11cc3b",
+      "published": "2026-12-19T04:48:10.239977Z"
+    },
+    "tomlkit": {
+      "source": "https://pypi.org/project/tomlkit/",
+      "version": "0.15.3",
+      "url": "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl",
+      "sha256": "a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1",
+      "published": "2026-11-24T07:21:11.239493Z"
+    },
+    "xmltodict": {
+      "source": "https://pypi.org/project/xmltodict/",
+      "version": "1.1.1",
+      "url": "https://files.pythonhosted.org/packages/47/9d/7ebe9cb05267a65a8217f724aea0e50071a084402e6e0f76f51434d94c2e/xmltodict-1.1.1-py3-none-any.whl",
+      "sha256": "6bf5d7f787c3faa3d6925421162bc403bc8bc8294a915cbf710b23f3b7beed96",
+      "published": "2026-12-08T23:48:48.533468Z"
+    },
+    "yq": {
+      "source": "https://pypi.org/project/yq/",
+      "version": "4.4.5",
+      "url": "https://files.pythonhosted.org/packages/fd/38/cca2b04f284c788ded19a9401e3049fd1f82d0467c1d6bd361915a77c063/yq-4.4.5-py3-none-any.whl",
+      "sha256": "4e8b4e54979b26554c72a7e669009017a7fdd3fb00bbae0b26f82a86636c289f",
+      "published": "2026-10-11T02:20:55.272902Z"
+    },
+    "yaml": {
+      "source": "https://www.npmjs.com/package/yaml",
+      "version": "2.9.1",
+      "url": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz",
+      "sha256": "4ef6c54cf559b8a207b7b518378230805a1c84af239b14960e8c67c7d59de5d3",
+      "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="
+    },
+    "js-yaml": {
+      "source": "https://www.npmjs.com/package/js-yaml",
+      "version": "5.6.1",
+      "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-5.6.1.tgz",
+      "sha256": "dbf7782ae5a1ad6f2f84da3eb27dfee41c881633f530de9665320919074c60a8",
+      "integrity": "sha512-4JvNA7WykflevZVCbqF7eXF6rlAf6MJnjaHtglP4ZL5IILblKtqDvlrQPoGZ9UayRXn+C8SRMCMj7YV7YJlPrw=="
+    },
+    "duckdb-yaml": {
+      "source": "https://duckdb.org/community_extensions/extensions/yaml",
+      "release": "v2.0.1",
+      "url": "https://community-extensions.duckdb.org/v2.0.1/linux_amd64/yaml.duckdb_extension.gz",
+      "archive_sha256": "9ba8fbbad23f1a1eee460aa2763f2beffa5f9201df78aa303a397af32f33ca84",
+      "sha256": "7a1a0ff698e2d813e54d2e35712ee472455b1bbcff2186d6e526fd61c174ae50",
+      "project": "duckdb/community-extensions",
+      "extension": "v1.12.3",
+      "platform": "linux_amd64"
+    }
+  },
+  "source_only": {
+    "jqp": {
+      "source": "https://github.com/noahgorstein/jqp/blob/v0.9.0/README.md#L48-L66",
+      "blob": "0281d59ff7c12ac219774ce72374750462c8f924",
+      "scope": "source-only",
+      "reason": "Interactive jq playground for JSON, no YAML document output mode for this pipeline.",
+      "checked": "2026-12-27T02:46:46.170617+00:00",
+      "tag": "v0.9.0",
+      "build": "79214e6ec436ded2eef3eb6cccc36cc0ad54ae0e",
+      "release": "https://github.com/noahgorstein/jqp/releases/tag/v0.9.0",
+      "rechecked": "2026-12-28"
+    },
+    "jless": {
+      "source": "https://github.com/PaulJuliusMartinez/jless/blob/v0.9.0/README.md#L3-L21",
+      "blob": "3099f3b40c838ae4cbd55e1cfd18862fcfc40c3d",
+      "scope": "source-only",
+      "reason": "Interactive viewer, including YAML. No documented noninteractive producer of one compact JSON value per YAML document.",
+      "checked": "2026-12-27T02:46:46.170617+00:00",
+      "tag": "v0.9.0",
+      "build": "21dd6100edb47145bb9570931bec29697bcd0d9b",
+      "release": "https://github.com/PaulJuliusMartinez/jless/releases/tag/v0.9.0",
+      "rechecked": "2026-12-28"
+    },
+    "gron": {
+      "source": "https://github.com/tomnomnom/gron/blob/v0.7.1/main.go#L53-L67",
+      "blob": "cde814bcdce93e7c29b9bb5c6775809825b282c6",
+      "scope": "source-only",
+      "reason": "JSON flattening and reconstruction use path assignments, not YAML document boundaries.",
+      "checked": "2026-12-27T02:46:46.170617+00:00",
+      "tag": "v0.7.1",
+      "build": "badf401da553eb41b7ffde4be6a64809ed0ed846",
+      "release": "https://github.com/tomnomnom/gron/releases/tag/v0.7.1",
+      "rechecked": "2026-12-28"
+    }
+  },
+  "rattle": {
+    "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+    "sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0"
+  },
+  "runtimes": {
+    "node": {
+      "version": "v26.15.1",
+      "sha256": "b557402ca6a36510be34f565a8f67db8d971d39fc17179b20d0053468ce19778"
+    },
+    "python": {
+      "version": "Python 3.11.6",
+      "sha256": "cbbc2302257d877db3f18d8f7ad306f46a681f483f7d364ecab1501f63dbeb25"
+    }
+  },
+  "supplement_keys": {
+    "pyyaml": "PyYAML",
+    "yaml-js": "yaml",
+    "js-yaml": "js-yaml",
+    "kislyuk": "yq with PyYAML, argcomplete, tomlkit, xmltodict and the checked jq"
+  },
+  "checked": {
+    "jaq": "Shared YAML CLI. Compare both full bytes and process output before EOF.",
+    "gojq": "Use its native YAML flag. Check decoder errors and flushing separately.",
+    "mlr": "The YAML record reader and bare scalar output can expose id. General objects can have different spacing.",
+    "yq": "Mike Farah yq with compact JSON. Keep its empty-document and comment semantics visible.",
+    "fx": "Explicit JSON serialization for row identity. The projection selects a number directly.",
+    "dasel": "Compact YAML query with its original record separators.",
+    "jg": "Empty compact query for whole values. A field query can match a single document.",
+    "qq": "Identity retains arrays. Only projection uses the fixture-specific array of document objects.",
+    "tq": "YAML input with compact unbuffered JSON. Measure readiness rather than inferring it from the flag.",
+    "fq": "Force the YAML decoder. Keep undecoded gap results as mismatches.",
+    "trdsql": "The synthetic projection casts decimal id to integer and orders by rowid. This does not give general YAML identity.",
+    "dsq": "Keep SQL array output unchanged. A result set is not a scalar stream.",
+    "jdx": "Use noninteractive mode and retain the original final-newline behavior.",
+    "kislyuk": "Python yq converts input and invokes the verified jq. The measurement includes both processes.",
+    "pyyaml": "Pure Python safe_load_all over buffered binary stdin with a flush per value.",
+    "yaml-js": "Node yaml parseAllDocuments consumes the entire UTF-8 string before traversal. Check per-document errors.",
+    "js-yaml": "Node js-yaml loadAll callback over a complete UTF-8 string.",
+    "stable": "The published Linux asset uses the original whole-file YAML path.",
+    "before": "Proof-checked source baseline with ordinary YAML.",
+    "ordinary": "Candidate control, same binary as stream, using ordinary YAML.",
+    "stream": "Opt-in document framing on the candidate. Keep the preexisting grammar and early-exit boundaries."
+  },
+  "excluded_all_cases": {
+    "jq": "The shared YAML option is rejected. This JSON input grammar cannot read YAML document markers.",
+    "qj": "The shared option is rejected and the CLI advertises JSON input only.",
+    "sjq": "The shared option is rejected and the CLI advertises JSON input only.",
+    "zq": "The shared option is rejected and the CLI advertises JSON input only.",
+    "jj": "No YAML input mode. Looking up id on these YAML bytes silently returns no values.",
+    "jp": "JSON loading fails at the YAML marker.",
+    "jql": "JSON deserialization fails before the field lookup.",
+    "jsift": "The JSON Lines selector found no field on this YAML stream.",
+    "jello": "The JSON loader rejects YAML markers before the Python selection.",
+    "qsv": "No YAML input command. Converting to CSV first would change the reader under test.",
+    "polars": "No native YAML reader in the read and scan inventory. An external parser would measure a different path.",
+    "logq": "The input table format list rejects YAML.",
+    "sq": "The YAML output option is not an input driver. The driver selection reports unknown type.",
+    "duckdb": "No built-in read_yaml_objects. A separate official community extension was tested with signature checks on.",
+    "duckdb-yaml": "The default loader refused the downloaded extension signature. No unsigned extension or text scan was substituted."
+  },
+  "applies_to": {
+    "closed": [
+      "plain",
+      "explicit",
+      "end-eof",
+      "two",
+      "adjacent",
+      "crlf",
+      "cr",
+      "bom",
+      "directives",
+      "comments",
+      "attached",
+      "empty-docs",
+      "comments-only",
+      "no-bytes",
+      "block",
+      "lookalike",
+      "anchors",
+      "unknown-alias",
+      "malformed",
+      "bad-end",
+      "utf8"
+    ],
+    "open": [
+      "end",
+      "start",
+      "separator"
+    ],
+    "file": [
+      "few",
+      "many",
+      "wide"
+    ]
+  },
+  "setup": {
+    "local": "Python source files under yamlpy from the listed wheels, npm tarballs unpacked under node/<package>/package, and site/yaml.duckdb_extension from the listed archive. jq on PATH is the verified executable.",
+    "primary": "Use each program prefix in peers. The programs before, ordinary and stream are identified separately in method.json.",
+    "rules": "One command per case, no external reshaping or inferred result. Explicitly reject conversions before a YAML reader. First-result eligibility requires the full eventual output too."
+  },
+  "capability": {
+    "jq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 136,
+      "err_sha256": "ba4b4e380556d573dda99c3d48707d0cf885151baab590b2358f59980a93a952",
+      "err_preview": "jq: Unknown option --from\nUse jq --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n",
+      "argv": [
+        "{jq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "qj": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 136,
+      "err_sha256": "9c4b38a86b0a759a74809ef98d9c00219a5f3df461b7aa62bfa853fba0433441",
+      "err_preview": "qj: Unknown option --from\nUse qj --help for help with command-line options,\nor see the jq manpage, or online docs at https://jqlang.org\n",
+      "argv": [
+        "{qj}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "sjq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 44,
+      "err_sha256": "00e7935cbe362031badb5e866ed5e97e6bc5c001da3eb87d736dfba2ded2315b",
+      "err_preview": "sjq: unknown option --from (see sjq --help)\n",
+      "argv": [
+        "{sjq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "zq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 27,
+      "err_sha256": "55db09491b0ff38832d54ffae8c1c53e57c38c41156211742381dd5a3518e23c",
+      "err_preview": "zq: unknown option: --from\n",
+      "argv": [
+        "{zq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "gojq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 28,
+      "err_sha256": "d0e93506f64e62718794e233fd3ee9182a171b0b359598c0778fb670e9cdd2f5",
+      "err_preview": "gojq: unknown flag `--from'\n",
+      "argv": [
+        "{gojq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "tq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 32,
+      "err_sha256": "efcb02eec0eb835f8be3513da5af02a54bfeb2504fe742f169777b1c77fdfa58",
+      "err_preview": "tq: unsupported option '--from'\n",
+      "argv": [
+        "{tq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "qq": {
+      "status": 1,
+      "out_bytes": 21,
+      "out_sha256": "e77c9ea6206c85c5f78319bfa9efdb2d2b2b7903831125beea79bc496f3bdd68",
+      "out_preview": "unknown flag: --from\n",
+      "err_bytes": 2185,
+      "err_sha256": "aac5c94ea14121e0d3e522ef0b0312b4c569bbbb2ee9a02c04c19e3bd23a2432",
+      "err_preview": "Error: unknown flag: --from\nUsage:\n  qq [expression] [file...] [flags] \n  cat [file] | qq [expression] [flags] \n  qq -I file\n\nFlags:\n      --arg name value       set $name to a string (repeata",
+      "argv": [
+        "{qq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "fq": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 32,
+      "err_sha256": "228b5a187633a029927688710c81e76e9e11bc78ef5dbf638d020012674bc240",
+      "err_preview": "error: --from: no such argument\n",
+      "argv": [
+        "{fq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "yq": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 7154,
+      "err_sha256": "7c64c762859f8205c3d4648610255eb5f92b8ed33519a90e3c32153cbf96adb6",
+      "err_preview": "Error: unknown flag: --from\nUsage:\n  yq eval [expression] [yaml_file1]... [flags]\n\nAliases:\n  eval, e\n\nExamples:\n\n# Reads field under the given path for each file\nyq e '.a.b' f1.yml f2.yml \n\n#",
+      "argv": [
+        "{yq}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "mlr": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 57,
+      "err_sha256": "38e9935cbf60079a404e0505c7490bf20bb570d9a6119467d9db849ef92b6e5b",
+      "err_preview": "mlr: verb \".\" not found. Please use \"mlr -l\" for a list.\n",
+      "argv": [
+        "{mlr}",
+        "--from",
+        "yaml",
+        "-c",
+        "."
+      ],
+      "input": "two",
+      "scope": "shared option only"
+    },
+    "jp": {
+      "status": 2,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 68,
+      "err_sha256": "7dd74fcfe716c87b91facbc11f782fecbabd4d42b0e6d8557192600b1d60fa96",
+      "err_preview": "Error parsing input json: invalid character '-' in numeric literal\n\n",
+      "argv": [
+        "{jp}",
+        "id"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "jj": {
+      "status": 0,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 0,
+      "err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "{jj}",
+        "id"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "jql": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 36,
+      "err_sha256": "91b15187d59f17bf46889ab68e83e5397f7db48d843b5a8db1bd842aeafe111f",
+      "err_preview": "Failed to deserialize the JSON data\n",
+      "argv": [
+        "{jql}",
+        "\"id\""
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "jello": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 97,
+      "err_sha256": "38f81a730aae111c74bca9ad101a3f7624f80b722790d968b7d2da492c810786",
+      "err_preview": "jello:  JSON Load Exception:  JSONDecodeError\n        Expecting value: line 1 column 1 (char 0)\n\n",
+      "argv": [
+        "{jello}",
+        "_.id"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "jsift": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 0,
+      "err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "{jsift}",
+        "SELECT",
+        "id"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "sq": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 30,
+      "err_sha256": "a6c4817c6a847d84967bc401d1af94a01b7f233f07d31dc0132c1730ca8bd6bc",
+      "err_preview": "sq: unknown driver type: yaml\n",
+      "argv": [
+        "{sq}",
+        "--ingest.driver",
+        "yaml",
+        "-j",
+        "."
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "qsv": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 871,
+      "err_sha256": "a705856d68be9c657562c0177b094fcaa677b75381bcbe46b881dcb6767b9520",
+      "err_preview": "Could not match 'yaml' with any of the allowed variants: [\"apply\", \"behead\", \"blake3\", \"cat\", \"clean\", \"color\", \"count\", \"datefmt\", \"dedup\", \"denull\", \"describegpt\", \"diff\", \"edit\", \"enum\", \"e",
+      "argv": [
+        "{qsv}",
+        "yaml"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "logq": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 113,
+      "err_sha256": "6538ef3029d68965bd47587609af92ad540381f89abe65aff55a1c57d511f6ac",
+      "err_preview": "Invalid Log File Format 'yaml': supported formats are elb, alb, squid, s3, jsonl, csv, tsv, clf, combined, regex\n",
+      "argv": [
+        "{logq}",
+        "query",
+        "--table",
+        "it:yaml=/dev/stdin",
+        "select id from it"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "polars": {
+      "status": 0,
+      "out_bytes": 479,
+      "out_sha256": "0a66bc7b96957f4e0853b1cec8e897ca0f6b202b1b81008afdcd891b43bc66dd",
+      "out_preview": "['read_avro', 'read_clipboard', 'read_csv', 'read_database', 'read_database_uri', 'read_delta', 'read_excel', 'read_ipc', 'read_ipc_schema', 'read_ipc_stream', 'read_json', 'read_lines', 'read",
+      "err_bytes": 0,
+      "err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "{polars}",
+        "-c",
+        "import sys;sys.path.insert(0,'{polars_root}');import polars as pl;print(sorted(n for n in dir(pl) if n.startswith(('read_','scan_'))))"
+      ],
+      "input": "two",
+      "scope": "all cases",
+      "inventory": "['read_avro', 'read_clipboard', 'read_csv', 'read_database', 'read_database_uri', 'read_delta', 'read_excel', 'read_ipc', 'read_ipc_schema', 'read_ipc_stream', 'read_json', 'read_lines', 'read_ndjson', 'read_ods', 'read_parquet', 'read_parquet_metadata', 'read_parquet_schema', 'scan_arrow_c_stream', 'scan_csv', 'scan_database', 'scan_delta', 'scan_external_reader', 'scan_iceberg', 'scan_ipc', 'scan_lance', 'scan_lines', 'scan_ndjson', 'scan_parquet', 'scan_pyarrow_dataset']"
+    },
+    "duckdb": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 220,
+      "err_sha256": "e43b5b950ecffdaec17e060ba21b749730f5d65d343798403ead327f80dfe55b",
+      "err_preview": "Catalog Error: Table Function with name read_yaml_objects does not exist!\nDid you mean \"read_json_objects\"?\nhint: -agent renders errors as JSON and results compactly for AI coding agents (duck",
+      "argv": [
+        "{duckdb}",
+        "-no-init",
+        "-batch",
+        "-bail",
+        "-noheader",
+        "-list",
+        "-c",
+        "SET autoload_known_extensions=false; SET autoinstall_known_extensions=false; SET threads=1; SET preserve_insertion_order=true; select * from read_yaml_objects('/dev/stdin')"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    },
+    "duckdb-yaml": {
+      "status": 1,
+      "out_bytes": 0,
+      "out_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "err_bytes": 448,
+      "err_sha256": "1a262f5e03048fc22f1ca032a60a1053e1de93f6e4306076deb56dffe16e3340",
+      "err_preview": "IO Error: Extension \"{path}\" could not be loaded because its signature is either missing or invalid and unsigned extensions are disabled by configuration.\nStart the shell with the -unsigned pa",
+      "argv": [
+        "{duckdb}",
+        "-no-init",
+        "-batch",
+        "-bail",
+        "-noheader",
+        "-list",
+        "-c",
+        "SET autoload_known_extensions=false; SET autoinstall_known_extensions=false; SET threads=1; SET preserve_insertion_order=true; LOAD '{local}/site/yaml.duckdb_extension'; select * from read_yaml_objects('/dev/stdin');"
+      ],
+      "input": "two",
+      "scope": "all cases"
+    }
+  }
+}

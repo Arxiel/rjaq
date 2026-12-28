@@ -8,8 +8,8 @@
     "path": [
       "Measuring rjaq on AI logs [1]"
     ],
-    "en": "d7b1ebc7eb55c68898fd154ccffe70e71b9a416b062cdaa6d2a3972724591ce4",
-    "zh-CN": "e65cdbffd28cbd5696dcd51ad038b11cbe6c3b9b263e276880a75630cef1d398"
+    "en": "51ffd01be1e377e1d10293fdacbe25a2dbfb7b304264cb412b79fb0258cb371f",
+    "zh-CN": "f8350bcfc17282b53c173c918812cca63ee8a47956bc0f1c2f49ddbe85bd53c2"
   },
   {
     "path": [
@@ -59,8 +59,8 @@
       "Measuring rjaq on AI logs [1]",
       "Reproduce the comparison [1]"
     ],
-    "en": "cfa7f18212c5e13a338b37b62829e71a38bce9846b5d243fe7d4224752f54d3f",
-    "zh-CN": "3a526412bb441081e6410e6d4f18ebfdd27ab8a0b57da386a3db47f0adf36e0a"
+    "en": "fcab778623a7cc506e562987af798e09fc20a266c6b5f2d0dc8513a8c346eb21",
+    "zh-CN": "3d2fd5f8b99427c1966f90a3cb249f19c9470c24eb37770895b265aecee89956"
   },
   {
     "path": [
@@ -772,7 +772,15 @@
       "Measuring rjaq on AI logs [1]",
       "[Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records) [1]"
     ],
-    "en": "d79b3eb16f9b55fc6fd216ec58b203b1bf1ff4a0b95340c27533395729344c8c",
-    "zh-CN": "8b9140be42bda6cfb2b2c86c2d0f0c6cf1751a40b22ae028a10700889cf25d0b"
+    "en": "480258c6e209e729b84e223003ba09fa4cee64e56ec581b2207eb88fd0789190",
+    "zh-CN": "61a91f99059d968b2ac93dfb3b9f418b0b4b6b968446d92fbc0535cfa8f5c6a5"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Reading YAML before EOF](benchmark-history/yaml-stream.md#reading-yaml-before-eof) [1]"
+    ],
+    "en": "40895fdc911b94cd0c89fe3d0329ca5c2f3430b3cc4a6a14bb758de0cb20894b",
+    "zh-CN": "cb2ddd8ac244722d89f3ae79922edc3d0b2c2db9f2903330a8df3ed22b1aca4c"
   }
 ]
