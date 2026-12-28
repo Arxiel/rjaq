@@ -472,7 +472,20 @@ makes the replay exit 1 after recording all pairs. Peaks must be below
 checks. Optional `--pages` adds the child's `smaps_rollup` snapshot with
 the highest observed RSS, or `null` if unavailable. Compare `AnonHugePages`
 between runs. A snapshot can miss a peak and cannot establish the cause of
-an earlier failure. This diagnostic is separate from CI.
+an earlier failure.
+
+The Linux scale check samples the two original input folds without a retry.
+If either measurement or the growth check fails, the error keeps both GNU
+time readings and the signed growth in KiB when available. For each input
+it also reports the number of valid observations and the highest observed
+RSS, anonymous memory and anonymous huge pages in KiB from the same snapshot.
+A short-lived child, restricted procfs access or an executable mismatch may
+leave no valid snapshot. The error then reports zero observations and
+unavailable page data. Sampling costs CPU time and may miss the peak.
+On interruption, the diagnostic includes any observations so far and only
+completed timer readings. The interruption still stops the check.
+Successful reports stay unchanged. Omit `--pages` during a separate replay
+to compare without sampling.
 
 Run release verification only on a clean, committed candidate with its own
 version and formula. The version must exceed the previous tag reachable

@@ -6,8 +6,10 @@ import os
 from pathlib import Path
 import re
 import resource
+import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -18,6 +20,7 @@ ARRAY_ROWS = 16384
 MAX_RSS = 8
 MAX_GROWTH = 2
 TIMEOUT = 120
+PAGE_FIELDS = ("Rss", "Anonymous", "AnonHugePages")
 
 
 class MeasurementError(AssertionError):
@@ -59,25 +62,83 @@ def limits():
     resource.setrlimit(resource.RLIMIT_AS, (320 << 20, 320 << 20))
 
 
+def page_sample(timer, program):
+    """Take a snapshot only while GNU time still owns the same executable."""
+    if program is None:
+        return None
+    try:
+        children = Path(f"/proc/{timer}/task/{timer}/children")
+        child, = children.read_text().split()
+        if not child.isdecimal():
+            return None
+        proc = Path("/proc") / child
+        if not (proc / "exe").samefile(program):
+            return None
+        lines = (proc / "smaps_rollup").read_text().splitlines()
+        # The child can exit during the read. Discard stale or partial data.
+        if children.read_text().split() != [child] or not (proc / "exe").samefile(program):
+            return None
+        sizes = {}
+        for line in lines:
+            key, _, value = line.partition(":")
+            if key in PAGE_FIELDS:
+                match = re.fullmatch(r"\s*([0-9]{1,20})\s+kB", value)
+                if not match or key in sizes:
+                    return None
+                sizes[key] = int(match[1])
+        return sizes if len(sizes) == len(PAGE_FIELDS) else None
+    except (OSError, ValueError):
+        # A short-lived child or restricted procfs leaves the timer authoritative.
+        return None
+
+
+class InputPages:
+    """Retain the count and a single coherent snapshot for each input size."""
+
+    def __init__(self, program):
+        # GNU time looks up bare commands on PATH. Leave its argv untouched.
+        self.program = program if os.path.dirname(program) else shutil.which(program)
+        self.counts = {}
+        self.peaks = {}
+
+    def __call__(self, rows, timer):
+        sample = page_sample(timer, self.program)
+        if sample is not None:
+            self.counts[rows] = self.counts.get(rows, 0) + 1
+            if rows not in self.peaks or sample["Rss"] > self.peaks[rows]["Rss"]:
+                self.peaks[rows] = sample
+
+    def describe(self, rows):
+        peak = self.peaks.get(rows)
+        details = "smaps_rollup unavailable" if peak is None else ", ".join(
+            f"{name}={peak[name]} KiB" for name in PAGE_FIELDS)
+        return f"{rows} rows: observations={self.counts.get(rows, 0)}, {details}"
+
+
 def timed_run(command, *, observe=None, timeout, **kwargs):
     """The timer and its child must both stop before the next measurement."""
     with subprocess.Popen(command, start_new_session=True, **kwargs) as timer:
-        deadline = time.monotonic() + timeout
-        while True:
-            if observe:
-                observe(timer.pid)
-            remaining = deadline - time.monotonic()
+        try:
+            deadline = time.monotonic() + timeout
+            while True:
+                if observe:
+                    observe(timer.pid)
+                remaining = deadline - time.monotonic()
+                try:
+                    stdout, stderr = timer.communicate(timeout=min(0.002, remaining) if observe else remaining)
+                    return subprocess.CompletedProcess(command, timer.returncode, stdout, stderr)
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() >= deadline:
+                        raise
+        except BaseException:
+            # A timeout or interruption can leave the pipes with a descendant,
+            # even after GNU time has exited. Stop the group before waiting.
             try:
-                stdout, stderr = timer.communicate(timeout=min(0.002, remaining) if observe else remaining)
-                return subprocess.CompletedProcess(command, timer.returncode, stdout, stderr)
-            except subprocess.TimeoutExpired:
-                if time.monotonic() >= deadline:
-                    try:
-                        os.killpg(timer.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    timer.communicate()
-                    raise
+                os.killpg(timer.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            timer.communicate()
+            raise
 
 
 def measure(program, source, flags, query, expected, *, observe=None):
@@ -125,20 +186,33 @@ def input_pair(program, source, order=INPUT_ROWS, *, observe=None, verbose=False
     """Keep launch order for replay, but always subtract small from large."""
     peaks = {}
     errors = []
-    for rows in order:
-        flags, query, expected = input_sum(rows)
-        try:
-            write_counters(source, rows)
-        except OSError:
-            peak, error = None, "could not write counter input"
-        else:
-            sample = partial(observe, rows) if observe else None
-            peak, error = measure(program, source, flags, query, expected, observe=sample)
-        peaks[rows] = peak
-        if verbose and peak is not None:
-            report(f"{rows} rows", peak, flags, query)
-        if error:
-            errors.append(f"{rows} rows: {error}")
+    try:
+        for rows in order:
+            flags, query, expected = input_sum(rows)
+            try:
+                write_counters(source, rows)
+            except OSError:
+                peak, error = None, "could not write counter input"
+            else:
+                sample = partial(observe, rows) if observe else None
+                peak, error = measure(program, source, flags, query, expected, observe=sample)
+            peaks[rows] = peak
+            if verbose and peak is not None:
+                report(f"{rows} rows", peak, flags, query)
+            if error:
+                errors.append(f"{rows} rows: {error}")
+    except BaseException:
+        # Only completed measurements own a timer result. An interrupted
+        # child can leave a partial file or the preceding child's peak.
+        if isinstance(observe, InputPages):
+            try:
+                for n in INPUT_ROWS:
+                    peak = peaks.get(n)
+                    value = "unavailable" if peak is None else f"{peak} KiB"
+                    print(f"{observe.describe(n)}, GNU time={value}", file=sys.stderr)
+            except (OSError, ValueError):
+                pass  # A closed diagnostic stream must not mask the interruption.
+        raise
     small, large = (peaks[rows] for rows in INPUT_ROWS)
     growth = None if None in (small, large) else large - small
     if growth is not None and growth > MAX_GROWTH * 1024:
@@ -170,9 +244,10 @@ def main():
                     raise MeasurementError(f"{label}, {query}: {error}")
                 report(label, peak, flags, query)
 
-        _, _, error = input_pair(args.program, source, verbose=True)
+        pages = InputPages(args.program)
+        _, _, error = input_pair(args.program, source, observe=pages, verbose=True)
         if error:
-            raise MeasurementError(error)
+            raise MeasurementError("\n".join([error, *(pages.describe(n) for n in INPUT_ROWS)]))
 
         with source.open("wb") as out:
             out.write(b'{"prompt":"')

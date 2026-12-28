@@ -1,34 +1,12 @@
 """Replay the two Linux input-fold measurements. Print every pair as JSONL."""
 
 import argparse
-from functools import partial
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 
 import stream_scale
-
-
-def page_sample(timer, program):
-    """Read the timed child's pages, never those of GNU time or the replay."""
-    try:
-        child, = Path(f"/proc/{timer}/task/{timer}/children").read_text().split()
-        proc = Path("/proc") / child
-        if not (proc / "exe").samefile(program):
-            return None
-        lines = (proc / "smaps_rollup").read_text().splitlines()
-        sizes = {key[:-1]: int(value) for key, value, *unit in map(str.split, lines) if unit == ["kB"]}
-        return {name: sizes[name] for name in ("Rss", "Anonymous", "AnonHugePages")}
-    except (OSError, ValueError, KeyError):
-        # The child may already have exited or procfs may restrict access.
-        return None
-
-
-def observe(program, pages, rows, timer):
-    sample = page_sample(timer, program)
-    if sample and (rows not in pages or sample["Rss"] > pages[rows]["Rss"]):
-        pages[rows] = sample
 
 
 def main():
@@ -49,13 +27,12 @@ def main():
         source = Path(tmp) / "counters.jsonl"
         order = stream_scale.INPUT_ROWS
         for pair in range(1, args.pairs + 1):
-            pages = {}
-            sample_pages = partial(observe, program, pages) if args.pages else None
-            peaks, growth, error = stream_scale.input_pair(program, source, order, observe=sample_pages)
+            pages = stream_scale.InputPages(program) if args.pages else None
+            peaks, growth, error = stream_scale.input_pair(program, source, order, observe=pages)
             samples = [dict(rows=rows, peak_kib=peak) for rows, peak in peaks.items()]
-            if args.pages:
+            if pages is not None:
                 for sample in samples:
-                    sample["smaps_kib"] = pages.get(sample["rows"])
+                    sample["smaps_kib"] = pages.peaks.get(sample["rows"])
             print(json.dumps(dict(pair=pair, sha256=digest, samples=samples, growth_kib=growth,
                                   error=error or None)), flush=True)
             if error:
