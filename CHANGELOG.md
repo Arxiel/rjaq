@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- With `--max-group-bytes`, a direct `group_by(.status) | map(length)`
+  can count repeated keys in memory. The [30,000-row example](docs/ai-benchmarks.md#counting-repeated-keys-under-a-grouping-budget)
+  now succeeds with `--no-spill` at 64 KiB. More distinct keys can still
+  require disk space. The nested control took 1.76% longer in this run.
 - XML output escapes bare `&` signs or malformed references in element text and
   attributes while preserving complete entity and valid character references.
   This prevents a bare ampersand from corrupting successful exports and edits.

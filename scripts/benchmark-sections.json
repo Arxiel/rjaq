@@ -120,6 +120,9 @@
       "reproduce-scalar-defaults-in-indexed-summaries": "复现带下标汇总的标量默认值",
       "fixed-array-indexes-after-select": "在-select-后读取固定数组下标",
       "reproduce-fixed-array-indexes-after-select": "复现在-select-后读取固定数组下标"
+    },
+    "docs/benchmark-history/repeated-counts.md": {
+      "counting-repeated-keys-under-a-grouping-budget": "受限分组预算下的重复键计数"
     }
   },
   "sections": {
@@ -415,12 +418,31 @@
       "docs/benchmarks/agent-bd1c4a1-general.jsonl",
       "docs/benchmarks/agent-bd1c4a1-equivalent.jsonl",
       "docs/benchmarks/agent-bd1c4a1-group-stats.jsonl"
+    ],
+    "counting-repeated-keys-under-a-grouping-budget": [
+      2,
+      "docs/benchmarks/repeated-counts/final/builds.json",
+      "docs/benchmarks/repeated-counts/final/manifest.json",
+      "docs/benchmarks/repeated-counts/final/plan.json",
+      "docs/benchmarks/repeated-counts/final/samples.jsonl",
+      "docs/benchmarks/repeated-counts/final/summary.json",
+      "docs/benchmarks/repeated-counts/survey/method.json",
+      "docs/benchmarks/repeated-counts/survey/identities.json",
+      "docs/benchmarks/repeated-counts/survey/templates.json",
+      "docs/benchmarks/repeated-counts/survey/inputs.json",
+      "docs/benchmarks/repeated-counts/survey/probes.jsonl",
+      "docs/benchmarks/repeated-counts/survey/decisions.json",
+      "docs/benchmarks/repeated-counts/survey/controls.json",
+      "docs/benchmarks/repeated-counts/survey/repeat.json",
+      "docs/benchmarks/repeated-counts/survey/source-only.json",
+      "docs/benchmarks/repeated-counts/paths.example.json"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#counting-repeated-keys-under-a-grouping-budget",
       "#filtered-sums-over-nested-fields",
       "#streaming-slurped-add-with-a-default",
       "#pruning-disjoint-event-subtrees",
@@ -452,6 +474,22 @@
     ],
     "CONTRIBUTING.md": ["#stable-releases", "#choosing-comparison-tools"],
     "README.md": ["#stable-releases"],
+    "docs/benchmarks/repeated-counts/final/report.md": [
+      "docs/benchmarks/repeated-counts/final/builds.json",
+      "docs/benchmarks/repeated-counts/final/manifest.json",
+      "docs/benchmarks/repeated-counts/final/plan.json",
+      "docs/benchmarks/repeated-counts/final/samples.jsonl",
+      "docs/benchmarks/repeated-counts/final/summary.json",
+      "docs/benchmarks/repeated-counts/survey/identities.json",
+      "docs/benchmarks/repeated-counts/survey/probes.jsonl",
+      "docs/benchmarks/repeated-counts/survey/controls.json",
+      "docs/benchmarks/repeated-counts/survey/repeat.json",
+      "docs/benchmarks/repeated-counts/survey/method.json",
+      "docs/benchmarks/repeated-counts/survey/decisions.json",
+      "docs/benchmarks/repeated-counts/survey/source-only.json",
+      "docs/benchmarks/repeated-counts/survey/inputs.py",
+      "docs/benchmarks/repeated-counts/plan.py"
+    ],
     "docs/compatibility.md": ["#"],
     "docs/development.md": [
       "#",
