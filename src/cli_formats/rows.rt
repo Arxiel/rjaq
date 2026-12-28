@@ -91,6 +91,128 @@ fn log_row(line: &[u8]) -> Value {
     obj
 }
 
+// A projected reader must still reach the same logical record boundary as
+// next(). A delimiter never allocates a slot for an unrequested column.
+#[derive(Clone, Copy, Drop)]
+pub(crate) enum RowQuery {
+    Count,
+    Column(usize),
+}
+
+#[derive(Default, Drop)]
+struct Scan {
+    column: usize,
+    selected: Option<Value>,
+    bytes: Vec<u8>,
+    quoted: bool,
+    inside: bool,
+    // A closing CSV quote, a TSV backslash and an unquoted CR all need
+    // one byte of lookahead, possibly across a buffer boundary.
+    pending: Option<u8>,
+}
+
+impl Scan {
+    fn keep(&self, query: RowQuery) -> bool {
+        matches!(query, RowQuery::Column(i) if i == self.column)
+    }
+
+    fn end_field(&mut self, query: RowQuery) {
+        if self.keep(query) {
+            self.selected = Some(field(std::mem::take(&mut self.bytes), self.quoted, false));
+        }
+        self.quoted = false;
+        self.column = self.column.saturating_add(1);
+    }
+
+    // Return true only on an unquoted LF. Never consume the next record.
+    fn step(&mut self, c: u8, separator: u8, query: RowQuery) -> bool {
+        let keep = self.keep(query);
+        if let Some(previous) = self.pending.take() {
+            if previous == b'"' {
+                if c == b'"' {
+                    if keep { self.bytes.push(c); }
+                    return false;
+                }
+                self.inside = false;
+            } else if previous == b'\\' {
+                if let Some(ch) = escape(c, false) {
+                    if keep { self.bytes.push(ch); }
+                    return false;
+                }
+                if keep { self.bytes.push(previous); }
+            } else if keep && c != b'\n' {
+                self.bytes.push(previous);
+            }
+        }
+        if separator == b',' && c == b'"' {
+            self.quoted = true;
+            if self.inside {
+                self.pending = Some(c);
+            } else {
+                self.inside = true;
+            }
+        } else if self.inside {
+            if keep { self.bytes.push(c); }
+        } else if c == b'\n' {
+            return true;
+        } else if c == separator {
+            self.end_field(query);
+        } else if separator == b'\t' && c == b'\\' {
+            self.quoted = true;
+            self.pending = Some(c);
+        } else if c == b'\r' {
+            self.pending = Some(c);
+        } else if keep {
+            self.bytes.push(c);
+        }
+        false
+    }
+
+    fn finish(mut self, query: RowQuery) -> Value {
+        // Preserve lone CR, a final backslash and the existing CSV EOF rule.
+        if self.keep(query) && let Some(c) = self.pending && c != b'"' {
+            self.bytes.push(c);
+        }
+        self.end_field(query);
+        match query {
+            RowQuery::Count => crate::builtins::size(self.column),
+            RowQuery::Column(_) => self.selected.unwrap_or(Value::Null),
+        }
+    }
+}
+
+impl RowQuery {
+    pub(crate) fn read(self, format: &str, reader: &mut dyn BufRead) -> std::io::Result<Option<Value>> {
+        let separator = if format == "csv" { b',' } else { b'\t' };
+        let mut row = Scan::default();
+        let mut started = false;
+        loop {
+            let chunk = match reader.fill_buf() {
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                result => result?,
+            };
+            if chunk.is_empty() {
+                if !started { return Ok(None); }
+                break;
+            }
+            started = true;
+            let mut used = 0;
+            let mut done = false;
+            while let Some(&byte) = chunk.get(used) {
+                // cursor::advance proves both progress and used <= chunk.len().
+                used = crate::cursor::advance(used, 1, chunk.len());
+                if row.step(byte, separator, self) {
+                    done = true;
+                    break;
+                }
+            }
+            reader.consume(used);
+            if done { break; }
+        }
+        Ok(Some(row.finish(self)))
+    }
+}
+
 pub(super) fn next(format: &str, reader: &mut dyn BufRead) -> std::io::Result<Option<Value>> {
     let csv = format == "csv";
     let separator = if csv { b',' } else { b'\t' };
@@ -221,4 +343,55 @@ pub(super) fn logfmt(input: &Value) -> Result<Vec<u8>, String> {
         _ => return Err("expected a logfmt object".to_string()),
     }
     Ok(out)
+}
+
+#[test]
+#[unconfined]
+fn projected_rows_match_complete_rows_at_every_split() {
+    use std::io::{BufReader, Cursor};
+    let fixtures: [(&str, &[u8]); 4] = [
+        ("csv", b"\r\n,-4,true,\"true\",,\"\",\r\n\"a\"\"b\r\nc\",false,1e2,x\r\r\n\"open\nend"),
+        ("csv", b"0,\",\",1\n,\"a\"b,\"7\",\n,,\r"),
+        ("tsv", b"\r\n\tx\\ty\t-9\t+7\t\r\n1\t\\\\\t\\0\\n\\r\t\\q\n2\t\\\tend\\"),
+        ("tsv", b"\t\t\r\n123\tfalse\ttrue\r"),
+    ];
+    for (format, data) in fixtures {
+        for width in 1..=16 {
+            for query in [RowQuery::Count, RowQuery::Column(0), RowQuery::Column(1),
+                          RowQuery::Column(2), RowQuery::Column(3), RowQuery::Column(usize::MAX)] {
+                let mut full = BufReader::new(Cursor::new(data.to_vec()));
+                let mut selected = BufReader::with_capacity(width, Cursor::new(data.to_vec()));
+                while let Some(v) = next(format, &mut full).unwrap() {
+                    let Value::Array(row) = v else { panic!(); };
+                    let expected = match query {
+                        RowQuery::Count => crate::builtins::size(row.len()),
+                        RowQuery::Column(i) => row.get(i).cloned().unwrap_or(Value::Null),
+                    };
+                    let result = query.read(format, &mut selected).unwrap().unwrap();
+                    assert_eq!(json::stringify(&result), json::stringify(&expected));
+                }
+                assert!(query.read(format, &mut selected).unwrap().is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn skipped_fields_never_allocate_a_value_buffer() {
+    for sep in [b',', b'\t'] {
+        for query in [RowQuery::Count, RowQuery::Column(1), RowQuery::Column(usize::MAX)] {
+            let mut scan = Scan::default();
+            for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
+            assert_eq!(scan.bytes.capacity(), 0);
+            for c in [sep, b'7', sep] { assert!(!scan.step(c, sep, query)); }
+            for _ in 0..65536 { assert!(!scan.step(b'x', sep, query)); }
+            assert_eq!(scan.bytes.capacity(), 0);
+            let expected = match query {
+                RowQuery::Count => "3",
+                RowQuery::Column(1) => "7",
+                _ => "null",
+            };
+            assert_eq!(json::stringify(&scan.finish(query)).as_str(), expected);
+        }
+    }
 }

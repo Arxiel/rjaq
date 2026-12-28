@@ -25,6 +25,29 @@ impl Read for FailAfter {
 
 #[test]
 #[unconfined]
+fn delimited_projection_waits_for_the_record_before_writing() {
+    for (format, raw) in [("csv", "0,ok\r\n7,\"partial\n"), ("tsv", "0\tok\n7\tpartial\\")] {
+        for (filter, expected) in [(".[0]", "0\n"), ("length", "2\n")] {
+            let mut opts = cli::Options::default();
+            opts.from = Some(format.to_string());
+            opts.compact = true;
+            let program = crate::Program {
+                expr: crate::parser::parse(filter).unwrap(),
+                vars: Vec::new(),
+                printer: crate::output::Printer::new(&opts).unwrap(),
+            };
+            let input = FailAfter { data: Cursor::new(raw.as_bytes().to_vec()), interrupt_once: true };
+            let mut out = Vec::new();
+            let error = program.process(BufReader::with_capacity(2, input), "test", &opts,
+                &mut out, &mut crate::Diagnostic::new(), &mut crate::FileResults::new(None)).unwrap_err();
+            assert_eq!(error, (2, "injected read failure".to_string()));
+            assert_eq!(out.as_slice(), expected.as_bytes());
+        }
+    }
+}
+
+#[test]
+#[unconfined]
 fn record_read_failure_after_a_value() {
     let cases: [(&str, &[u8], bool); 7] = [
         ("json", b"1\n", false),

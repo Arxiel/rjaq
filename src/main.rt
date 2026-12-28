@@ -332,6 +332,14 @@ impl Program {
                 }
                 return Ok(status.last);
             }
+            Plan::Delimited(query) => {
+                let mut runtime = Runtime::new(vars, Vec::new());
+                runtime.printer = Some(self.printer.clone());
+                while let Some(value) = query.read(format, json.inner_mut()).map_err(io_error)? {
+                    self.apply(&parser::Expr::Id, &runtime, &value, out, status, false)?;
+                }
+                return Ok(status.last);
+            }
             Plan::Regular { input, batch } => (input, batch),
         };
         let (mode, predicate) = match input {
