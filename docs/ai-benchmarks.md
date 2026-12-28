@@ -539,3 +539,5 @@ English table and copies the archived values to the Chinese tables. Run
 ## Counting repeated keys under a grouping budget
 
 [Repeated keys and spill](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
+
+## [Counting outcomes under a grouping budget](benchmark-history/repeated-counts.md#counting-outcomes-under-a-grouping-budget)

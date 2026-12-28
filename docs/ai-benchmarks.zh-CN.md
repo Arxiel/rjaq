@@ -522,3 +522,5 @@ map(.question | length) | add
 ## 受限分组预算下的重复键计数
 
 [重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)
+
+## [受限分组预算下的条件计数](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的条件计数)

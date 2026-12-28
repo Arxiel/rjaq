@@ -275,3 +275,303 @@ taskset -c "$CPUS" python3 -EB measure.py --root "$REPO" --git "$SOURCE" \
 python3 -EB check.py "$OUTPUT" --builds final/builds.json --formal --render
 python3 -EB check.py "$OUTPUT" --builds final/builds.json --formal
 ```
+
+## Counting outcomes under a grouping budget
+
+On 2026-12-28 we counted attempts and successes by model on an AMD EPYC
+9K65 running Linux x86-64. With `--max-group-bytes` the first grouping in
+the example below retains a representative key, the total count and the number
+of truthy flags. The query can rename the input and output fields while
+keeping the projections in this order. Missing flags, `null` and `false` do
+not count as successes. Zero, an empty string, an empty array and an empty
+object do.
+
+```sh
+q='group_by(.model) | map({model:.[0].model,attempts:length,solved:(map(select(.resolved))|length)})'
+python3 - <<'PY' > attempts.jsonl
+import json
+for i in range(2048):
+    print(json.dumps({'model':'z' if i%2 else 'a','resolved':i%3==0}, separators=(',',':')))
+PY
+rjaq -cs --group-stats --json-errors --max-group-bytes 65536 "$q" attempts.jsonl
+rjaq -cs --group-stats --json-errors --max-group-bytes 65536 --no-spill "$q" attempts.jsonl
+```
+
+Both commands now emit this line. The first used to write 116,950 temporary
+bytes with two merge passes. The second used to exit 5 with `spill_disabled`.
+The new build charges 2,194 bytes at peak, including index capacity and counts,
+and writes no temporary data.
+
+```json
+[{"model":"a","attempts":1024,"solved":342},{"model":"z","attempts":1024,"solved":341}]
+```
+
+The index stops accepting keys when its load or memory limit is reached.
+Sorting and merging then combine partial counts with later rows. The first
+equal key supplies the representation in the result. A different projection,
+a nested sort, another reduction or a following filter retains its previous plan.
+The existing direct count and the ordinary evaluator without a budget also stay separate.
+
+**Workloads and limits**
+
+- `two` is the 2,048-row example above.
+- `high` has 34,320 rows and 1,700 distinct keys. Two keys reappear on both
+  sides of the fallback. Both builds need disk space and report three merge passes.
+- `public` is the complete 369,037,209-byte SWE-smith input from `scripts/public_data.py`.
+  Its 3,013 rows contain two string keys and Boolean flags. The first group has
+  590 attempts and 162 successes, the second 2,423 attempts and 1,250 successes.
+  No messages were stripped before timing.
+
+The group budget covers retained grouping and merge state. The process RSS also
+includes the program, current input and other allocations. DuckDB reads explicit
+string and Boolean columns with `memory_limit='2GB'` and one, two or eight SQL
+threads. This engine setting and the runner's 4 GiB RSS limit measure different resources.
+
+**Development builds**
+
+Every arrow runs from the parent to the changed build. The 64 KiB rows use
+`--group-stats` and `--json-errors` with regular-file stdin. The 1 KiB control forces
+spilling even on the two-key input. At 16 MiB both builds can keep it in memory.
+“Without stats” keeps the 64 KiB budget and omits both diagnostic flags. The
+ordinary controls run without a grouping budget. Percentages use unrounded time medians.
+
+**1 core**
+
+| Input | Mode | Peak B | Spill B | Passes | Time ms | Time change | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| two | 64 KiB | 65,488 → 2,194 | 116,950 → 0 | 2 → 0 | 4.322 → 2.237 | -48.24% | 2.348 → 2.293 |
+| high | 64 KiB | 65,536 → 65,536 | 4,547,538 → 974,084 | 3 → 3 | 55.947 → 34.164 | -38.93% | 2.598 → 2.543 |
+| public | 64 KiB | 65,468 → 2,244 | 606,705 → 0 | 3 → 0 | 365.143 → 357.850 | -2.00% | 2.348 → 2.293 |
+| two | 1 KiB | 815 → 973 | 292,180 → 29,840 | 4 → 3 | 26.566 → 7.619 | -71.32% | 2.348 → 2.293 |
+| two | 16 MiB | 749,571 → 32,914 | 0 → 0 | 0 → 0 | 2.955 → 2.240 | -24.21% | 3.348 → 2.293 |
+| two | Without stats | — | — | — | 4.189 → 2.313 | -44.79% | 2.348 → 2.293 |
+| high | Without stats | — | — | — | 56.029 → 34.382 | -38.64% | 2.598 → 2.543 |
+| public | Without stats | — | — | — | 364.572 → 357.597 | -1.91% | 2.348 → 2.293 |
+| two | Ordinary stdin | — | — | — | 2.576 → 2.653 | +3.00% | 2.348 → 2.293 |
+| high | Ordinary stdin | — | — | — | 13.437 → 12.863 | -4.27% | 3.348 → 3.293 |
+| public | Ordinary stdin | — | — | — | 356.700 → 354.907 | -0.50% | 2.348 → 2.293 |
+| two | Ordinary filename | — | — | — | 3.052 → 2.936 | -3.79% | 2.348 → 2.293 |
+| high | Ordinary filename | — | — | — | 12.572 → 13.854 | +10.20% | 3.348 → 3.293 |
+| public | Ordinary filename | — | — | — | 357.669 → 356.954 | -0.20% | 2.348 → 2.293 |
+
+**8 cores**
+
+| Input | Mode | Peak B | Spill B | Passes | Time ms | Time change | RSS MiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| two | 64 KiB | 65,488 → 2,194 | 116,950 → 0 | 2 → 0 | 5.044 → 2.754 | -45.41% | 2.348 → 2.293 |
+| high | 64 KiB | 65,536 → 65,536 | 4,547,538 → 974,084 | 3 → 3 | 58.880 → 36.767 | -37.56% | 2.598 → 2.543 |
+| public | 64 KiB | 65,468 → 2,244 | 606,705 → 0 | 3 → 0 | 357.732 → 350.676 | -1.97% | 2.348 → 2.293 |
+| two | 1 KiB | 815 → 973 | 292,180 → 29,840 | 4 → 3 | 26.626 → 7.420 | -72.13% | 2.348 → 2.293 |
+| two | 16 MiB | 749,571 → 32,914 | 0 → 0 | 0 → 0 | 3.305 → 2.526 | -23.58% | 3.348 → 2.293 |
+| two | Without stats | — | — | — | 4.838 → 2.640 | -45.44% | 2.348 → 2.293 |
+| high | Without stats | — | — | — | 57.683 → 35.399 | -38.63% | 2.598 → 2.543 |
+| public | Without stats | — | — | — | 357.319 → 352.904 | -1.24% | 2.348 → 2.293 |
+| two | Ordinary stdin | — | — | — | 2.839 → 2.926 | +3.09% | 2.348 → 2.293 |
+| high | Ordinary stdin | — | — | — | 13.713 → 12.711 | -7.31% | 3.348 → 3.293 |
+| public | Ordinary stdin | — | — | — | 356.537 → 355.807 | -0.20% | 2.348 → 2.293 |
+| two | Ordinary filename | — | — | — | 3.032 → 3.115 | +2.73% | 2.348 → 2.293 |
+| high | Ordinary filename | — | — | — | 13.015 → 14.145 | +8.68% | 3.348 → 3.293 |
+| public | Ordinary filename | — | — | — | 348.290 → 349.020 | +0.21% | 2.348 → 2.293 |
+
+At 64 KiB, the single-core run eliminated all 606,705 temporary bytes and
+three merge passes on the public input. Elapsed time fell only 2.00%.
+The high-cardinality run cut temporary writes from 4,547,538 to 974,084 bytes.
+At 1 KiB the two-key case wrote fewer bytes but its charged peak rose from
+815 to 973 bytes. Without a budget, the two-key stdin run took 3.00% longer
+and the high-cardinality filename run took 10.20% longer.
+
+With eight cores available and a 64 KiB budget, elapsed time changed by
+-45.41%, -37.56% and -1.97% for the two-key, high-cardinality and public inputs,
+respectively. The charged peaks, writes and merge passes matched the single-core run.
+The largest increase in elapsed time (+8.68%) occurred on the high-cardinality
+input read by filename without a grouping budget.
+
+With spilling disabled, both development builds still reject the high-cardinality
+case. An unavailable spill directory on that case exits 2 with `spill_io_error`.
+Limiting the two-key input to one group exits 5 with `group_limit_exceeded`.
+Appending malformed JSON after a pending budget failure still reports `invalid_input`
+without emitting a result. The separate tests in `tests/spill.py` cover renamed
+fields, duplicate names, mixed keys, numeric spellings and writes that fail.
+
+**Published tools on valid inputs**
+
+Each cell shows the median elapsed time in ms and median peak RSS in MiB. These
+measurements use ordinary queries, without the development builds' grouping budget.
+Keep the three command families separate. Only verified runs with the same output
+bytes and input mode can support a direct cost comparison. Short invocations include
+process startup, so small differences can reflect host load.
+
+A six-row Boolean input gates the comparison. The separate scope checks describe
+behavior beyond that input. A check mark means the complete ordered
+output matched on that probe. The mixed flags include zero, empty containers and
+an empty string. The missing-key probe puts the group with a null key first.
+The last column shows exit status and stdout bytes after a malformed final record.
+In particular DuckDB accepted the trailing comma and returned an extra group.
+A successful run on data with Boolean flags does not establish equivalent error handling.
+
+**1 core**
+
+| Same command line | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| rjaq | 2.504 / 2.348 | 12.360 / 3.348 | 357.187 / 2.348 | ✓ | ✓ | 5 / 0 |
+| jaq | 5.937 / 12.766 | 75.000 / 34.773 | 3,005.893 / 762.781 | ✓ | ✓ | 5 / 0 |
+| jq | 6.065 / 2.996 | 92.459 / 23.359 | 2,277.137 / 593.246 | ✓ | ✓ | 5 / 0 |
+| qj | 5.395 / 12.250 | 41.102 / 24.203 | 1,147.443 / 493.578 | ✓ | ✓ | 5 / 0 |
+| sjq | 5.722 / 3.531 | 100.804 / 32.434 | 1,251.495 / 1,422.309 | ✓ | ✓ | 2 / 88 |
+
+| Native queries | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| rjaq | 2.887 / 2.348 | 13.000 / 3.348 | 356.719 / 2.348 | ✓ | ✓ | 5 / 0 |
+| duckdb | 44.876 / 49.953 | 48.683 / 53.688 | 330.776 / 129.520 | × | × | 0 / 127 |
+| duckdb-eight | 43.669 / 48.457 | 47.986 / 52.703 | 401.768 / 234.285 | × | × | 0 / 127 |
+| duckdb-single | 43.395 / 49.699 | 48.166 / 54.199 | 305.937 / 94.078 | × | × | 0 / 127 |
+| fq | 1,256.805 / 50.066 | 27,272.559 / 65.227 | 5,298.144 / 2,973.754 | ✓ | × | 5 / 0 |
+| fx | 10.309 / 16.457 | 109.257 / 66.574 | 4,701.502 / 2,563.922 | × | × | 1 / 0 |
+| jello | 44.316 / 22.289 | 115.436 / 22.801 | 1,036.344 / 26.137 | × | × | 1 / 0 |
+| logq | 3.235 / 6.586 | 8.378 / 7.086 | 1,001.376 / 7.359 | ✓ | × | 1 / 0 |
+| mlr | 24.057 / 32.941 | 115.067 / 83.441 | 3,606.667 / 732.906 | × | × | 1 / 88 |
+| polars | 324.746 / 71.016 | 328.532 / 73.332 | 778.076 / 426.492 | × | ✓ | 1 / 0 |
+| qq | 13.314 / 29.160 | 88.177 / 64.465 | 19,380.861 / 1,287.219 | ✓ | ✓ | 1 / 87 |
+| tq | 6.986 / 20.531 | 67.249 / 40.566 | 954.488 / 640.629 | ✓ | ✓ | 5 / 0 |
+| tq-raised | 7.046 / 20.473 | 67.104 / 40.633 | 938.645 / 640.609 | ✓ | ✓ | 5 / 0 |
+| trdsql | 7.166 / 12.137 | 44.795 / 18.637 | 3,365.236 / 152.051 | × | × | 1 / 0 |
+| yq | 95.996 / 36.625 | 2,095.041 / 416.895 | 6,393.841 / 2,677.582 | ✓ | ✓ | 1 / 0 |
+| sq | 511.872 / 97.180 | 676.081 / 96.555 | 3,445.303 / 1,638.559 | × | ✓ | 1 / 0 |
+
+| Native framing or field order | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| dsq | 31.958 / 51.102 | 139.917 / 76.562 | 33,015.896 / 2,915.680 | × | ✓ | 1 / 0 |
+| gojq | 6.464 / 7.281 | 90.254 / 35.781 | 2,272.155 / 642.031 | ✓ | ✓ | 5 / 0 |
+| qsv | 16.493 / 57.609 | 23.087 / 58.922 | 435.237 / 412.910 | × | × | 1 / 0 |
+
+**8 cores**
+
+| Same command line | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| rjaq | 2.699 / 2.348 | 12.704 / 3.348 | 354.957 / 2.348 | ✓ | ✓ | 5 / 0 |
+| jaq | 6.591 / 12.801 | 124.807 / 31.055 | 1,104.311 / 816.906 | ✓ | ✓ | 5 / 0 |
+| jq | 6.388 / 2.996 | 98.552 / 23.359 | 2,323.224 / 593.246 | ✓ | ✓ | 5 / 0 |
+| qj | 5.349 / 12.250 | 50.710 / 21.008 | 319.342 / 504.309 | ✓ | ✓ | 5 / 0 |
+| sjq | 6.084 / 3.531 | 98.239 / 32.430 | 1,260.456 / 1,422.055 | ✓ | ✓ | 2 / 88 |
+
+| Native queries | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| rjaq | 3.061 / 2.348 | 12.975 / 3.348 | 345.626 / 2.348 | ✓ | ✓ | 5 / 0 |
+| duckdb | 44.009 / 48.977 | 50.399 / 53.504 | 177.227 / 129.324 | × | × | 0 / 127 |
+| duckdb-eight | 44.328 / 47.680 | 51.186 / 51.953 | 92.240 / 234.230 | × | × | 0 / 127 |
+| duckdb-single | 44.266 / 49.184 | 48.533 / 53.219 | 290.389 / 94.062 | × | × | 0 / 127 |
+| fq | 902.308 / 41.297 | 19,902.409 / 50.664 | 4,862.853 / 3,121.402 | ✓ | × | 5 / 0 |
+| fx | 10.179 / 15.699 | 88.458 / 63.949 | 3,899.587 / 2,538.211 | × | × | 1 / 0 |
+| jello | 47.095 / 22.289 | 115.568 / 22.789 | 1,018.781 / 26.125 | × | × | 1 / 0 |
+| logq | 3.602 / 6.336 | 8.521 / 6.586 | 179.467 / 13.430 | ✓ | × | 1 / 0 |
+| mlr | 20.295 / 32.332 | 88.470 / 70.395 | 3,268.423 / 701.750 | × | × | 1 / 88 |
+| polars | 337.016 / 73.410 | 331.205 / 77.727 | 397.588 / 473.668 | × | ✓ | 1 / 0 |
+| qq | 12.721 / 29.660 | 80.798 / 60.656 | 18,920.661 / 1,286.910 | ✓ | ✓ | 1 / 87 |
+| tq | 25.231 / 20.512 | 76.711 / 46.551 | 913.362 / 640.570 | ✓ | ✓ | 5 / 0 |
+| tq-raised | 9.282 / 20.484 | 134.780 / 46.582 | 913.300 / 640.605 | ✓ | ✓ | 5 / 0 |
+| trdsql | 7.533 / 12.387 | 42.708 / 18.625 | 3,162.029 / 249.410 | × | × | 1 / 0 |
+| yq | 82.308 / 31.645 | 1,304.763 / 347.145 | 4,365.906 / 1,969.375 | ✓ | ✓ | 1 / 0 |
+| sq | 500.945 / 95.559 | 740.232 / 97.316 | 3,273.427 / 1,637.848 | × | ✓ | 1 / 0 |
+
+| Native framing or field order | two | high | public | Mixed flags | Missing key | Bad tail |
+| --- | --- | --- | --- | --- | --- | --- |
+| dsq | 29.070 / 49.926 | 109.273 / 69.832 | 30,403.839 / 2,196.160 | × | ✓ | 1 / 0 |
+| gojq | 6.965 / 7.531 | 80.633 / 33.031 | 1,994.708 / 605.281 | ✓ | ✓ | 5 / 0 |
+| qsv | 19.168 / 60.406 | 23.811 / 65.031 | 108.861 / 459.578 | × | × | 1 / 0 |
+
+For each CPU set, the first table uses `-c -s` and regular-file stdin. The second uses a filename
+except for sq, which takes regular-file stdin. In the third table, gojq takes
+the same command as the first table but sorts object fields. qsv and dsq take
+filenames. qsv omits the final LF and dsq wraps each ordered row in a string
+field. We checked their expected bytes separately. The raised tq setting
+only changes the token ceiling.
+
+**Exclusions and evidence**
+
+We checked all 30 peer configurations against the [dated survey](../benchmarks/conditional-counts/survey.json).
+The [additional commands and outputs](../benchmarks/conditional-counts/extra.json) cover
+jonq and flatjsonl. The [source checks](../benchmarks/repeated-counts/survey/source-only.json)
+also explain why interactive viewers, a flattener and a YAML library have no matching command here.
+
+- On the six-row control, zq repeated the first key and whole-input counts for every group.
+  On both CPU sets, the two-key run exited 0 with incorrect counts. The
+  high-cardinality and public runs ended on signal 11, recorded as `-11`.
+- jsift summed Boolean values to zero and emitted tabular rows in first-seen order.
+- dasel requires conversion for this expression. jdx, jg, jj and jql projected
+  rows or fields. jp returned null. Those probes did not produce grouped counts.
+- jonq ignored Boolean values in its numeric sum. Counting the field included
+  false values. The flatjsonl command extracted a key from each row without grouping.
+
+[Commands, inputs and expected outputs](../benchmarks/conditional-counts/plan.json)
+
+**1 core** [Environment](../benchmarks/conditional-counts/single/manifest.json) · [Semantic probes](../benchmarks/conditional-counts/single/probes.jsonl) · [All rounds](../benchmarks/conditional-counts/single/samples.jsonl) · [Results](../benchmarks/conditional-counts/single/summary.json)
+
+**8 cores** [Environment](../benchmarks/conditional-counts/eight/manifest.json) · [Semantic probes](../benchmarks/conditional-counts/eight/probes.jsonl) · [All rounds](../benchmarks/conditional-counts/eight/samples.jsonl) · [Results](../benchmarks/conditional-counts/eight/summary.json)
+
+**Reproduce the comparison**
+
+Set `REPO` to a clean checkout of the `after` commit in the
+[build identities](../benchmarks/conditional-counts/builds.json). Both source commits
+must be available there. The earlier `REPO.sha256` belongs to the direct count comparison.
+This run has its own helper digests in each manifest. From a checkout containing
+this report, check both archives offline. The checker rebuilds the commands, input
+and output digests, sample order, decisions and medians without running any measured tool.
+
+```sh
+set -eu
+d=docs/benchmarks/conditional-counts
+expected=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["after"]["revision"])' "$d/builds.json")
+test "$(git -C "$REPO" rev-parse HEAD)" = "$expected"
+git -C "$REPO" diff --quiet HEAD -- scripts tests docs/benchmarks Formula/rjaq.rb src/main.rt
+python3 -EB "$d/audit.py" "$d/single" --root "$REPO"
+python3 -EB "$d/audit.py" "$d/eight" --root "$REPO"
+```
+
+To measure again, follow the build and path-map instructions above. Use
+[the path template](../benchmarks/repeated-counts/paths.example.json) with these
+two source builds and the published rjaq. Supply the reviewed peer programs and
+runtime files for every entry, including excluded commands. Set `PATHS` to the
+completed private path map.
+
+Set `TRACES` to the checked `traces.jsonl`. To prepare it offline, put the pinned
+`tool.parquet` and `bfcl.jsonl` from `scripts/public_data.py` in `PUBLIC`. Use the
+DuckDB converter pinned in `scripts/release_bench.py`. Set `INPUTS` to a new
+private directory. The comparison uses only the SWE input.
+
+```sh
+set -eu
+python3 -EB - "$REPO" "$PUBLIC" "$INPUTS" <<'PY'
+from importlib.metadata import version
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
+import release_bench as bench
+if version("duckdb") != bench.CONVERTER:
+    raise SystemExit("check the pinned DuckDB converter")
+target = Path(sys.argv[3])
+target.mkdir()
+bench.public_data.fixtures(Path(sys.argv[2]), target, False, bench.ai.compact)
+PY
+TRACES="$INPUTS/traces.jsonl"
+```
+
+The runner checks the complete input digest, the published asset, formula, source
+trees, program hashes, proof receipts and loader bindings.
+Set `CPUS` to either one logical CPU or one per core on eight distinct physical cores and `OUTPUT` to a new directory.
+
+```sh
+set -eu
+d=docs/benchmarks/conditional-counts
+taskset -c "$CPUS" python3 -EB "$d/record.py" --root "$REPO" \
+  --paths "$PATHS" --traces "$TRACES" --out "$OUTPUT" --formal
+python3 -EB "$d/audit.py" "$OUTPUT" --root "$REPO"
+```
+
+The `cases.py` workloads and `record.py` runner use regular files, an isolated
+environment and one command at a time without network access. Timings include
+startup, parsing, grouping and serialization. Input preparation, output verification
+and the semantic probes are outside the timer. GNU time records peak RSS.
+After one warm-up, five measured rounds vary command order within each case and
+family using seed 617. A failed round, a 120-second timeout or exceeding 4 GiB
+RSS excludes that result. All observations remain available to the
+`audit.py` offline checker.

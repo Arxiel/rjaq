@@ -1,0 +1,330 @@
+{
+  "tools": {
+    "jonq": {
+      "project": "duriantaco/jonq",
+      "tag": "v0.3.4",
+      "published_at": "2026-04-30T01:08:34Z",
+      "version": "0.3.4",
+      "source": "https://github.com/duriantaco/jonq/releases/tag/v0.3.4",
+      "asset": "https://github.com/duriantaco/jonq/releases/download/v0.3.4/jonq-0.3.4-py3-none-any.whl",
+      "sha256": "04dea0e0fe2b47587724bcfbc512d3c14a7d52dc55d21f543eb59c22f2aee65d",
+      "size": 49202,
+      "docs": "https://github.com/duriantaco/jonq/blob/v0.3.4/README.md",
+      "launcher_sha256": "0f9a7933295215748b4a6e34bc8b3c1de974d9006342202282ec7a7755c34f53",
+      "launcher_source": "#!/usr/bin/python3.11 -IBS\nfrom pathlib import Path\nimport sys, os\nhome=Path(__file__).resolve().parent\nos.environ['PATH']=str(home)+':/usr/bin:/bin'\nsys.path.insert(0,str(home.parent/'site'))\nfrom jonq.main import entrypoint\nsys.exit(entrypoint())\n"
+    },
+    "flatjsonl": {
+      "project": "vearutop/flatjsonl",
+      "tag": "v0.10.8",
+      "published_at": "2026-12-11T15:30:21Z",
+      "version": "0.10.8",
+      "source": "https://github.com/vearutop/flatjsonl/releases/tag/v0.10.8",
+      "asset": "https://github.com/vearutop/flatjsonl/releases/download/v0.10.8/linux_amd64.tar.gz",
+      "sha256": "5f215a5e94e4c21e48d4630c72c75fa74cf8846000a635a91dc8d04526d43f21",
+      "size": 17731407,
+      "docs": "https://github.com/vearutop/flatjsonl/blob/v0.10.8/README.md",
+      "binary_sha256": "84adb635f68f4775a526ceaca7a9122265feeb0170cec2659dcb44c572298326"
+    },
+    "orjson": {
+      "version": "3.13.0",
+      "source": "https://pypi.org/project/orjson/3.13.0/",
+      "asset": "https://files.pythonhosted.org/packages/cd/cc/c0874f13819ae346d69ca00d074d464710b494abd4442bdebf75ac404a98/orjson-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "89bcf2d4bc6c9a7e1763c8cf534f38712e66b76a0fefda7fb7785462f0d635e4"
+    },
+    "aiofiles": {
+      "version": "25.1.0",
+      "source": "https://pypi.org/project/aiofiles/25.1.0/",
+      "asset": "https://files.pythonhosted.org/packages/bc/8a/340a1555ae33d7354dbca4faa54948d76d89a27ceef032c8c3bc661d003e/aiofiles-25.1.0-py3-none-any.whl",
+      "sha256": "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695"
+    },
+    "jq": {
+      "version": "1.8.2",
+      "sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "source": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2"
+    },
+    "python": {
+      "version": "3.11.6",
+      "sha256": "cbbc2302257d877db3f18d8f7ad306f46a681f483f7d364ecab1501f63dbeb25"
+    }
+  },
+  "cases": {
+    "boolean": {
+      "input": "{\"model\":\"z\",\"resolved\":false}\n{\"model\":\"a\",\"resolved\":true}\n{\"model\":\"z\",\"resolved\":true}\n{\"model\":\"a\",\"resolved\":false}\n{\"model\":\"z\",\"resolved\":false}\n{\"model\":\"aa\",\"resolved\":false}\n",
+      "expected": "[{\"model\":\"a\",\"attempts\":2,\"solved\":1},{\"model\":\"aa\",\"attempts\":1,\"solved\":0},{\"model\":\"z\",\"attempts\":3,\"solved\":1}]\n"
+    },
+    "missing": {
+      "input": "{\"resolved\":true}\n{\"model\":\"z\",\"resolved\":false}\n{\"model\":\"a\",\"resolved\":true}\n{\"resolved\":false}\n",
+      "expected": "[{\"model\":null,\"attempts\":2,\"solved\":1},{\"model\":\"a\",\"attempts\":1,\"solved\":1},{\"model\":\"z\",\"attempts\":1,\"solved\":0}]\n"
+    },
+    "truthy": {
+      "input": "{\"model\":\"x\",\"resolved\":0}\n{\"model\":\"x\",\"resolved\":false}\n{\"model\":\"x\",\"resolved\":null}\n{\"model\":\"x\",\"resolved\":\"\"}\n{\"model\":\"x\",\"resolved\":{}}\n{\"model\":\"x\",\"resolved\":[]}\n{\"model\":\"x\",\"resolved\":true}\n",
+      "expected": "[{\"model\":\"x\",\"attempts\":7,\"solved\":5}]\n"
+    }
+  },
+  "probes": [
+    {
+      "probe": "flat-key",
+      "case": "boolean",
+      "argv": [
+        "flatjsonl",
+        "-input",
+        "in.jsonl",
+        "-raw",
+        "/dev/stdout",
+        "-get-key",
+        ".model",
+        "-verbosity",
+        "0"
+      ],
+      "exit": 0,
+      "stdout": "z\na\nz\na\nz\naa\n",
+      "stderr": "flattening data...\nlines: 6, keys: 1\n"
+    },
+    {
+      "probe": "flat-key",
+      "case": "missing",
+      "argv": [
+        "flatjsonl",
+        "-input",
+        "in.jsonl",
+        "-raw",
+        "/dev/stdout",
+        "-get-key",
+        ".model",
+        "-verbosity",
+        "0"
+      ],
+      "exit": 0,
+      "stdout": "\nz\na\n\n",
+      "stderr": "flattening data...\nlines: 4, keys: 1\n"
+    },
+    {
+      "probe": "flat-key",
+      "case": "truthy",
+      "argv": [
+        "flatjsonl",
+        "-input",
+        "in.jsonl",
+        "-raw",
+        "/dev/stdout",
+        "-get-key",
+        ".model",
+        "-verbosity",
+        "0"
+      ],
+      "exit": 0,
+      "stdout": "x\nx\nx\nx\nx\nx\nx\n",
+      "stderr": "flattening data...\nlines: 7, keys: 1\n"
+    },
+    {
+      "probe": "explain",
+      "case": "boolean",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "--jq"
+      ],
+      "exit": 0,
+      "stdout": "[ .[] ] | map(select(. != null)) | group_by(.model) | map({ \"model\": .[0].model, \"attempts\": length, \"solved\": (map(.resolved? | if type == \"array\" then (map(select(type == \"number\")) | add // []) else select(type == \"number\") end) | flatten | add // 0) })\n",
+      "stderr": ""
+    },
+    {
+      "probe": "explain",
+      "case": "missing",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "--jq"
+      ],
+      "exit": 0,
+      "stdout": "[ .[] ] | map(select(. != null)) | group_by(.model) | map({ \"model\": .[0].model, \"attempts\": length, \"solved\": (map(.resolved? | if type == \"array\" then (map(select(type == \"number\")) | add // []) else select(type == \"number\") end) | flatten | add // 0) })\n",
+      "stderr": ""
+    },
+    {
+      "probe": "explain",
+      "case": "truthy",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "--jq"
+      ],
+      "exit": 0,
+      "stdout": "[ .[] ] | map(select(. != null)) | group_by(.model) | map({ \"model\": .[0].model, \"attempts\": length, \"solved\": (map(.resolved? | if type == \"array\" then (map(select(type == \"number\")) | add // []) else select(type == \"number\") end) | flatten | add // 0) })\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-sum",
+      "case": "boolean",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":\"a\",\"attempts\":2,\"solved\":0}\n{\"model\":\"aa\",\"attempts\":1,\"solved\":0}\n{\"model\":\"z\",\"attempts\":3,\"solved\":0}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-sum",
+      "case": "missing",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":null,\"attempts\":2,\"solved\":0}\n{\"model\":\"a\",\"attempts\":1,\"solved\":0}\n{\"model\":\"z\",\"attempts\":1,\"solved\":0}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-sum",
+      "case": "truthy",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, sum(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":\"x\",\"attempts\":7,\"solved\":0}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-count",
+      "case": "boolean",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":\"a\",\"attempts\":2,\"solved\":2}\n{\"model\":\"aa\",\"attempts\":1,\"solved\":1}\n{\"model\":\"z\",\"attempts\":3,\"solved\":3}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-count",
+      "case": "missing",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":null,\"attempts\":2,\"solved\":2}\n{\"model\":\"a\",\"attempts\":1,\"solved\":1}\n{\"model\":\"z\",\"attempts\":1,\"solved\":1}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-count",
+      "case": "truthy",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(resolved) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 0,
+      "stdout": "{\"model\":\"x\",\"attempts\":7,\"solved\":6}\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-if",
+      "case": "boolean",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(if(resolved)) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): if\nAvailable fields: model, resolved\nRun `jonq {private}/jonq_ndjson_to21_ccf.json` to inspect fields and samples.\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-if",
+      "case": "missing",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(if(resolved)) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): if\nAvailable fields: resolved, model\nRun `jonq {private}/jonq_ndjson_3536giq9.json` to inspect fields and samples.\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-if",
+      "case": "truthy",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(if(resolved)) as solved group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): if\nAvailable fields: model, resolved\nRun `jonq {private}/jonq_ndjson_kak_vws6.json` to inspect fields and samples.\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-where",
+      "case": "boolean",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(*) as solved if resolved = true group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): true\nAvailable fields: model, resolved\nRun `jonq {private}/jonq_ndjson_agvof9v8.json` to inspect fields and samples.\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-where",
+      "case": "missing",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(*) as solved if resolved = true group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): true\nAvailable fields: resolved, model\nRun `jonq {private}/jonq_ndjson__wptl46c.json` to inspect fields and samples.\n",
+      "stderr": ""
+    },
+    {
+      "probe": "count-where",
+      "case": "truthy",
+      "argv": [
+        "jonq",
+        "in.jsonl",
+        "select model, count(*) as attempts, count(*) as solved if resolved = true group by model",
+        "--ndjson",
+        "-r"
+      ],
+      "exit": 1,
+      "stdout": "Error: Unknown field(s): true\nAvailable fields: model, resolved\nRun `jonq {private}/jonq_ndjson_16gdo3rx.json` to inspect fields and samples.\n",
+      "stderr": ""
+    }
+  ]
+}

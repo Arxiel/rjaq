@@ -122,7 +122,8 @@
       "reproduce-fixed-array-indexes-after-select": "复现在-select-后读取固定数组下标"
     },
     "docs/benchmark-history/repeated-counts.md": {
-      "counting-repeated-keys-under-a-grouping-budget": "受限分组预算下的重复键计数"
+      "counting-repeated-keys-under-a-grouping-budget": "受限分组预算下的重复键计数",
+      "counting-outcomes-under-a-grouping-budget": "受限分组预算下的条件计数"
     }
   },
   "sections": {
@@ -436,12 +437,30 @@
       "docs/benchmarks/repeated-counts/survey/repeat.json",
       "docs/benchmarks/repeated-counts/survey/source-only.json",
       "docs/benchmarks/repeated-counts/paths.example.json"
+    ],
+    "counting-outcomes-under-a-grouping-budget": [
+      2,
+      "docs/benchmarks/conditional-counts/survey.json",
+      "docs/benchmarks/conditional-counts/extra.json",
+      "docs/benchmarks/repeated-counts/survey/source-only.json",
+      "docs/benchmarks/conditional-counts/plan.json",
+      "docs/benchmarks/conditional-counts/single/manifest.json",
+      "docs/benchmarks/conditional-counts/single/probes.jsonl",
+      "docs/benchmarks/conditional-counts/single/samples.jsonl",
+      "docs/benchmarks/conditional-counts/single/summary.json",
+      "docs/benchmarks/conditional-counts/eight/manifest.json",
+      "docs/benchmarks/conditional-counts/eight/probes.jsonl",
+      "docs/benchmarks/conditional-counts/eight/samples.jsonl",
+      "docs/benchmarks/conditional-counts/eight/summary.json",
+      "docs/benchmarks/conditional-counts/builds.json",
+      "docs/benchmarks/repeated-counts/paths.example.json"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#counting-outcomes-under-a-grouping-budget",
       "#counting-repeated-keys-under-a-grouping-budget",
       "#filtered-sums-over-nested-fields",
       "#streaming-slurped-add-with-a-default",

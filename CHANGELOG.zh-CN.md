@@ -10,6 +10,11 @@
 
 ## 尚未发布
 
+- 设置 `--max-group-bytes` 后，rjaq 现在能为每组保留一个键，同时统计尝试次数和成功次数。
+  [双键和公开 SWE 示例](docs/ai-benchmarks.zh-CN.md#受限分组预算下的条件计数)
+  现在用 64 KiB 预算和 `--no-spill` 即可完成。不同键很多时仍可能需要磁盘空间。
+  在 1 KiB 预算下，双键示例占用的分组内存有所增加。不设预算时，
+  按文件名读取高基数输入的耗时有所增加。
 - 指定 `--max-group-bytes` 后，直接执行 `group_by(.status) | map(length)`
   可以在内存里累计重复键的计数。[30,000 行的示例](docs/ai-benchmarks.zh-CN.md#受限分组预算下的重复键计数)
   现在用 64 KiB 预算和 `--no-spill` 即可成功。不同键较多时仍可能需要磁盘空间。

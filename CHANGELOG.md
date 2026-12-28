@@ -10,6 +10,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- With `--max-group-bytes`, rjaq can now count attempts and successes together
+  while keeping one key per group. The [two-key and public SWE examples](docs/ai-benchmarks.md#counting-outcomes-under-a-grouping-budget)
+  now fit in 64 KiB with `--no-spill`. Many distinct keys can still require
+  disk space. At 1 KiB the two-key example used more of the grouping budget.
+  Without a budget, the high-cardinality input took longer when read by filename.
 - With `--max-group-bytes`, a direct `group_by(.status) | map(length)`
   can count repeated keys in memory. The [30,000-row example](docs/ai-benchmarks.md#counting-repeated-keys-under-a-grouping-budget)
   now succeeds with `--no-spill` at 64 KiB. More distinct keys can still
