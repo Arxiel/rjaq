@@ -1433,6 +1433,53 @@ class Flags(unittest.TestCase):
             xml.parsers.expat.ParserCreate().Parse(path.read_bytes(), True)
             self.assertEqual(list(Path(tmp).iterdir()), [path])
 
+    def test_xml_ampersands(self):
+        import xml.parsers.expat
+
+        valid = ["&amp;", "&lt;", "&#38;", "&#x26;"]
+        invalid = ["&", "&amp", "&;", "&1;", "&#;", "&#x;", "&#+38;", "&#-1;",
+                   "&#x+26;", "&#X26;", "&#xg;", "&#0;", "&#xD800;",
+                   "&#x110000;", "&#999999999999999999999999;", "&bad name;"]
+        value = " | ".join(valid + invalid)
+        encoded = " | ".join(valid + ["&amp;" + item[1:] for item in invalid])
+        source = json.dumps({"t": "r", "a": {"k": value}, "c": [value]}).encode()
+        document = f'<r k="{encoded}">{encoded}</r>\n'.encode()
+        self.check(["--to", "xml", "."], source, document)
+        self.check(["-r", "toxml"], source, document)
+        self.check(["--from", "xml", "--to", "xml", "."], document, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        # References can span adjacent text values and nested arrays, but an
+        # intervening element ends ordinary character data.
+        source = br'{"t":"r","c":["&a","",["mp;"],{"t":"b"},"&a",["mp;"]]}'
+        document = b"<r>&amp;<b/>&amp;</r>\n"
+        self.check(["--to", "xml", "."], source, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        # Preserve a declared named reference without opening or expanding it.
+        source = b'''[{"doctype":{"name":"r","internal":"<!ENTITY ref 'ok'>"}},{"t":"r","c":["&ref;"]}]'''
+        document = b"<!DOCTYPE r [<!ENTITY ref 'ok'>]><r>&ref;</r>\n"
+        self.check(["--to", "xml", "."], source, document)
+        xml.parsers.expat.ParserCreate().Parse(document, True)
+
+        # Raw and byte strings use the same escaping after their XJON spelling.
+        source = b'{"t":"r","c":["&\xff",b"&amp;&"]}'
+        document = '<r>"&amp;\ufffd"b"&amp;&amp;"</r>\n'.encode()
+        self.check(["--to", "xml", "."], source, document)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "text.xml")
+            path.write_bytes(b"<r>before</r>\n")
+            self.check(["-i", "--to", "xml", '.a={k:"x & y"} | .c=["a & b"]', path])
+            self.assertEqual(path.read_bytes(), b'<r k="x &amp; y">a &amp; b</r>\n')
+            xml.parsers.expat.ParserCreate().Parse(path.read_bytes(), True)
+            self.check(["--from", "xml", "--to", "xml", "-o", Path(tmp, "copy.xml"), ".", path])
+            self.assertEqual(Path(tmp, "copy.xml").read_bytes(), path.read_bytes())
+
+            before = path.read_bytes()
+            self.check(["-i", "--to", "xml", '.c=["a & b\\u0000"]', path], status=2)
+            self.assertEqual(path.read_bytes(), before)
+
     def test_layout(self):
         self.check([], b'[1,{"a":true}]', b'[\n  1,\n  {\n    "a": true\n  }\n]\n')
         self.check(["--tab"], b'{"a":[1]}', b'{\n\t"a": [\n\t\t1\n\t]\n}\n')
