@@ -1137,7 +1137,8 @@ def main():
         check_planner_failure(work)
     subprocess.run([sys.executable, "scripts/readme_demo.py", "--check"], cwd=ROOT, check=True)
     for suite in ("release_branch_checks", "release_ci_checks", "release_bench_checks",
-                  "upgrade_checks", "bench_ai", "bench_queries", "streaming_paths", "upstream/test_log"):
+                  "upgrade_checks", "bench_ai", "bench_queries", "survey_checks",
+                  "streaming_paths", "upstream/test_log"):
         print(f"Running tests/{suite}.py", flush=True)
         subprocess.run([sys.executable, ROOT / f"tests/{suite}.py"], check=True)
     print("Checked release evidence, rejected broken fixtures and replayed differential and planner failures")

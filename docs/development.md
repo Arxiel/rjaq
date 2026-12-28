@@ -406,6 +406,49 @@ directory. Release verification compares two distinct executables, the
 previous release and the candidate, to produce a fresh `upgrade.json`.
 It also checks the upstream suite and performance.
 
+### Compare local JSONL tools
+
+Use Linux with GNU time, util-linux and Python with `os.pidfd_open`. Start
+with the reviewed stable comparison. Save the preceding release's `channel`,
+`release` and `rjaq` fields as `previous.json` and the corresponding formula
+as `previous.rb`. Independently verify both releases, tag commits, formulas
+and downloaded files. The optional survey uses only local files.
+
+Review `plan.json` before running it. In the private `paths.json`, map the
+plan's tool names to absolute paths, for example `{"jq":{"program":"/opt/bin/jq"}}`.
+Add one path per entry in the identity's `files`. Omit unavailable programs.
+Choose available CPU IDs on different physical cores and unused output paths.
+
+```sh
+python3 tests/survey_checks.py
+python3 scripts/survey.py plan --before previous.json --formula previous.rb --output plan.json
+python3 scripts/survey.py run --plan plan.json --paths paths.json --cpus 0,2 --output report.json
+python3 scripts/survey.py read report.json
+```
+
+The fixed input covers projection, sparse selection and a string and arithmetic
+mapping. Extra controls check an empty result, strings resembling false and null,
+a malformed suffix within a record, a bad record after a valid one and
+query support. `rjaq-before` and
+`rjaq-after` use the same CLI as jq, jaq, gojq, qj, sjq and zq. yq runs
+separately with native arguments. To include another native reader, pass
+`--extra extra.json` to `plan`. Use a new tool key and the same structure
+as yq in `plan.json`. Each argument is a separate string. Substitute
+`{input}` for the regular filename. For an unavailable operation, replace
+the argument object with `{"reason":"unsupported","evidence":"…"}` or
+document `different` semantics. Review these observations before sharing.
+
+Each case runs on the first CPU and the full set with a regular file and a
+pipe. Check the probe before timing. Round 0 warms up the tool. Five shuffled
+rounds follow, stopping a tool on its first failed sample. Keep every attempted
+result, including mismatches, unsupported features, different semantics,
+missing programs and execution failures. Only compare complete matches within
+the same group, mode and CPU set. `wall_ns` includes startup and input delivery.
+Divide `cpu_us` by elapsed microseconds to estimate average CPU use, including
+the wrapper. GNU time records `peak_kib` and process block I/O. These tiny
+cases do not force a spill. `read` counts outcomes without certifying a report.
+Keep local path mappings and unreviewed records private.
+
 ### Offline general queries
 
 On Linux with GNU time, you can run the queries below from the repository
