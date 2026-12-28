@@ -21,7 +21,8 @@ where you can download the binaries and checksums. Dates are in UTC.
   in-place edits from producing malformed XML.
 - `strptime` keeps the ISO week year (`%G` or `%g`) separate from the calendar
   year when parsing `%V`. Dates near New Year now round-trip in either field
-  order, including dates in a valid week 53.
+  order, including dates in a valid week 53. A full calendar year also
+  disambiguates the century of a two-digit ISO year.
 
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 

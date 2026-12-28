@@ -397,6 +397,31 @@ impl Date {
     }
 }
 
+#[derive(Clone, Copy, Drop)]
+enum ParsedYear {
+    Full(i64),
+    Short(i64),
+}
+
+impl ParsedYear {
+    fn resolve(self, calendar: Option<Self>) -> Result<i64, String> {
+        let short = match self {
+            Self::Full(year) => return Ok(year),
+            Self::Short(short) => short,
+        };
+        // A full calendar year disambiguates %g, including the days at
+        // either end of the year that belong to a different ISO year.
+        if let Some(Self::Full(year)) = calendar {
+            for candidate in [year, year.saturating_sub(1), year.saturating_add(1)] {
+                if candidate.rem_euclid(100) == short {
+                    return Ok(candidate);
+                }
+            }
+        }
+        short.checked_add(if short < 69 { 2000 } else { 1900 }).ok_or_else(invalid)
+    }
+}
+
 #[derive(Drop)]
 struct Cursor<'a> {
     s: &'a [u8],
@@ -444,19 +469,21 @@ impl Cursor<'_> {
         self.digits(1, max)
     }
 
-    fn year(&mut self, code: u8, width: usize) -> Result<i64, String> {
+    fn year(&mut self, code: u8, width: usize) -> Result<ParsedYear, String> {
         if matches!(code, b'y' | b'g') {
-            let short = self.number(2)?;
-            return if short < 69 {
-                Ok(2000 + short)
-            } else {
-                short.checked_add(1900).ok_or_else(invalid)
-            };
+            return Ok(ParsedYear::Short(self.number(2)?));
         }
         let negative = self.take(b'-');
         if !negative { self.take(b'+'); }
-        let year = self.number(if width == 0 { 4 } else { width })?;
-        if negative { year.checked_neg().ok_or_else(invalid) } else { Ok(year) }
+        let mut year = self.number(if width == 0 { 4 } else { width })?;
+        if negative {
+            year = year.checked_neg().ok_or_else(invalid)?;
+        }
+        // A second directive must not hide an out-of-range year.
+        if !(-9999..=9999).contains(&year) {
+            return Err(invalid());
+        }
+        Ok(ParsedYear::Full(year))
     }
 
     fn name(&mut self, values: &[&str], short: bool) -> Result<i64, String> {
@@ -707,7 +734,7 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
                 let sign = if cur.take(b'-') { -1 } else { 1 };
                 let seconds = cur.digits(1,12)?.checked_mul(sign).ok_or_else(invalid)?;
                 date = Date::at(checked_micros(micros_of(seconds)?)?)?;
-                calendar_year = Some(date.year);
+                calendar_year = Some(ParsedYear::Full(date.year));
                 month = true;
                 day = true;
             }
@@ -750,7 +777,7 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
     let Some(year) = year else {
         return Err("datetime required to parse zoned datetime: date required to parse datetime: year required to parse date".to_string());
     };
-    date.year = year;
+    date.year = year.resolve(calendar_year)?;
     if cur.peek().is_some() || !(-9999..=9999).contains(&date.year) {
         return Err(invalid());
     }
@@ -819,6 +846,13 @@ fn week_year_is_independent_of_calendar_year() {
     ] {
         let date = parse(input, format).unwrap();
         assert_eq!((date.year, date.month, date.day), (2021, 1, 1));
+    }
+    for (input, expected) in [
+        ("68-W01-1", (2068, 1, 2)),
+        ("69-W01-1", (1968, 12, 30)),
+    ] {
+        let date = parse(input, "%g-W%V-%u").unwrap();
+        assert_eq!((date.year, date.month, date.day), expected);
     }
     assert!(parse("2021-W53-1", "%G-W%V-%u").is_err());
     assert!(parse("2021-W53-1 2020-12-28", "%G-W%V-%u %F").is_err());
