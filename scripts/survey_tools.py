@@ -1,5 +1,6 @@
 """Local tools for a comparison. Plans contain identities and argv, never executable paths."""
 
+from datetime import datetime
 from pathlib import Path
 import os
 import re
@@ -59,6 +60,14 @@ def public_url(value):
     return url.scheme == "https" and url.hostname and url.username is None and not url.query and not url.fragment
 
 
+def published_at(identity):
+    value = identity.get("published_at")
+    require(isinstance(value, str), "missing release timestamp")
+    stamp = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    require(stamp.isoformat() + "Z" == value, "noncanonical release timestamp")
+    return stamp
+
+
 def validate(plan):
     suite = cases()
     require(set(plan) == {"schema", "seed", "cases", "tools"}, "unknown plan fields")
@@ -66,6 +75,10 @@ def validate(plan):
             and plan["seed"] == SEED and fingerprint(plan["cases"]) == fingerprint([c.manifest() for c in suite]),
             "case inventory changed")
     require(set(SAME) <= plan["tools"].keys(), "missing required tool")
+    before, after = (plan["tools"][name]["identity"] for name in BUILDS)
+    require(published_at(before) < published_at(after), "expected older before release")
+    for key in ("version", "build", "sha256"):
+        require(before[key] != after[key], f"expected distinct release {key}")
     for name, tool in plan["tools"].items():
         ident = tool["identity"]
         require(set(tool) == {"identity", "group", "queries"} and set(ENVELOPE) <= ident.keys()
@@ -102,7 +115,6 @@ def inventory(previous, formula, extra, root=ROOT):
     builds = {BUILDS[0]: release(previous, formula),
               BUILDS[1]: release(read_json((root / "docs" / MANIFEST).read_bytes()),
                                  (root / "Formula/rjaq.rb").read_bytes())}
-    require(builds[BUILDS[0]]["published_at"] < builds[BUILDS[1]]["published_at"], "expected older before release")
     suite = cases()
     tools = {}
     for name in (*SAME, "yq"):

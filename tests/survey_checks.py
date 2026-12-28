@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import survey
-from stable_evidence import MANIFEST, sha
+from stable_evidence import ASSET, MANIFEST, sha
 from stable_evidence_checks import fixture
 from survey_cases import cases
 from survey_tools import SAME, inventory, resolve, validate
@@ -41,16 +41,28 @@ class Inputs(unittest.TestCase):
         self.assertFalse(any(c.timed for c in cases()[3:]))
 
 
+def release_pair(root):
+    """Stage the current fixture and return a separate older receipt and formula."""
+    current, tools, _ = fixture(root)
+    current["rjaq"] = tools["rjaq"]
+    (root / "docs" / MANIFEST).write_text(json.dumps(current))
+    old = json.loads(json.dumps(current).replace("1.2.3", "1.2.2").replace("2025-", "2024-"))
+    previous = sha(b"previous release")
+    old["rjaq"]["sha256"] = previous
+    old["release"]["revision"] = "d" * 40
+    assets = {item["name"]: item for item in old["release"]["assets"]}
+    assets[ASSET]["digest"] = "sha256:" + previous
+    assets["SHA256SUMS"]["digest"] = "sha256:" + sha(f"{previous}  {ASSET}\n".encode())
+    formula = (root / "Formula/rjaq.rb").read_bytes().replace(b"1.2.3", b"1.2.2")
+    return old, formula.replace(current["rjaq"]["sha256"].encode(), previous.encode())
+
+
 class Adapters(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        current, tools, _ = fixture(self.root)
-        current["rjaq"] = tools["rjaq"]
-        (self.root / "docs" / MANIFEST).write_text(json.dumps(current))
-        self.old = json.loads(json.dumps(current).replace("1.2.3", "1.2.2").replace("2025-", "2024-"))
-        self.formula = (self.root / "Formula/rjaq.rb").read_bytes().replace(b"1.2.3", b"1.2.2")
+        self.old, self.formula = release_pair(self.root)
         self.plan = inventory(self.old, self.formula, {}, self.root)
 
     def test_independent_local_receipts(self):
@@ -61,6 +73,19 @@ class Adapters(unittest.TestCase):
         self.old["release"]["prerelease"] = True
         with self.assertRaisesRegex(ValueError, "stable"):
             inventory(self.old, self.formula, {}, self.root)
+
+    def test_release_order_and_identity(self):
+        for value in ("0", "2024-1-01T05:00:00Z", "2024-02-30T05:00:00Z",
+                      "2025-01-01T05:00:00Z", "2025-01-01T05:00:01Z"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                old = deepcopy(self.old)
+                old["release"]["published_at"] = value
+                inventory(old, self.formula, {}, self.root)
+        for field in ("version", "build", "sha256"):
+            plan = deepcopy(self.plan)
+            plan["tools"]["rjaq-before"]["identity"][field] = plan["tools"]["rjaq-after"]["identity"][field]
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "distinct release " + field):
+                validate(plan)
 
     def test_native_extension_and_contract(self):
         native = deepcopy(self.plan["tools"]["yq"])
