@@ -342,6 +342,16 @@ fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), Stri
     Ok(())
 }
 
+// Preserve entity spellings and the XJON representation of raw and byte
+// strings, but a literal '<' cannot appear in XML character data.
+fn character_data(out: &mut String, s: &str) {
+    if s.contains('<') {
+        out.push_str(&s.replace('<', "&lt;"));
+    } else {
+        out.push_str(s);
+    }
+}
+
 fn write(out: &mut String, v: &Value) -> Result<(), String> {
     match v {
         Value::Array(items) => {
@@ -349,15 +359,7 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
                 write(out, child)?;
             }
         }
-        Value::Str(s) => {
-            // Keep existing entity references verbatim, but a literal '<'
-            // cannot appear in XML character data.
-            if s.contains('<') {
-                out.push_str(&s.replace('<', "&lt;"));
-            } else {
-                out.push_str(s);
-            }
-        }
+        Value::Str(s) => character_data(out, s),
         Value::Object(fields) => {
             if let Some(name) = get(fields, "t") {
                 let name = text(name)?;
@@ -459,7 +461,7 @@ fn write(out: &mut String, v: &Value) -> Result<(), String> {
             }
         }
         Value::Map(_) => return Err("invalid XML key".to_string()),
-        _ => out.push_str(&json::stringify(v)),
+        _ => character_data(out, &json::stringify(v)),
     }
     Ok(())
 }

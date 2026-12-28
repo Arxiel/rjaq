@@ -1415,6 +1415,24 @@ class Flags(unittest.TestCase):
             self.check(["-r", ".c[0]", path], expected=b"a &lt; b\n")
             self.assertEqual(list(Path(tmp).iterdir()), [path])
 
+    def test_xml_text_less_than_in_raw_and_byte_strings(self):
+        import xml.parsers.expat
+
+        # Keep the quotes, byte prefix and existing entity in the rendered text.
+        source = b'{"t":"r","c":["<\xff",b"<i/>&lt;"]}'
+        expected = '<r>"&lt;\ufffd"b"&lt;i/>&lt;"</r>\n'.encode()
+        self.check(["--to", "xml", "."], source, expected)
+        self.check(["-r", "toxml"], source, expected)
+        self.check(["--from", "xml", "--to", "xml", "."], expected, expected)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "text.xml")
+            path.write_bytes(b"<r>ok</r>\n")
+            self.check(["-i", "--to", "xml", '.c = [("PP8=" | @base64d)]', path])
+            self.assertEqual(path.read_bytes(), '<r>"&lt;\ufffd"</r>\n'.encode())
+            xml.parsers.expat.ParserCreate().Parse(path.read_bytes(), True)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_layout(self):
         self.check([], b'[1,{"a":true}]', b'[\n  1,\n  {\n    "a": true\n  }\n]\n')
         self.check(["--tab"], b'{"a":[1]}', b'{\n\t"a": [\n\t\t1\n\t]\n}\n')
