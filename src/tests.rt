@@ -577,7 +577,19 @@ fn xml_special_nodes_reject_unrecognised_fields() {
 
 #[test]
 #[unconfined]
-fn xml_output_checks_only_declaration_encodings() {
+fn xml_output_checks_declaration_grammar() {
+    for (node, error) in [
+        (r#"{"xmldecl":{}}"#, r#""XML declaration must start with version""#),
+        (r#"{"xmldecl":{"encoding":"UTF-8"}}"#, r#""XML declaration must start with version""#),
+        (r#"{"xmldecl":{"version":"2.0"}}"#, r#""invalid XML declaration version""#),
+        (r#"{"xmldecl":{"version":"1"}}"#, r#""invalid XML declaration version""#),
+        (r#"{"xmldecl":{"version":"1.0","foo":"bar"}}"#, r#""unexpected XML declaration field foo""#),
+        (r#"{"xmldecl":{"version":"1.0","standalone":"maybe"}}"#, r#""XML declaration standalone must be yes or no""#),
+        (r#"{"xmldecl":{"version":"1.0","standalone":"yes","encoding":"UTF-8"}}"#,
+         r#""unexpected XML declaration field encoding""#),
+    ] {
+        check("try toxml catch .", node, &[error]);
+    }
     check(
         "try toxml catch .",
         r#"{"xmldecl":{"version":"1.0","encoding":"ISO-8859-1"}}"#,
@@ -590,6 +602,8 @@ fn xml_output_checks_only_declaration_encodings() {
     );
     for node in [
         r#"{"xmldecl":{"version":"1.0","encoding":"uTf-8"}}"#,
+        r#"{"xmldecl":{"version":"1.1","standalone":"yes"}}"#,
+        r#"{"xmldecl":{"version":"1.00","encoding":"UTF-8","standalone":"no"}}"#,
         r#"{"t":"r","a":{"encoding":"ISO-8859-1"}}"#,
     ] {
         check("toxml | fromxml", node, &[node]);
