@@ -289,6 +289,80 @@ def staged_add_errors(root):
         assert not list(root.iterdir())
 
 
+def direct_counts(root):
+    query = "group_by(.status) | map(length)"
+    rows = b'{"status":"ok"}\n{"status":"err"}\n{"status":"ok"}\n' * 10000
+    missing = str(root / "missing")
+    for policy in [("--spill-dir", missing), ("--no-spill",)]:
+        result = run(rows, query, "--max-group-bytes", "65536", "--group-stats", *policy)
+        assert result[:2] == (0, b"[10000,20000]\n"), result
+        stats = json.loads(result[2])
+        assert (stats["input_rows"], stats["group_count"], stats["output_rows"]) == (30000, 2, 1)
+        assert 0 < stats["peak_bytes"] <= stats["limit_bytes"] == 65536
+        assert stats["spill_bytes"] == stats["merge_write_bytes"] == stats["merge_passes"] == 0
+        assert stats["peak_pipeline_bytes"] == 0 and not stats["materialized"]
+
+    # Preserve the original reporting workload as a resident counter check.
+    counts = "group_by(.) | map(length)"
+    measured(wire(range(128)) * 512, counts, 65536, "--no-spill")
+
+    # At the minimum index size six distinct keys can retain counts.
+    # The next key drops the index. Revisit all six across the spill.
+    six = wire(range(6)) * 64
+    assert measured(six, counts, 2048, "--no-spill")["group_count"] == 6
+    failed(run(six, counts, "--max-group-bytes", "2047", "--no-spill"), 5, b"group buffer")
+    seven = six + wire(range(7)) * 64
+    assert measured(seven, counts, 2048, root=root)["spill_bytes"] > 0
+    failed(run(seven, counts, "--max-group-bytes", "2048", "--no-spill"), 5, b"group buffer")
+
+    # A child sort also receives a first-stage budget. Leave room for
+    # the outer run and half the child, but not the whole nested sort.
+    same = b"1 " * 128
+    outer = measured(same, "group_by(.) | length", 65536)["peak_bytes"]
+    nested = "group_by(.) | map(group_by(.) | map(length))"
+    assert measured(same, nested, outer * 3 // 2, root=root)["spill_bytes"] > 0
+    for other in (counts + " | sum", counts + " | reverse", "group_by(.) | map(map(.) | length)"):
+        failed(run(same, other, "--max-group-bytes", "4096", "--no-spill"), 5, b"group buffer")
+
+    # Include null for a missing path, distinguish it from false and
+    # preserve the last repeated member before grouping a compound key.
+    paths = b'{}\n{"s":{"k":false}}\n{"s":{"k":1,"k":null}}\n{"n":2}\n'
+    stats = measured(paths * 80, "group_by([.s.k,.n]) | map(length)", 65536, "--no-spill")
+    assert stats["group_count"] == 3
+    for query in ("group_by(.s?.k) | map(length)", "group_by(.s) | map(length?)"):
+        result = run(paths, query, "--max-group-bytes", "65536", "--json-errors")
+        assert result[:2] == (2, b"") and json.loads(result[2])["code"] == "unsupported_group_plan"
+
+    # Equal numeric spellings, byte strings and reordered objects share
+    # counts. A NaN releases the index, even when nested inside a key.
+    keys = wire([None, False, True, 0, -0.0, 1, 1.0, 2**53, 2**53+1, 2**63,
+                 "a", "雪", [1], [1.0], {"b": 2, "a": 1}, {"a": 1.0, "b": 2}]) + b'b"a"\n'
+    measured(keys * 100, counts, 65536, "--no-spill")
+    measured(keys * 100 + b'[NaN]\nNaN\n[NaN]\n' + keys, counts, 65536, "--no-spill")
+
+    # Overflow the table, cross several runs and revisit the counted prefix.
+    many = b"1 1.0 2\n" * 200 + wire(range(1200)) + b"2 1.0\n"
+    stats = measured(many, counts, 4096, root=root)
+    exact = run(many, counts, "--max-group-bytes", "4096", "--max-groups", "1200")
+    assert exact == run(many, counts)
+    assert stats["input_rows"] == 1802 and stats["group_count"] == 1200
+    assert stats["merge_passes"] >= 2 and stats["merge_write_bytes"] > 0
+    failed(run(many, counts, "--max-group-bytes", "4096", full=True), 2, b"group spill")
+
+    def diagnostic(data, expected, *flags):
+        status, output, err = run(data, counts, "--max-group-bytes", "4096", "--json-errors",
+                                  "--group-stats", *flags)
+        assert status == (2 if expected == "spill_io_error" else 5) and not output
+        assert json.loads(err)["code"] == expected, err
+
+    diagnostic(many, "group_limit_exceeded", "--max-groups", "1199")
+    diagnostic(many, "spill_disabled", "--no-spill")
+    diagnostic(many, "spill_io_error", "--spill-dir", missing)
+    diagnostic(many + b"[1,]", "invalid_input", "--no-spill")
+    diagnostic(b"1 1.0 2\n" * 200, "group_limit_exceeded", "--max-groups", "1")
+    assert not list(root.iterdir())
+
+
 def accounting(root):
     failed(run(b"1", "group_by(.)|length", "--group-stats"), 2, b"--max-group-bytes")
     stats = measured(b"1 2 1", "group_by(.) | map(length)", 4096, "--no-spill")
@@ -663,6 +737,7 @@ with tempfile.TemporaryDirectory(prefix="rjaq-spill-") as temp:
     winner_transitions(Path(temp))
     grouped_sum_projection(Path(temp))
     staged_add_errors(Path(temp))
+    direct_counts(Path(temp))
     accounting(Path(temp))
     downstream_summaries(Path(temp))
     nested_fields(Path(temp))

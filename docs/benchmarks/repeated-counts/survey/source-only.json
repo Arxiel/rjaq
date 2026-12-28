@@ -1,0 +1,42 @@
+{
+  "jqp": {
+    "source": "https://github.com/noahgorstein/jqp/blob/v0.9.0/README.md#L48-L66",
+    "blob": "0281d59ff7c12ac219774ce72374750462c8f924",
+    "scope": "source-only",
+    "reason": "Loads a jq query into a TUI, no automatic one-shot grouped counts in the documented flags.",
+    "checked": "2026-12-27T02:46:46.170617+00:00",
+    "tag": "v0.9.0",
+    "build": "79214e6ec436ded2eef3eb6cccc36cc0ad54ae0e",
+    "release": "https://github.com/noahgorstein/jqp/releases/tag/v0.9.0"
+  },
+  "jless": {
+    "source": "https://github.com/PaulJuliusMartinez/jless/blob/v0.9.0/README.md#L3-L21",
+    "blob": "3099f3b40c838ae4cbd55e1cfd18862fcfc40c3d",
+    "scope": "source-only",
+    "reason": "Interactive JSON viewer without a grouped count command in the documented interface.",
+    "checked": "2026-12-27T02:46:46.170617+00:00",
+    "tag": "v0.9.0",
+    "build": "21dd6100edb47145bb9570931bec29697bcd0d9b",
+    "release": "https://github.com/PaulJuliusMartinez/jless/releases/tag/v0.9.0"
+  },
+  "gron": {
+    "source": "https://github.com/tomnomnom/gron/blob/v0.7.1/main.go#L53-L67",
+    "blob": "cde814bcdce93e7c29b9bb5c6775809825b282c6",
+    "scope": "source-only",
+    "reason": "Stream flattening and reconstruction. Grouping would require a second program.",
+    "checked": "2026-12-27T02:46:46.170617+00:00",
+    "tag": "v0.7.1",
+    "build": "badf401da553eb41b7ffde4be6a64809ed0ed846",
+    "release": "https://github.com/tomnomnom/gron/releases/tag/v0.7.1"
+  },
+  "pyyaml": {
+    "source": "https://github.com/yaml/pyyaml/blob/6.0.5/README.md#L1-L18",
+    "blob": "7d01da248f46eafb3a54aa69d00f9ac071027736",
+    "scope": "source-only",
+    "reason": "YAML parser library, no comparable native JSONL grouping query.",
+    "checked": "2026-12-27T02:46:46.170617+00:00",
+    "tag": "6.0.5",
+    "build": "49e3d3a50246d84656b8670c10a5256119be9de8",
+    "release": "https://github.com/yaml/pyyaml/releases/tag/6.0.5"
+  }
+}

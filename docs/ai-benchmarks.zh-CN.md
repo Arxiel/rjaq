@@ -16,6 +16,8 @@
 
 [事件路径与子树裁剪](benchmark-history/event-paths.zh-CN.md) · [分组与条件求和](benchmark-history/grouped-and-filtered-sums.zh-CN.md) · [下标汇总与筛选](benchmark-history/indexed-summaries-and-selection.zh-CN.md)
 
+[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md)
+
 ## 分组与投影查询的升级对照
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md#分组与投影查询的升级对照)
@@ -516,3 +518,7 @@ map(.question | length) | add
 ### 耗时与内存
 
 [升级对照与工具选择](benchmark-history/upgrades-and-tools.zh-CN.md#耗时与内存)
+
+## 受限分组预算下的重复键计数
+
+[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md#受限分组预算下的重复键计数)

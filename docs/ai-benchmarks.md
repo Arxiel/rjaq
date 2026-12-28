@@ -16,6 +16,8 @@ Each topic identifies its own release or source builds, including slower cases, 
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md) · [Grouped and filtered sums](benchmark-history/grouped-and-filtered-sums.md) · [Indexed summaries and selection](benchmark-history/indexed-summaries-and-selection.md)
 
+[Repeated keys and spill](benchmark-history/repeated-counts.md)
+
 ## Upgrade measurements for group and projection queries
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md#upgrade-measurements-for-group-and-projection-queries)
@@ -533,3 +535,7 @@ English table and copies the archived values to the Chinese tables. Run
 ### Timing and memory
 
 [Upgrades and tool selection](benchmark-history/upgrades-and-tools.md#timing-and-memory)
+
+## Counting repeated keys under a grouping budget
+
+[Repeated keys and spill](benchmark-history/repeated-counts.md#counting-repeated-keys-under-a-grouping-budget)
