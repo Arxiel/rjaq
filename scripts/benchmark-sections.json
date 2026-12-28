@@ -347,6 +347,11 @@
     "CONTRIBUTING.md": ["#stable-releases", "#choosing-comparison-tools"],
     "README.md": ["#stable-releases"],
     "docs/compatibility.md": ["#"],
+    "docs/development.md": [
+      "#",
+      "docs/benchmarks/general-0de13da.jsonl",
+      "docs/benchmarks/equivalent-dbb7fb1.jsonl"
+    ],
     "docs/guide.md": [
       "#",
       "@v0.14.0/docs/guide.md",
@@ -357,10 +362,7 @@
       "#streaming-summaries-and-repeated-grouping",
       "#trace-count-and-trace-size",
       "#disk-spill",
-      "#nested-fields-in-select",
-      "#",
-      "docs/benchmarks/general-0de13da.jsonl",
-      "docs/benchmarks/equivalent-dbb7fb1.jsonl"
+      "#nested-fields-in-select"
     ],
     "docs/release-ci.md": ["#choosing-comparison-tools"],
     "docs/roadmap.md": ["#", "@a2b17535d960bd75c0a0a2071c7fb536d6c69963/docs/roadmap.md"],

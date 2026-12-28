@@ -16,4 +16,4 @@
 所有版本的问题都可以报告。如有条件，请说明[最新稳定版](https://github.com/Constantine3/rjaq/releases/latest)
 或 `main` 是否受影响。旧的 0.x 版本不保证回移修复。普通缺陷和兼容性问题请用
 [Issue 表单](https://github.com/Constantine3/rjaq/issues/new/choose)。
-处理不受信任的输入前，请阅读[证明的适用范围](docs/guide.zh-CN.md#证明的适用范围)。
+处理不受信任的输入前，请阅读[证明的适用范围](docs/development.zh-CN.md#证明的适用范围)。

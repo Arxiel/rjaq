@@ -48,7 +48,7 @@ printf '%s\n' '{"status":"ok"}' '{"status":"error"}' |
 
 先检查命令的退出码，再读取最后一行。把预期值 `2` 改为 `3` 后，
 `--run-tests` 返回 1。空文件会返回 0 并报告 `0 out of 0 tests passed`，
-检查用例数就能发现这种情况。完整测试见[使用指南](docs/guide.zh-CN.md)的“测试”一节。
+检查用例数就能发现这种情况。完整测试见[开发指南](docs/development.zh-CN.md#测试)。
 
 先查阅[变更记录](CHANGELOG.zh-CN.md)和[已有问题](https://github.com/Constantine3/rjaq/issues)。
 [提交问题](https://github.com/Constantine3/rjaq/issues/new/choose)时，请注明版本、运行平台、
@@ -119,7 +119,7 @@ python3 tests/release_checks.py
 `#![dialect(Rattle)]` 声明，让子模块继承方言。不要新增 `.rs` 文件或切换方言。
 修复问题时请添加回归测试。外部命令行测试放在 [tests/](tests/) 中。
 
-请先阅读[构建要求](docs/guide.zh-CN.md)。以下命令使用与 CI 相同的预构建版 Rattle 编译器，
+请先阅读[构建要求](docs/development.zh-CN.md#构建)。以下命令使用与 CI 相同的预构建版 Rattle 编译器，
 构建 rjaq 并运行原生和命令行测试。脚本会按预先指定的 SHA-256 摘要校验下载的编译器。
 离线升级对比复用该构建，检查 22 项行为。即使版本号与上一发行版相同，也要求两端都能列出选项。
 
@@ -133,7 +133,7 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 
 修改代码后，请先运行 `bazel build //:rjaq` 重新构建，再运行命令行测试。
 可单独运行 `python3 tests/agent_cli.py ./bazel-bin/rjaq`，也可用 `./scripts/test.sh`
-运行更完整的测试。与 jq 和 jaq 的对照方法见[指南](docs/guide.zh-CN.md)。
+运行更完整的测试。与 jq 和 jaq 的对照方法见[开发指南](docs/development.zh-CN.md#测试)。
 
 ## 翻译评审
 

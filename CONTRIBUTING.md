@@ -56,7 +56,7 @@ values and `empty` yields none.
 Check the command status before reading the last line. Changing the
 expected `2` to `3` makes `--run-tests` exit 1. An empty file exits 0
 with `0 out of 0 tests passed`, so the count check catches it.
-See the Tests section of the [guide](docs/guide.md) for the full suite.
+See the [development guide](docs/development.md#tests) for the full suite.
 
 Check the [changelog](CHANGELOG.md) and [existing issues](https://github.com/Constantine3/rjaq/issues).
 If you [open an issue](https://github.com/Constantine3/rjaq/issues/new/choose),
@@ -146,7 +146,7 @@ Use `.rt` files under `src/` for the interpreter and native tests. Preserve
 Do not add `.rs` files or switch dialects. Add a regression test for a fix.
 External CLI tests live in [tests/](tests/).
 
-Read the [build prerequisites](docs/guide.md) first. To build rjaq and
+Read the [build prerequisites](docs/development.md#build) first. To build rjaq and
 run native and CLI tests with the same prebuilt compiler as CI, run the
 following command. It checks the compiler download against a pinned SHA-256
 digest. The offline upgrade comparison reuses that build for 22 behavioral
@@ -163,7 +163,7 @@ set `RATTLE_HOME` before the first setup.
 
 After edits, rebuild with `bazel build //:rjaq` before running CLI tests.
 For a focused check, run `python3 tests/agent_cli.py ./bazel-bin/rjaq`.
-Use `./scripts/test.sh` for broader coverage. The [guide](docs/guide.md)
+Use `./scripts/test.sh` for broader coverage. The [development guide](docs/development.md#tests)
 explains how to compare results with jq and jaq.
 
 ## Translation review

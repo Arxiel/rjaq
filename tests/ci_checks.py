@@ -81,7 +81,6 @@ def check_inventory(work, check):
         inventory = json.loads(register.read_text())
         en = work / name
         zh = en.with_suffix(".zh-CN.md")
-        guide = work / "docs/guide.zh-CN.md"
         migrating = name in inventory["pending"]
         base = "https://github.com/Constantine3/rjaq/blob/main/.github/" if name.startswith(".github/") else ""
         if migrating:
@@ -107,10 +106,12 @@ def check_inventory(work, check):
             (work / other).unlink()
         if name == "tests/upstream/README.md":
             target = str(zh.relative_to(work))
-            original = guide.read_text()
-            guide.write_text(original.replace(target, name))
+            development = work / "docs/development.zh-CN.md"
+            original = development.read_text()
+            assert target in original
+            development.write_text(original.replace(target, name))
             check(1, f"must link to {target}")
-            guide.write_text(original.replace(name, target))
+            development.write_text(original)
         check(0, "Benchmark charts are up to date")
 
         translation = zh.read_text()
@@ -244,6 +245,13 @@ printf true
     for home, original in zip(homes, saved):
         home.write_text(original)
 
+    # Keep the nested entry working on both the old path and the new one.
+    reject(docs / "guide.md", "#### Structured events", "#### New events",
+           "docs/guide.md#structured-events must link to development.md#structured-events")
+    reject(docs / "guide.zh-CN.md", "development.zh-CN.md#结构化事件", "development.zh-CN.md#测试",
+           "Mismatch in docs/guide")
+    reject(docs / "development.zh-CN.md", "#### 结构化事件", "#### 其他事件",
+           "guide.zh-CN.md -> development.zh-CN.md#结构化事件")
     guide = docs / "guide.md"
     originals = {page: page.read_text() for page in (guide, docs / "guide.zh-CN.md")}
     for page, original in originals.items():

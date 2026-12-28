@@ -52,7 +52,7 @@ when a specific change has a testable outcome.
 - Document compatibility changes, deprecations, maintenance releases, tested
   platforms, toolchain revisions and regression reporting in both languages.
 - Extend Rattle contracts for parser state, field selection and aggregation.
-  Keep the [guide](guide.md) explicit about which properties have proofs
+  Keep the [development guide](development.md#formal-verification-with-rattle) explicit about which properties have proofs
   and which rely on tests.
 - Measure bootstrap and proof times separately. Revisit
   macOS and Linux ARM64 once a verified toolchain is available. Record
