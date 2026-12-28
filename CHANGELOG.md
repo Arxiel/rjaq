@@ -10,6 +10,10 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- CSV and TSV readers can skip large fields when counting columns with
+  `length` or selecting one column such as `.[0]`. In the [16 MiB example](docs/ai-benchmarks.md#skipping-wide-csv-and-tsv-fields),
+  peak RSS fell from 35,428 to 2,352 KiB. Returning a large value still needs
+  memory, and reading the full CSV row took 58.23 ms instead of 55.01 ms.
 - Slurped sums such as `map(.messages | length) | add` now validate each
   selected array without retaining its items. In the [wide-record test](docs/ai-benchmarks.md#summing-array-lengths-in-wide-records),
   peak RSS fell from 10,852 to 2,408 KiB. A small `question` sum took 2.63 ms

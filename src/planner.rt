@@ -13,6 +13,7 @@ mod tests;
 
 #[derive(Drop)]
 pub(crate) enum Plan<'e> {
+    Delimited(cli_formats::RowQuery),
     Direct { fields: Vec<(String, aggregate::Node)>, select: aggregate::Selection },
     Aggregate {
         keys: Vec<Value>,
@@ -44,7 +45,7 @@ impl Plan<'_> {
             Self::PlannedEvents(_) => "projected-events",
             Self::Regular { input: Input::Path(_), .. } => "path",
             Self::Regular { input: Input::Fields(..), .. } => "fields",
-            Self::Regular { input: Input::Records, .. } => "records",
+            Self::Delimited(_) | Self::Regular { input: Input::Records, .. } => "records",
             Self::Regular { input: Input::Events, .. } => "events",
         }
     }
@@ -142,6 +143,11 @@ pub(crate) fn choose<'e>(
         return Ok(Plan::PlannedEvents(plan));
     }
 
+    if matches!(format, "csv" | "tsv") && !opts.null_input && !opts.slurp && !opts.stream
+        && let Some(query) = row_query(expr)
+    {
+        return Ok(Plan::Delimited(query));
+    }
     let input = match format {
         "json" if opts.seq || opts.stream => Input::Events,
         _ if project => match projected {
@@ -154,6 +160,25 @@ pub(crate) fn choose<'e>(
     };
     let batch = !opts.unbuffered && batch_output(expr) == Some(true);
     Ok(Plan::Regular { input, batch })
+}
+
+// Match only the resolved builtin or an exact, mandatory literal index.
+// Definitions and other scopes remain around the expression in the AST.
+fn row_query(expr: &Expr) -> Option<cli_formats::RowQuery> {
+    use crate::cli_formats::RowQuery;
+    if matches!(expr, Expr::Call(name, args) if name == "length" && args.is_empty()) {
+        return Some(RowQuery::Count);
+    }
+    let path = view::Path::new(expr)?;
+    let [step] = path.steps else { return None; };
+    if !matches!(path.base, Expr::Id) || step.range || step.optional { return None; }
+    let parser::Lookup::Index(Expr::Literal(key)) = &step.lookup else { return None; };
+    match key {
+        Value::Int(i) if *i >= 0 => Some(RowQuery::Column(usize::try_from(*i).ok()?)),
+        // Like eval::paths::select, indices beyond i64 never address an array.
+        Value::Big(s) if !s.starts_with('-') => Some(RowQuery::Column(usize::MAX)),
+        _ => None,
+    }
 }
 
 // Keep the original filter for evaluation. Each stage must be a mandatory

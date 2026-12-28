@@ -1407,6 +1407,14 @@ fn simple_escape(byte: u8) -> Option<u8> {
 // can borrow into a later lane, so only the first flagged byte is reliable.
 #[inline]
 pub(crate) fn string_span(bytes: &[u8], escape_del: bool) -> usize {
+    // NUL already stops the scan. DEL needs escaping on JSON output.
+    plain_span(bytes, if escape_del { 127 } else { 0 })
+}
+
+// Outside CSV quotes a comma is also special. Search for all delimiters
+// together so a row full of short fields never rescans its entire tail.
+#[inline]
+pub(crate) fn plain_span(bytes: &[u8], stop: u8) -> usize {
     const ONE: u64 = 0x0101010101010101;
     const HIGH: u64 = 0x8080808080808080;
     let mut rest = bytes;
@@ -1414,9 +1422,8 @@ pub(crate) fn string_span(bytes: &[u8], escape_del: bool) -> usize {
         let word = u64::from_le_bytes(*chunk);
         let quote = word ^ (ONE * 0x22);
         let slash = word ^ (ONE * 0x5c);
-        // DEL is valid on input but escaped when writing JSON text.
-        let del = word ^ (ONE * 0x7f);
-        let extra = if escape_del { del.wrapping_sub(ONE) & !del } else { 0 };
+        let marker = word ^ u64::from_le_bytes([stop; 8]);
+        let extra = if stop == 0 { 0 } else { marker.wrapping_sub(ONE) & !marker };
         let flags = ((word.wrapping_sub(ONE * 0x20) & !word)
             | (quote.wrapping_sub(ONE) & !quote)
             | (slash.wrapping_sub(ONE) & !slash) | extra) & HIGH;
@@ -1427,7 +1434,7 @@ pub(crate) fn string_span(bytes: &[u8], escape_del: bool) -> usize {
         rest = tail;
     }
     for (i, &byte) in rest.iter().enumerate() {
-        if matches!(byte, b'"' | b'\\' | 0..=31) || (escape_del && byte == 127) {
+        if matches!(byte, b'"' | b'\\' | 0..=31) || byte == stop {
             return bytes.len().saturating_sub(rest.len()).saturating_add(i);
         }
     }
@@ -1695,6 +1702,7 @@ fn string_span_stops_at_first_special_byte() {
             let stop = matches!(byte, b'"' | b'\\' | 0..=31);
             assert_eq!(string_span(&text, false), if stop { pos } else { 16 });
             assert_eq!(string_span(&text, true), if stop || byte == 127 { pos } else { 16 });
+            assert_eq!(plain_span(&text, b','), if stop || byte == b',' { pos } else { 16 });
         }
     }
 }

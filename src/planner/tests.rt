@@ -542,3 +542,27 @@ fn each_file_gets_its_own_format_state_and_filename() {
     assert_eq!(file.format, "json");
     assert!(matches!(file.plan, Plan::Aggregate { group_limits: true, tail: Some(_), .. }));
 }
+
+#[test]
+fn delimited_reader_requires_the_whole_filter_to_be_one_builtin_or_literal_lookup() {
+    use crate::cli_formats::RowQuery;
+    for format in ["csv", "tsv"] {
+        let opts = Options::default();
+        let vars = Vec::new();
+        let count = parse("length").unwrap();
+        assert!(matches!(choose(&count, &vars, format, &opts), Ok(Plan::Delimited(RowQuery::Count))));
+        for code in [".[0]", ".[2]", ".[9223372036854775807]", ".[18446744073709551616]"] {
+            let expr = parse(code).unwrap();
+            assert!(matches!(choose(&expr, &vars, format, &opts), Ok(Plan::Delimited(RowQuery::Column(_)))));
+        }
+        for code in ["def length: 17; length", "length, input", "inputs", ".[-1]", ".[0+1]",
+                     ".[1]?", ".[0:1]", ".[0][1]", ".[0] | length", ".", ".[]"] {
+            let expr = parse(code).unwrap();
+            assert!(matches!(choose(&expr, &vars, format, &opts), Ok(Plan::Regular { .. })), "{}", code);
+        }
+        for flags in [4, 8] {
+            let opts = options(flags);
+            assert!(matches!(choose(&count, &vars, format, &opts), Ok(Plan::Regular { .. })));
+        }
+    }
+}

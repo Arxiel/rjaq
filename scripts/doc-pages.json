@@ -9,6 +9,7 @@
     "SECURITY.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/ai-benchmarks.md",
+    "docs/benchmark-history/delimited-projection.md",
     "docs/benchmark-history/event-paths.md",
     "docs/benchmark-history/grouped-and-filtered-sums.md",
     "docs/benchmark-history/grouping-and-spill.md",

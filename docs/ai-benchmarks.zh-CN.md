@@ -16,7 +16,7 @@
 
 [事件路径与子树裁剪](benchmark-history/event-paths.zh-CN.md) · [分组与条件求和](benchmark-history/grouped-and-filtered-sums.zh-CN.md) · [下标汇总与筛选](benchmark-history/indexed-summaries-and-selection.zh-CN.md)
 
-[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md) · [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md)
+[重复键计数与溢写](benchmark-history/repeated-counts.zh-CN.md) · [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md) · [分隔文本列](benchmark-history/delimited-projection.zh-CN.md)
 
 ## 分组与投影查询的升级对照
 
@@ -526,3 +526,7 @@ map(.question | length) | add
 ## 宽记录中的数组长度求和
 
 [数组长度求和](benchmark-history/slurped-lengths.zh-CN.md#宽记录中的数组长度求和)
+
+## 跳过宽大的 CSV 和 TSV 字段
+
+[分隔文本列](benchmark-history/delimited-projection.zh-CN.md#跳过宽大的-csv-和-tsv-字段)

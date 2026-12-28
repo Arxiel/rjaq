@@ -126,6 +126,9 @@
     },
     "docs/benchmark-history/slurped-lengths.md": {
       "summing-array-lengths-in-wide-records": "宽记录中的数组长度求和"
+    },
+    "docs/benchmark-history/delimited-projection.md": {
+      "skipping-wide-csv-and-tsv-fields": "跳过宽大的-csv-和-tsv-字段"
     }
   },
   "sections": {
@@ -451,12 +454,29 @@
       "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable.jsonl",
       "docs/benchmarks/slurped-lengths/probes/manifest.json",
       "docs/benchmarks/slurped-lengths/probes/probes.jsonl"
+    ],
+    "skipping-wide-csv-and-tsv-fields": [
+      2,
+      "docs/benchmarks/delimited-projection/measure/builds.json",
+      "docs/benchmarks/delimited-projection/extras/span-build.json",
+      "docs/benchmarks/delimited-projection/spans/manifest.json",
+      "docs/benchmarks/delimited-projection/spans/samples.jsonl",
+      "docs/benchmarks/delimited-projection/spans/summary.json",
+      "docs/benchmarks/delimited-projection/final/manifest.json",
+      "docs/benchmarks/delimited-projection/final/samples.jsonl",
+      "docs/benchmarks/delimited-projection/final/summary.json",
+      "docs/benchmarks/delimited-projection/probes/manifest.json",
+      "docs/benchmarks/delimited-projection/probes/probes.jsonl",
+      "docs/benchmarks/delimited-projection/extras/raised.json",
+      "docs/benchmarks/delimited-projection/extras/escaped.json",
+      "@0104ee9fde1be845faf15ed573096ef7bbee6e6e/docs/benchmarks/stable-tools.json"
     ]
   },
   "incoming": {
     ".github/PULL_REQUEST_TEMPLATE.md": ["#choosing-comparison-tools", "#"],
     "AGENTS.md": ["#choosing-comparison-tools", "#stable-releases", "#"],
     "CHANGELOG.md": [
+      "#skipping-wide-csv-and-tsv-fields",
       "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",
       "#filtered-sums-over-nested-fields",

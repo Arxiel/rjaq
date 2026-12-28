@@ -1,0 +1,22 @@
+[
+  {
+    "path": [],
+    "en": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de",
+    "zh-CN": "72892d687a6cf1fe16af26eb98e682f4512df1eed69389c685c4f96efe6122de"
+  },
+  {
+    "path": [
+      "Delimited columns [1]"
+    ],
+    "en": "b39ebf2dece29b560f193b93bb9670b0c09daeca1240304a820de37d1061709f",
+    "zh-CN": "c8ea96b4ec513281de881ddff61e8cb311dde46ec573a472fd59a619ff584ac5"
+  },
+  {
+    "path": [
+      "Delimited columns [1]",
+      "Skipping wide CSV and TSV fields [1]"
+    ],
+    "en": "2b976ceedd13c544816c0eebb68f2bcb063b232fb6cac9fe94f687f6b125f578",
+    "zh-CN": "6b6ee0b3da8fe81655d2253d0c9b540da0ed689940ca4f3b9c780dee9fd987b1"
+  }
+]
