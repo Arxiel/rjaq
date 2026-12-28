@@ -298,6 +298,42 @@ GitHub Actions 通过 `RJAQ_CI_FORWARD=1` 额外检查从固定 Linux x86-64 发
 发布验证会对比上一发布版和候选版的两个可执行文件，生成新的 `upgrade.json`，
 并检查上游测试套件和性能。
 
+### 对比本地 JSONL 工具
+
+请在 Linux 上使用 GNU time、util-linux 和支持 `os.pidfd_open` 的 Python。
+从通过审阅的稳定版对比开始。将上一个正式版记录里的 `channel`、
+`release` 和 `rjaq` 字段保存到 `previous.json`，将对应配方保存为 `previous.rb`。
+独立核验两个发行版、标签对应的提交、配方和下载文件。此项可选对比只用本地文件。
+
+执行前审阅 `plan.json`。在私有的 `paths.json` 里把计划中的工具名映射到绝对路径，
+例如 `{"jq":{"program":"/opt/bin/jq"}}`。为身份记录中 `files` 的各项补上路径。
+无法取得的程序可以省略。选择分属不同物理核心的可用 CPU 编号及尚不存在的输出路径。
+
+```sh
+python3 tests/survey_checks.py
+python3 scripts/survey.py plan --before previous.json --formula previous.rb --output plan.json
+python3 scripts/survey.py run --plan plan.json --paths paths.json --cpus 0,2 --output report.json
+python3 scripts/survey.py read report.json
+```
+
+固定输入覆盖投影、稀疏筛选和字符串加算术映射。额外对照检查空结果、看起来像
+false 和 null 的字符串、同一条记录中损坏的尾部、合法记录之后的坏记录及查询支持情况。
+`rjaq-before`
+和 `rjaq-after` 与 jq、jaq、gojq、qj、sjq、zq 使用相同的命令行参数。
+yq 的原生命令单列。要增加原生读取器，给 `plan` 传 `--extra extra.json`，
+在新工具名下沿用 `plan.json` 中 yq 的结构。每个参数用独立字符串表示，
+普通文件名位置填 `{input}`。缺少某项能力时，可把参数对象替换成
+`{"reason":"unsupported","evidence":"…"}`，语义不同则注明 `different`。
+公开前审阅这些观察记录。
+
+每项用例都对普通文件和管道分别测试，先用第一个 CPU，再用全部指定的 CPU。
+探测通过后才计时。第 0 轮预热，随后按打乱的顺序测量五轮。某个工具出现失败样本后，
+该项停止继续测量。保留所有已尝试的结果，包括输出不符、缺少相应能力、语义不同、
+程序缺失与执行失败。只在分组、输入模式和 CPU 集合相同的完整匹配项之间比较。
+`wall_ns` 包括启动和传送输入。用 `cpu_us` 除以换算成微秒的耗时，可估算包含
+计时程序在内的平均 CPU 用量。GNU time 记录 `peak_kib` 和进程块 I/O。
+这些小用例不强制溢写。`read` 只统计结果，不认证报告。不要公开本机路径映射或未经审阅的记录。
+
 ### 离线通用查询基准
 
 在装有 GNU time 的 Linux 上，可以从仓库根目录单独运行以下查询，无需同时运行 AI 基准。
