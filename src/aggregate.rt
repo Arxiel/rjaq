@@ -268,6 +268,10 @@ impl Spec {
                 return;
             }
         };
+        self.reduce(state, value);
+    }
+
+    fn reduce(&self, state: &mut State, value: Value) {
         let result = match state {
             State::Count(n) => {
                 *n = n.saturating_add(1);
@@ -296,6 +300,23 @@ impl Spec {
     }
 }
 
+// Count immediate children without retaining them. Only an array starts a
+// count. For every other type the normal mapper still evaluates length.
+#[derive(Drop)]
+struct ArrayLength(Option<usize>);
+
+impl ArraySink for ArrayLength {
+    fn reset(&mut self) { self.0 = None; }
+    fn begin(&mut self) { self.set_count(0); }
+    fn counts_input(&self) -> bool { false }
+    fn set_count(&mut self, n: usize) { self.0 = Some(n); }
+    fn item_path(&self) -> Option<&[Value]> { None }
+
+    fn push(&mut self, _item: &Value) {
+        if let Some(n) = &mut self.0 { *n = n.saturating_add(1); }
+    }
+}
+
 #[derive(Drop)]
 pub(crate) struct Plan {
     spec: Spec,
@@ -317,6 +338,38 @@ impl Plan {
             _ => None,
         };
         Self { spec, fields, selection, progress: None }
+    }
+
+    fn sums_array_lengths(&self) -> bool {
+        matches!(self.spec.kind, Kind::Add | Kind::Sum)
+            && self.spec.test.is_none() && self.spec.field.length
+            && matches!(self.spec.field.path.as_slice(), [Value::Str(_)])
+    }
+
+    #[unconfined]
+    pub(crate) fn read_slurp<R: std::io::Read + Drop>(
+        &mut self, input: &mut crate::json::Stream<R>,
+    ) -> Result<(), cli::Failure> {
+        self.begin();
+        if self.sums_array_lengths() {
+            let mut length = ArrayLength(None);
+            // read_fold resets the count for each matching key. Only the last
+            // one is visible, and only after the entire record parses.
+            while self.item_path().is_some() {
+                let Some(row) = input.read_fold(&self.spec.field.path, &mut length)?
+                    else { return Ok(()); };
+                if let Some(n) = length.0 && let Some(progress) = &mut self.progress {
+                    self.spec.reduce(&mut progress.state, builtins::size(n));
+                } else {
+                    self.push(&row);
+                }
+            }
+        }
+        // Also validate the remaining records after a deferred mapper error.
+        while let Some(item) = input.read_item(self)? {
+            self.push(&item);
+        }
+        Ok(())
     }
 
     pub(crate) fn finish(&mut self) -> Result<Option<Value>, Failure> {
@@ -535,6 +588,59 @@ pub(crate) fn map_add(expr: &Expr) -> Option<(Vec<Value>, Plan)> {
     // A later lookup error must still win over an earlier addition error.
     let spec = Spec { kind: Kind::Add, field, test: None, eager_map: true };
     Some((keys, Plan::new(spec)))
+}
+
+#[test]
+fn only_direct_unfiltered_lengths_use_the_array_counter() {
+    for (code, active) in [
+        ("map(.messages | length) | add", true),
+        ("map(.question | length) | sum", true),
+        ("add(.[] | .turns | length)", true),
+        ("map(.messages | length) | length", false),
+        ("map(.messages) | add", false),
+        ("map(length) | add", false),
+        ("map(.body.messages | length) | add", false),
+        ("map(.[0] | length) | add", false),
+        ("map(select(.ok) | .messages | length) | add", false),
+    ] {
+        let expr = crate::parser::parse(code).unwrap();
+        let (_, fold, _) = pipeline(&expr, &Vec::new(), true).unwrap();
+        assert_eq!(fold.sums_array_lengths(), active, "{}", code);
+    }
+    for code in ["map(.messages? | length) | add", "map(.messages[] | length) | add"] {
+        let expr = crate::parser::parse(code).unwrap();
+        assert!(pipeline(&expr, &Vec::new(), true).is_none());
+    }
+}
+
+#[test]
+#[unconfined]
+fn slurped_array_counts_follow_the_last_field() {
+    use std::io::{BufReader, Cursor};
+    let code = crate::parser::parse("map(.turns | length) | add").unwrap();
+    let (_, mut fold) = plan(&code, &Vec::new()).unwrap();
+    let data = r#"{"turns":true,"t\u0075rns":[1,[2,3],{"v":"large"}]}
+        {"turns":[4],"turns":"雪"} {"turns":[]} {}"#;
+    for size in 1..=16 {
+        let mut reader = crate::json::Stream::new(BufReader::with_capacity(size,
+            Cursor::new(data.as_bytes().to_vec())));
+        let mut count = ArrayLength(None);
+        assert!(count.item_path().is_none());
+        for (expected, saved) in [
+            (Some(3), r#"{"turns":null}"#),
+            (None, r#"{"turns":"雪"}"#),
+            (Some(0), r#"{"turns":null}"#),
+            (None, "{}"),
+        ] {
+            let row = reader.read_fold(&fold.spec.field.path, &mut count).unwrap().unwrap();
+            assert_eq!(count.0, expected);
+            assert_eq!(crate::json::stringify(&row).as_str(), saved);
+        }
+        let mut reader = crate::json::Stream::new(BufReader::with_capacity(size,
+            Cursor::new(data.as_bytes().to_vec())));
+        fold.read_slurp(&mut reader).unwrap();
+        assert!(matches!(fold.finish().unwrap(), Some(Value::Int(4))));
+    }
 }
 
 #[test]

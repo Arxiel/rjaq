@@ -297,10 +297,7 @@ impl Program {
                         return Ok(status.last);
                     }
                     let value = {
-                        plan.begin();
-                        while let Some(item) = json.read_item(&plan)? {
-                            plan.push(&item);
-                        }
+                        plan.read_slurp(&mut json)?;
                         plan.finish().map_err(|e| report.group_failure(e))?
                             .ok_or((5, "missing slurp result".to_string()))?
                     };
