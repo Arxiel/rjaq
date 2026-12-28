@@ -358,11 +358,15 @@ fn character_data(out: &mut String, s: &str, element_text: bool) {
 fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), String> {
     for (key, value) in object(attrs)? {
         let raw = text(value)?;
+        // A key supplied by a filter must be one name, even in a declaration.
+        check_name(key, "attribute")?;
+        if !element && key == "encoding" && !raw.eq_ignore_ascii_case("UTF-8") {
+            return Err("XML declaration encoding must be UTF-8".to_string());
+        }
         let mut escaped = String::new();
         character_data(&mut escaped, raw, false);
         let value = escaped.as_str();
         out.push(' ');
-        if element { check_name(key, "attribute")?; }
         out.push_str(key);
         out.push('=');
         if !value.contains('"') {
