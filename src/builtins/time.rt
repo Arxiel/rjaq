@@ -444,6 +444,21 @@ impl Cursor<'_> {
         self.digits(1, max)
     }
 
+    fn year(&mut self, code: u8, width: usize) -> Result<i64, String> {
+        if matches!(code, b'y' | b'g') {
+            let short = self.number(2)?;
+            return if short < 69 {
+                Ok(2000 + short)
+            } else {
+                short.checked_add(1900).ok_or_else(invalid)
+            };
+        }
+        let negative = self.take(b'-');
+        if !negative { self.take(b'+'); }
+        let year = self.number(if width == 0 { 4 } else { width })?;
+        if negative { year.checked_neg().ok_or_else(invalid) } else { Ok(year) }
+    }
+
     fn name(&mut self, values: &[&str], short: bool) -> Result<i64, String> {
         for (i, value) in values.iter().enumerate() {
             let word = if short { value.get(..3).ok_or_else(invalid)? } else { value };
@@ -621,7 +636,8 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
         pos: 0,
     };
     let mut date = Date::at(0)?;
-    let mut year = false;
+    let mut calendar_year = None;
+    let mut iso_year = None;
     let mut month = false;
     let mut day = false;
     let mut weekday = None;
@@ -658,26 +674,8 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
             code = codes.next().ok_or_else(invalid)?;
         }
         match code {
-            b'Y' | b'G' => {
-                let negative = cur.take(b'-');
-                if !negative {
-                    cur.take(b'+');
-                }
-                date.year = cur.number(if width == 0 { 4 } else { width })?;
-                if negative {
-                    date.year = date.year.checked_neg().ok_or_else(invalid)?;
-                }
-                year = true;
-            }
-            b'y' | b'g' => {
-                let short = cur.number(2)?;
-                date.year = if short < 69 {
-                    2000 + short
-                } else {
-                    short.checked_add(1900).ok_or_else(invalid)?
-                };
-                year = true;
-            }
+            b'Y' | b'y' => calendar_year = Some(cur.year(code, width)?),
+            b'G' | b'g' => iso_year = Some(cur.year(code, width)?),
             b'm' => {
                 date.month = cur.number(2)?;
                 month = true;
@@ -709,7 +707,7 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
                 let sign = if cur.take(b'-') { -1 } else { 1 };
                 let seconds = cur.digits(1,12)?.checked_mul(sign).ok_or_else(invalid)?;
                 date = Date::at(checked_micros(micros_of(seconds)?)?)?;
-                year = true;
+                calendar_year = Some(date.year);
                 month = true;
                 day = true;
             }
@@ -742,9 +740,17 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
             _ => return Err(invalid()),
         }
     }
-    if !year {
+    // %V is relative to the ISO week year, even when a later %F supplies
+    // a different calendar year. Keep accepting formats with just one year.
+    let year = if matches!(week, Some((b'V', _))) {
+        iso_year.or(calendar_year)
+    } else {
+        calendar_year.or(iso_year)
+    };
+    let Some(year) = year else {
         return Err("datetime required to parse zoned datetime: date required to parse datetime: year required to parse date".to_string());
-    }
+    };
+    date.year = year;
     if cur.peek().is_some() || !(-9999..=9999).contains(&date.year) {
         return Err(invalid());
     }
@@ -800,6 +806,22 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
         }
     }
     Ok(date)
+}
+
+#[test]
+#[unconfined]
+fn week_year_is_independent_of_calendar_year() {
+    for (input, format) in [
+        ("2020-W53-5 2021-01-01", "%G-W%V-%u %F"),
+        ("2021-01-01 20-W53-5", "%F %g-W%V-%u"),
+        ("2021-01-01 2020", "%F %G"),
+        ("2020-W53-5", "%Y-W%V-%u"),
+    ] {
+        let date = parse(input, format).unwrap();
+        assert_eq!((date.year, date.month, date.day), (2021, 1, 1));
+    }
+    assert!(parse("2021-W53-1", "%G-W%V-%u").is_err());
+    assert!(parse("2021-W53-1 2020-12-28", "%G-W%V-%u %F").is_err());
 }
 
 fn checked_micros(us: i64) -> Result<i64, String> {

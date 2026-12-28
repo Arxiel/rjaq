@@ -19,6 +19,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 - XML output writes literal `<` signs in element text as `&lt;`, while keeping
   existing entity references intact. This prevents successful exports and
   in-place edits from producing malformed XML.
+- `strptime` keeps the ISO week year (`%G` or `%g`) separate from the calendar
+  year when parsing `%V`. Dates near New Year now round-trip in either field
+  order, including dates in a valid week 53.
 
 ## [v0.18.0](https://github.com/Constantine3/rjaq/releases/tag/v0.18.0) · 2026-12-27
 
