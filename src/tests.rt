@@ -405,6 +405,27 @@ fn xml_escapes_literal_less_than_in_text() {
 
 #[test]
 #[unconfined]
+fn xml_escapes_bare_ampersands_and_preserves_references() {
+    let node = r#"{"t":"p","a":{"x":"a & b &amp; &#38; &#x26; &#0;"},"c":["&a","mp; &bad &lt; ","&#x110000;"]}"#;
+    check(
+        "toxml",
+        node,
+        &[r#""<p x=\"a &amp; b &amp; &#38; &#x26; &amp;#0;\">&amp; &amp;bad &lt; &amp;#x110000;</p>""#],
+    );
+    check(
+        "toxml | fromxml | [.a.x, .c[0]]",
+        node,
+        &[r#"["a &amp; b &amp; &#38; &#x26; &amp;#0;","&amp; &amp;bad &lt; &amp;#x110000;"]"#],
+    );
+    check(
+        "toxml",
+        r#"[{"doctype":{"name":"p","internal":"<!ENTITY ref 'ok'>"}},{"t":"p","c":["&ref;"]}]"#,
+        &[r#""<!DOCTYPE p [<!ENTITY ref 'ok'>]><p>&ref;</p>""#],
+    );
+}
+
+#[test]
+#[unconfined]
 fn xml_name_ranges_and_processing_instruction_text() {
     let node = r#"{"t":"🧪","a":{"x":"first","\u1680x":"second"},"c":[{"t":"e\u0301·x"},{"pi":{"target":"a\u203fb","content":"\u3000text"}}]}"#;
     check("toxml | fromxml | .a | [.x, .[\"\\u1680x\"]]", node, &[r#"["first","second"]"#]);
