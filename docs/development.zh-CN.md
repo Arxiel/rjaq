@@ -40,6 +40,10 @@ GNU `tar`、`zstd` 和 `sha256sum` 获取并校验编译器，可省去本地自
 RJAQ_PREBUILT=1 ./scripts/ci.sh core
 ```
 
+`core` 日志会列出已运行阶段的耗时。首项包括环境准备、编译和证明产物比对。
+GitHub Actions 还会在步骤摘要中追加表格。失败阶段保留退出码和重放说明。
+耗时受缓存与机器负载影响，不计入基准测试或发布证据。
+
 [安装脚本](../scripts/setup.sh)先校验[社区构建压缩包](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)
 的 SHA-256，再提取编译器。使用前，脚本会将可执行文件的摘要与本项目本地自举的结果比对，
 复用已有编译器时也会检查。校验不符时脚本会停止。需要从源码自举时请另用一份仓库。

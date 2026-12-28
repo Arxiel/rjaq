@@ -41,6 +41,12 @@ bootstrap. Allow 16 GiB of RAM for the build.
 RJAQ_PREBUILT=1 ./scripts/ci.sh core
 ```
 
+The `core` log shows elapsed time for every stage that ran. The first
+stage includes setup, compilation and the proof comparison. GitHub Actions
+also appends a table to the step summary. A failed stage keeps its exit
+status and replay instructions. Timings depend on caches and runner load
+and stay outside the benchmark and release evidence.
+
 [Setup](../scripts/setup.sh) checks the SHA-256 of the
 [community archive](https://github.com/CS21B043/rattle-bench/releases/tag/rattle-3237c1496)
 before extracting the compiler. It checks the executable against our local
