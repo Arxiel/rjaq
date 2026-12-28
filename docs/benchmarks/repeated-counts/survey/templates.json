@@ -1,0 +1,480 @@
+{
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "USER": "bench",
+    "LC_ALL": "C.UTF-8",
+    "LANG": "C.UTF-8",
+    "TZ": "UTC",
+    "TERM": "dumb",
+    "NO_COLOR": "1",
+    "DO_NOT_TRACK": "1",
+    "QSV_NO_UPDATE": "1",
+    "QSV_NO_NEWS": "1",
+    "POLARS_MAX_THREADS": "2",
+    "RAYON_NUM_THREADS": "2",
+    "QSV_MAX_JOBS": "2",
+    "GOMAXPROCS": "2",
+    "FX_JS": "goja",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "allowed_cpus": "27-28",
+  "specs": {
+    "rjaq": {
+      "tool": "rjaq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "jq": {
+      "tool": "jq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "jaq": {
+      "tool": "jaq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "gojq": {
+      "tool": "gojq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "qj": {
+      "tool": "qj",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "sjq": {
+      "tool": "sjq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "zq": {
+      "tool": "zq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "qq": {
+      "tool": "qq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "tq": {
+      "tool": "tq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "fq": {
+      "tool": "fq",
+      "group": "same-cli",
+      "args": [
+        "-cs",
+        "group_by(.status) | map(length)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "mlr": {
+      "tool": "mlr",
+      "group": "native",
+      "args": [
+        "--ijsonl",
+        "put",
+        "-q",
+        "@n[$status]+=1; end {sep=\"\"; printn \"[\"; for(k,v in sort(@n,\"f\")){printn sep.v;sep=\",\"} print \"]\"}",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "duckdb-single": {
+      "tool": "duckdb",
+      "group": "native",
+      "args": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "-c",
+        "SET threads=1; SET memory_limit='2GB'; SELECT to_json(list(n ORDER BY status)) FROM (SELECT status, count(*) AS n FROM read_ndjson('{input}',columns={status:'VARCHAR'}) GROUP BY status)"
+      ],
+      "input": "file",
+      "framing": "array",
+      "requested_threads": 1
+    },
+    "duckdb": {
+      "tool": "duckdb",
+      "group": "native",
+      "args": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "-c",
+        "SET threads=2; SET memory_limit='2GB'; SELECT to_json(list(n ORDER BY status)) FROM (SELECT status, count(*) AS n FROM read_ndjson('{input}',columns={status:'VARCHAR'}) GROUP BY status)"
+      ],
+      "input": "file",
+      "framing": "array",
+      "requested_threads": 2
+    },
+    "duckdb-eight": {
+      "tool": "duckdb",
+      "group": "native",
+      "args": [
+        "-batch",
+        "-noheader",
+        "-list",
+        ":memory:",
+        "-c",
+        "SET threads=8; SET memory_limit='2GB'; SELECT to_json(list(n ORDER BY status)) FROM (SELECT status, count(*) AS n FROM read_ndjson('{input}',columns={status:'VARCHAR'}) GROUP BY status)"
+      ],
+      "input": "file",
+      "framing": "array",
+      "requested_threads": 8
+    },
+    "polars": {
+      "tool": "polars",
+      "group": "native",
+      "args": [
+        "-c",
+        "import sys,json\nsys.path.insert(0,sys.argv[1])\nimport polars as pl\nr=pl.scan_ndjson(sys.argv[2],schema={'status':pl.String},credential_provider=None)\nc=r.group_by('status').len().sort('status').select('len').collect(engine='streaming')\nprint(json.dumps(c['len'].to_list(),separators=(',',':')))",
+        "{polars_root}",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "qsv": {
+      "tool": "qsv",
+      "group": "native",
+      "args": [
+        "sqlp",
+        "SKIP_INPUT",
+        "SELECT COUNT(*) AS n FROM read_ndjson('{input}',schema => {'status':'VARCHAR'}) GROUP BY status ORDER BY status",
+        "--format",
+        "json",
+        "--streaming",
+        "--quiet"
+      ],
+      "input": "file",
+      "framing": "array-of-n"
+    },
+    "yq": {
+      "tool": "yq",
+      "group": "native",
+      "args": [
+        "ea",
+        "-p=json",
+        "-o=json",
+        "-I=0",
+        "[.] | group_by(.status) | sort_by(.[0].status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "fx": {
+      "tool": "fx",
+      "group": "native",
+      "args": [
+        "--strict",
+        "--slurp",
+        "{input}",
+        "x=>{const n=Object.create(null);for(const r of x)n[r.status]=(n[r.status]||0)+1;return JSON.stringify(Object.keys(n).sort().map(k=>n[k]))}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "dasel": {
+      "tool": "dasel",
+      "group": "native",
+      "args": [
+        "-i",
+        "json",
+        "-o",
+        "json",
+        "--compact",
+        "groupBy(status).values().sortBy($this[0].status).map(len($this))"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "jql": {
+      "tool": "jql",
+      "group": "capability",
+      "args": [
+        "-s",
+        "-i",
+        "\"status\"",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "project"
+    },
+    "jg": {
+      "tool": "jg",
+      "group": "capability",
+      "args": [
+        "--porcelain",
+        "-f",
+        "jsonl",
+        "[*].status",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "project"
+    },
+    "jj": {
+      "tool": "jj",
+      "group": "capability",
+      "args": [
+        "-n",
+        "-i",
+        "{input}",
+        "..#.status"
+      ],
+      "input": "file",
+      "framing": "project"
+    },
+    "jp": {
+      "tool": "jp",
+      "group": "capability",
+      "args": [
+        "-c",
+        "-f",
+        "{input}",
+        "[].status"
+      ],
+      "input": "file",
+      "framing": "project"
+    },
+    "qq-file": {
+      "tool": "qq",
+      "group": "native",
+      "args": [
+        "-c",
+        "-M",
+        "-i",
+        "json",
+        "-s",
+        "group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "tq-file": {
+      "tool": "tq",
+      "group": "native",
+      "args": [
+        "-i",
+        "jsonl",
+        "-c",
+        "-s",
+        "group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "tq-raised": {
+      "tool": "tq",
+      "group": "native",
+      "args": [
+        "--max-token-bytes",
+        "134217728",
+        "-i",
+        "jsonl",
+        "-c",
+        "-s",
+        "group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "fq-file": {
+      "tool": "fq",
+      "group": "native",
+      "args": [
+        "-cnR",
+        "[inputs | fromjson] | group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "jello": {
+      "tool": "jello",
+      "group": "native",
+      "args": [
+        "-Sc",
+        "g={}\nfor x in _:\n g[x.status]=g.get(x.status,0)+1\n[[g[k] for k in sorted(g)]]",
+        "-f",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "trdsql": {
+      "tool": "trdsql",
+      "group": "native",
+      "args": [
+        "-ijson",
+        "-oraw",
+        "select json_group_array(n) from (select status,count(*) as n from `{input}` group by status order by status)"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "dsq": {
+      "tool": "dsq",
+      "group": "native",
+      "args": [
+        "{input}",
+        "select count(*) as n from {} group by status order by status"
+      ],
+      "input": "file",
+      "framing": "array-of-n"
+    },
+    "jsift": {
+      "tool": "jsift",
+      "group": "native",
+      "args": [
+        "--file",
+        "{input}",
+        "SELECT",
+        "status,count:status",
+        "GROUP",
+        "BY",
+        "status"
+      ],
+      "input": "file",
+      "framing": "tsv"
+    },
+    "sjq-lines": {
+      "tool": "sjq",
+      "group": "native",
+      "args": [
+        "-cnR",
+        "[inputs | fromjson] | group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "zq-lines": {
+      "tool": "zq",
+      "group": "native",
+      "args": [
+        "-cRs",
+        "split(\"\\n\") | map(select(length>0) | fromjson) | group_by(.status) | map(length)",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "mlr-lines": {
+      "tool": "mlr",
+      "group": "native",
+      "args": [
+        "--inidx",
+        "--ifs",
+        "\u001f",
+        "put",
+        "-q",
+        "x=asserting_map(json_parse($1)); @n[x[\"status\"]]+=1; end {sep=\"\"; printn \"[\"; for(k,v in sort(@n,\"f\")){printn sep.v;sep=\",\"} print \"]\"}",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "array"
+    },
+    "logq": {
+      "tool": "logq",
+      "group": "native",
+      "args": [
+        "query",
+        "select count(*) as n from it group by status order by status",
+        "--table",
+        "it:jsonl={input}",
+        "--output",
+        "json"
+      ],
+      "input": "file",
+      "framing": "array-of-n"
+    },
+    "sq": {
+      "tool": "sq",
+      "group": "native",
+      "args": [
+        "sql",
+        "--text",
+        "--no-header",
+        "select json_group_array(n) from (select count(*) as n from data group by status order by status)"
+      ],
+      "input": "stdin-file",
+      "framing": "array"
+    },
+    "jdx": {
+      "tool": "jdx",
+      "group": "capability",
+      "args": [
+        "--non-interactive",
+        "-i",
+        "ndjson",
+        "-o",
+        "ndjson",
+        "-Q",
+        ".[*].status",
+        "{input}"
+      ],
+      "input": "file",
+      "framing": "project"
+    }
+  }
+}
