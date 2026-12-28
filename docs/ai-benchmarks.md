@@ -450,9 +450,7 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Event paths and subtree pruning](benchmark-history/event-paths.md#other-readers-on-event-paths)
 
-## Indexed paths with defaults
-
-[Paths, defaults and projections](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults)
+## [Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults)
 
 ### Reproduce the indexed path measurements
 
@@ -549,3 +547,5 @@ English table and copies the archived values to the Chinese tables. Run
 ## [Skipping wide CSV and TSV fields](benchmark-history/delimited-projection.md#skipping-wide-csv-and-tsv-fields)
 
 ## [Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill)
+
+## [Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records)

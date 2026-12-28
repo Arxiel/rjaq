@@ -542,15 +542,15 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]"
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]"
     ],
-    "en": "0d1c37405c1ab29381aea9d8fb4cda38c829868ac74624db497735a71d364c66",
-    "zh-CN": "f20bdea9c8758bdec89eca15b43ce3a208f7de551dff21498f1b9f42aaf54cb4"
+    "en": "87eca50e8bd9a822144413894e427d1bb527ee1ed11c3156ca4da986db44fa77",
+    "zh-CN": "9bb5759cb43b51159d33523efa8b7c11fb5c122c4e15c11c182c144fe5908bf3"
   },
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]",
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]",
       "Reproduce the indexed path measurements [1]"
     ],
     "en": "8f21cab0b7a033a6654ed07c4b10808cb4cefcc486640c79a9c1e76f4698275b",
@@ -559,7 +559,7 @@
   {
     "path": [
       "Measuring rjaq on AI logs [1]",
-      "Indexed paths with defaults [1]",
+      "[Indexed paths with defaults](benchmark-history/paths-and-projections.md#indexed-paths-with-defaults) [1]",
       "Other readers on indexed paths [1]"
     ],
     "en": "49e590ce46e4c10af28ce3f28bf8fca82314152c008bf86430956e02dfaffe0e",
@@ -764,7 +764,15 @@
       "Measuring rjaq on AI logs [1]",
       "[Comparing long log memory and spill](benchmark-history/paired-builds.md#comparing-long-log-memory-and-spill) [1]"
     ],
-    "en": "b6fc0ab6fa6022283d6483f3becf36ed154098c6d5cf0f67c5389515165f9cd4",
-    "zh-CN": "037f6b8dbcd2743fc3ca4b8688a68cf686b689dc3dd192614f8eb09d6c4f46b0"
+    "en": "ae6d81d5b4c8c302951dd28c9ea01e2306a228c909585da42bf599d7b8dfa100",
+    "zh-CN": "a2d01121ba7db9063d7516afea906b1760bf5e956c6d0b1641e37c7ea56fcb67"
+  },
+  {
+    "path": [
+      "Measuring rjaq on AI logs [1]",
+      "[Counting bytes in CSV and TSV records](benchmark-history/delimited-projection.md#counting-bytes-in-csv-and-tsv-records) [1]"
+    ],
+    "en": "d79b3eb16f9b55fc6fd216ec58b203b1bf1ff4a0b95340c27533395729344c8c",
+    "zh-CN": "8b9140be42bda6cfb2b2c86c2d0f0c6cf1751a40b22ae028a10700889cf25d0b"
   }
 ]

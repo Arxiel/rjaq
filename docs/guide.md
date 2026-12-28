@@ -125,6 +125,8 @@ printf '%s\n' "$row" | rjaq -c 'tocsv | ., (fromcsv | [., map(type)])'
 On this TSV input rjaq reads `-042` as the number `-42`. jaq 3.2.0
 keeps `"-042"` as text. Both writers produce the same TSV bytes.
 
+[`--max-row-bytes N`](scripting.md#limit-the-size-of-a-csv-or-tsv-record) limits each CSV or TSV record as it arrives, counting raw bytes except the final LF or CRLF. The default is unlimited.
+
 ### Construct an XML doctype
 
 Since 0.18.0, `doctype.external` keeps the quotes around each

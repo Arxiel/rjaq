@@ -743,6 +743,133 @@ class AgentCLI(unittest.TestCase):
             self.assertEqual(source.read(), data, args)
         return p
 
+    def test_row_limit_preflight_and_discovery(self):
+        for args in (["--max-row-bytes"], ["--max-row-bytes", "5", "--run-tests"],
+                     *[["--max-row-bytes", x, "--from", "csv", "."] for x in
+                       ("", "0", "-1", "1.5", "5k", "18446744073709551616")]):
+            p = self.run_unread(["--json-errors", *args], b"7,abc\n")
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(json.loads(p.stderr)["category"], "usage")
+        limit = ["--json-errors", "--max-row-bytes", "5"]
+        for flags in ([], ["--check"], ["--explain"]):
+            for fmt in ("json", "raw", "raw0", "logfmt", "cbor", "xml", "toml", "yaml", "yaml-stream"):
+                p = self.run_unread([*limit, *flags, "--from", fmt, "-n", "inputs"], b"keep")
+                self.assertEqual((p.returncode, p.stdout), (2, b""))
+                self.assertEqual(json.loads(p.stderr)["category"], "usage")
+            p = self.run_unread([*limit, *flags, ".", "missing.csv", "later.json"], b"keep")
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertEqual(json.loads(p.stderr)["file"], "later.json")
+        for flag in ("--check", "--explain"):
+            p = self.run_unread([*limit, flag, "--from", "csv", ".[0]"], b"7,abc\n")
+            self.assertEqual((p.returncode, p.stderr), (0, b""))
+            if flag == "--explain":
+                self.assertEqual(json.loads(p.stdout)["max_row_bytes"], 5)
+            else:
+                self.assertEqual(p.stdout, b"")
+
+    def test_row_limit_record_coordinates_and_lazy_consumers(self):
+        for fmt, first, late, line in [
+            ("csv", b'0,"a"\r\n', b"7,abcz", 2),
+            ("csv", b'0,"\n"\n', b'7,"a\nz', 3),
+            ("tsv", b"0\ta\\n\r\n", b"7\tabcz", 2),
+        ]:
+            for flags, query, output in [
+                ("-c", ".[0]", b"0\n"), ("-c", "length", b"2\n"),
+                ("-c", ".[0] | .", b"0\n"), ("-nc", "inputs | .[0]", b"0\n"),
+                ("-nc", "input[0], input[0]", b"0\n"),
+                ("-cs", ".", b""), ("-ncs", "input", b""),
+            ]:
+                args = ["--json-errors", "--max-row-bytes", "5", "--from", fmt, flags, query]
+                with self.subTest(fmt=fmt, query=query, line=line):
+                    p = run(self.program, args, first + late)
+                    self.assertEqual((p.returncode, p.stdout), (5, output))
+                    event = json.loads(p.stderr)
+                    self.assertEqual(event, dict(kind="diagnostic", category="input", code="invalid_input",
+                        status=5, file="<stdin>", line=line, byte=5,
+                        message=f"input starting at line {line}: --max-row-bytes 5 exceeded at byte offset 5"))
+            args = ["--json-errors", "--max-row-bytes", "5", "--from", fmt, "-nc"]
+            p = run(self.program, [*args, "input[0]"], first + late)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"0\n", b""))
+            p = run(self.program, [*args, "(try input catch null), inputs"], b"abcdef\n1\n")
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"null\n", b""))
+            p = run(self.program, [*args, 'try input catch error("other")'], late)
+            event = json.loads(p.stderr)
+            self.assertEqual((p.returncode, p.stdout, event["category"]), (5, b"", "evaluation"))
+            self.assertTrue(event.keys().isdisjoint({"line", "byte", "code"}))
+
+    def test_row_limit_without_eof(self):
+        for fmt, sep in (("csv", b","), ("tsv", b"\t")):
+            for query, first in ((".[0]", b"0\n"), ("length", b"2\n")):
+                args = [self.program, "--json-errors", "--max-row-bytes", "5", "--from", fmt, "-c", query]
+                with self.subTest(fmt=fmt, query=query), subprocess.Popen(
+                    args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ) as p:
+                    try:
+                        p.stdin.write(b"0" + sep + b"ok\n7" + sep + b"abcz")
+                        p.stdin.flush()
+                        self.assertEqual(p.wait(timeout=5), 5)
+                        self.assertEqual(p.stdout.read(), first)
+                        error = json.loads(p.stderr.read())
+                        self.assertEqual((error["line"], error["byte"]), (2, 5))
+                    finally:
+                        if p.poll() is None:
+                            p.kill()
+        args = [self.program, "--max-row-bytes", "5", "--from", "csv", "-c", ".[0]"]
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+            try:
+                p.stdin.write(b"7,abc\r")
+                p.stdin.flush()
+                self.assertFalse(select.select([p.stdout], [], [], 0.1)[0])
+                p.stdin.write(b"\n")
+                p.stdin.flush()
+                self.assertTrue(select.select([p.stdout], [], [], 5)[0])
+                self.assertEqual(os.read(p.stdout.fileno(), 64), b"7\n")
+                self.assertEqual(p.communicate(timeout=5), (b"", b""))
+                self.assertEqual(p.returncode, 0)
+            finally:
+                if p.poll() is None:
+                    p.kill()
+
+    def test_row_limit_atomic_files_and_memory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp, "x.csv")
+            src.write_bytes(b"0,ok\n7,abcz\n")
+            dest = Path(tmp, "y.json")
+            dest.write_bytes(b"unchanged\n")
+            flags = ["--json-errors", "--max-row-bytes", "5", "-c"]
+            for mode in (["-i"], ["-o", dest.name]):
+                p = run(self.program, [*flags, *mode, ".[0]", src.name], cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                event = json.loads(p.stderr)
+                self.assertEqual((event["file"], event["line"], event["byte"]), (src.name, 2, 5))
+            p = run(self.program, [*flags, "-i", ".[0]", src.name, dest.name], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, json.loads(p.stderr)["file"]), (2, b"", dest.name))
+            self.assertEqual(src.read_bytes(), b"0,ok\n7,abcz\n")
+            self.assertEqual(dest.read_bytes(), b"unchanged\n")
+            self.assertEqual(set(Path(tmp).iterdir()), {src, dest})
+            folder = Path(tmp, "dir.csv")
+            folder.mkdir()
+            for mode, query in [("-c", "length"), ("-c", "."), ("-nc", "inputs"), ("-cs", ".")]:
+                p = run(self.program, [*flags, mode, query, folder.name], cwd=tmp)
+                event = json.loads(p.stderr)
+                self.assertEqual((p.returncode, event["category"], event["file"]), (2, "io", folder.name))
+                self.assertTrue(event.keys().isdisjoint({"line", "byte", "code"}))
+
+            def constrain():
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+                resource.setrlimit(resource.RLIMIT_AS, (320 << 20, 320 << 20))
+
+            # A sparse unfinished field is larger than the process budget.
+            with src.open("wb") as f:
+                f.write(b'7,"')
+                f.truncate(512 << 20)
+            for query in ("length", ".[0]", ".[1]", "."):
+                p = subprocess.run([self.program, *flags, query, src], capture_output=True,
+                                   stdin=subprocess.DEVNULL, preexec_fn=constrain, timeout=5)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                self.assertEqual(json.loads(p.stderr)["byte"], 5)
+
+
     def test_capabilities(self):
         names = OPTIONS
         p = self.run_unread(["--capabilities"], b'{"private":')
@@ -769,7 +896,7 @@ class AgentCLI(unittest.TestCase):
             "--from-file": ["query.jq"], "--indent": ["2"], "--library-path": ["."],
             "--max-group-bytes": ["4096"], "--max-groups": ["2"], "--output": ["out.json"],
             "--rawfile": ["x", "raw"], "--slurpfile": ["x", "rows"], "--spill-dir": ["."],
-            "--to": ["json"],
+            "--max-row-bytes": ["5"], "--to": ["json"],
         }
         version = run(self.program, ["--version"]).stdout
         for short, long in flags:

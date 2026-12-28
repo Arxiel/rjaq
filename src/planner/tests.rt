@@ -566,3 +566,24 @@ fn delimited_reader_requires_the_whole_filter_to_be_one_builtin_or_literal_looku
         }
     }
 }
+
+#[test]
+fn row_limit_requires_a_delimited_reader_even_for_lazy_inputs() {
+    let expr = parse(".[0]").unwrap();
+    let vars = Vec::new();
+    let mut opts = Options::default();
+    assert!(opts.max_row_bytes.is_none());
+    opts.max_row_bytes = Some(5);
+    for format in ["csv", "tsv"] {
+        assert!(matches!(choose(&expr, &vars, format, &opts), Ok(Plan::Delimited(_))));
+    }
+    opts.null_input = true;
+    for format in ["csv", "tsv"] {
+        assert!(matches!(choose(&expr, &vars, format, &opts), Ok(Plan::Regular { .. })));
+    }
+    for format in ["json", "logfmt", "yaml", "toml", "xml", "cbor", "raw", "raw0"] {
+        let e = choose(&expr, &vars, format, &opts).err().unwrap();
+        assert!(matches!(e.reason, Reason::RowFormat));
+        assert_eq!(e.category, "usage");
+    }
+}

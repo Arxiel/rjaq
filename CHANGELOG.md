@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- Set [`--max-row-bytes N`](docs/scripting.md#limit-the-size-of-a-csv-or-tsv-record)
+  to reject a CSV or TSV record as soon as it exceeds its byte budget,
+  even when a query skips the large field. The default remains unlimited.
 - CSV and TSV readers can skip large fields when counting columns with
   `length` or selecting one column such as `.[0]`. In the [16 MiB example](docs/ai-benchmarks.md#skipping-wide-csv-and-tsv-fields),
   peak RSS fell from 35,428 to 2,352 KiB. Returning a large value still needs

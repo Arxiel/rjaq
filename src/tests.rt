@@ -48,6 +48,50 @@ fn delimited_projection_waits_for_the_record_before_writing() {
 
 #[test]
 #[unconfined]
+fn row_limits_distinguish_incomplete_reads_from_oversized_rows() {
+    // A pending CR at the limit needs lookahead. Only the transport can
+    // distinguish an unfinished CRLF from a lone CR in this case.
+    for (tail, code) in [("abc\r", 2), ("abcz", 5), ("abc\rz", 5), ("\"a\nx", 5)] {
+        for (filter, slurp, null, first) in [
+            (".[0]", false, false, "0\n"),
+            (".", false, false, "[0,\"ok\"]\n"),
+            (".", true, false, ""),
+            ("inputs", false, true, "[0,\"ok\"]\n"),
+            ("input", true, true, ""),
+        ] {
+            let mut opts = cli::Options::default();
+            opts.max_row_bytes = Some(5);
+            opts.from = Some("csv".to_string());
+            opts.compact = true;
+            opts.json_errors = true;
+            opts.slurp = slurp;
+            opts.null_input = null;
+            let program = crate::Program {
+                expr: crate::parser::parse(filter).unwrap(),
+                vars: Vec::new(),
+                printer: crate::output::Printer::new(&opts).unwrap(),
+            };
+            let data = Cursor::new(format!("0,ok\r\n7,{}", tail).into_bytes());
+            let input = FailAfter { data, interrupt_once: true };
+            let mut out = Vec::new();
+            let mut report = crate::Diagnostic::new();
+            let error = program.process(BufReader::with_capacity(2, input), "test", &opts, &mut out,
+                                        &mut report, &mut crate::FileResults::new(None)).unwrap_err();
+            assert_eq!(error.0, code);
+            assert_eq!(out.as_slice(), first.as_bytes());
+            if code == 2 {
+                assert_eq!(error.1, "injected read failure");
+            } else {
+                let event = report.render(code, &error.1);
+                assert!(event.contains(r#""line":2,"byte":5"#));
+                assert!(event.contains(r#""code":"invalid_input""#));
+            }
+        }
+    }
+}
+
+#[test]
+#[unconfined]
 fn record_read_failure_after_a_value() {
     let cases: [(&str, &[u8], bool); 7] = [
         ("json", b"1\n", false),
@@ -63,6 +107,7 @@ fn record_read_failure_after_a_value() {
         let mut records = crate::Records {
             reader: json::Stream::new(BufReader::new(source)),
             mode: crate::JsonInput::Records(Vec::new()),
+            row_limit: None,
             format: format.to_string(),
         };
         assert!(matches!(records.read(), Ok(Some(_))));
