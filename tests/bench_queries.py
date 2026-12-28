@@ -143,11 +143,12 @@ class GeneralQueries(unittest.TestCase):
     def test_group_statistics(self):
         with tempfile.TemporaryDirectory() as temp:
             cases = bench.group_stats(Path(temp))
-            for route in ("memory", "spill"):
+            for route, groups, repeat in [("memory", 128, 512), ("spill", 1024, 64)]:
                 on, off = cases[route + ".on"], cases[route + ".off"]
                 self.assertEqual(on.source, off.source)
-                self.assertEqual(on.source.read_bytes().splitlines().count(b"0"), 512)
-                self.assertEqual(json.loads(on.expected), [512] * 128)
+                self.assertEqual(on.source.read_bytes().splitlines(),
+                                 [str(i).encode() for i in range(groups)] * repeat)
+                self.assertEqual(json.loads(on.expected), [repeat] * groups)
                 self.assertEqual(on.expected, off.expected)
                 self.assertEqual([a for a in on.args if a != "--group-stats"], off.args)
                 stats = dict(limit_bytes=int(on.args[2]), spill_bytes=int(route == "spill"),
@@ -155,9 +156,10 @@ class GeneralQueries(unittest.TestCase):
                 bench.check_stats(json.dumps(stats), on, True)
                 with self.assertRaisesRegex(ValueError, "counters"):
                     bench.check_stats(json.dumps(stats), on, False)
-                stats.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
+                stats.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=groups, output_rows=1)
                 bench.check_stats(json.dumps(stats), on, False)
                 for change in [dict(output_rows=True), dict(group_count=1), dict(limit_bytes=0),
+                               dict(group_count=128 if route == "spill" else 1024),
                                dict(output_bytes=0), dict(spill_bytes=int(route != "spill")),
                                dict(limit_bytes=float(on.args[2])), dict(output_bytes=float(len(on.expected))),
                                dict(input_rows=65536.0), dict(spill_bytes=route == "spill"),
@@ -331,14 +333,15 @@ class GroupStatsHarness(Harness):
     def test_live_statistics_by_build(self):
         before = self.root / "control"
         extra = ["--before", str(before), "--repeat", "1"]
-        answer = "[" + ",".join(["512"] * 128) + "]\n"
+        answers = {"16777216": "[" + ",".join(["512"] * 128) + "]\n",
+                   "65536": "[" + ",".join(["64"] * 1024) + "]\n"}
 
         def install(program, version="0.17.0", change="", route=None):
             events = {}
-            for limit, spilled in [(16777216, 0), (65536, 1234)]:
-                event = dict(limit_bytes=limit, spill_bytes=spilled, output_bytes=len(answer))
+            for limit, spilled, groups in [(16777216, 0, 128), (65536, 1234, 1024)]:
+                event = dict(limit_bytes=limit, spill_bytes=spilled, output_bytes=len(answers[str(limit)]))
                 if change != "legacy":
-                    event.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=128, output_rows=1)
+                    event.update(file="<stdin>", plan="aggregate", input_rows=65536, group_count=groups, output_rows=1)
                 if change == "partial":
                     del event["group_count"]
                 if change == "route":
@@ -362,7 +365,7 @@ import sys
 if sys.argv[1:] == ["--version"]:
     print("rjaq {version}")
 else:
-    sys.stdout.write({answer!r})
+    sys.stdout.write({answers!r}[sys.argv[3]])
     if "--group-stats" in sys.argv or {change == "off"!r}:
         print({events!r}[sys.argv[3]], file=sys.stderr)
 """)

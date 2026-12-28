@@ -281,6 +281,13 @@ impl Grouping {
                      && s.test.is_none() && s.field.identity())
     }
 
+    // The first sort may discard rows only for a direct map(length).
+    // A folded terminal, eager map or further pipeline keeps its own plan.
+    pub(super) fn direct_count(&self, tail: Option<&Expr>) -> bool {
+        tail.is_none() && self.array_result() && self.counts_rows()
+            && self.stats.first().is_some_and(|s| !s.eager_map)
+    }
+
     pub(super) fn payload(&self, key: &Value, row: &Value) -> Payload {
         if matches!(self.output, Output::Count) { return Payload::KeyOnly; }
         if let Some(fields) = &self.packed && let Some(data) = fields.read(row) { return data; }
@@ -741,7 +748,7 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
                         .ok_or((5, "missing nested field".to_string()))?;
                     sorter.insert(self.budget, key, payload, usize::MAX, self.stage.as_deref_mut(), &mut self.nested)
                 } else {
-                    sorter.push(inner, self.budget, &row, self.stage.as_deref_mut(), &mut self.nested)
+                    sorter.push(inner, self.budget, &row, false, self.stage.as_deref_mut(), &mut self.nested)
                 };
                 if let Some(slot) = self.nested.get_mut(i) { *slot = Some(sorter); }
                 match result {

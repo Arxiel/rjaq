@@ -473,7 +473,8 @@ impl Sorter {
         }
     }
 
-    // A downstream histogram often has many more rows than distinct keys.
+    // The record capacity covers each inline count; the key heap and
+    // index capacity are charged separately to the same budget.
     // Index positions in the sort buffer itself. A partial count travels
     // with its key through every merge, even after we discard the index.
     // None means the row was counted. Otherwise return the insertion
@@ -520,12 +521,12 @@ impl Sorter {
 
     #[unconfined]
     pub(super) fn push(
-        &mut self, g: &Grouping, budget: Budget<'_>, row: &Value,
+        &mut self, g: &Grouping, budget: Budget<'_>, row: &Value, direct_count: bool,
         stage: Option<&mut Stage>, siblings: &mut [Option<Sorter>],
     ) -> Result<(), Failure> {
         let Some(key) = g.selected_key(row)? else { return Ok(()); };
         let mut slot = usize::MAX;
-        let row = if budget.later && g.counts_rows() {
+        let row = if direct_count || (budget.later && g.counts_rows()) {
             let Some(i) = self.count_slot(budget, &key) else { return Ok(()); };
             slot = i;
             Payload::Count(1)
@@ -642,13 +643,14 @@ impl Plan {
             return Err(Failure::coded(2, "unsupported_group_plan", BUDGET_USAGE.to_string()));
         };
         let mut sorter = Sorter::default();
+        let direct_count = g.direct_count(tail);
         let mut error = None;
         let mut rows = 0usize;
         while let Some(mut row) = input.read_item(self)? {
             rows = rows.saturating_add(1);
             if error.is_some() { continue; }
             row.discard_indexes();
-            match sorter.push(g, budget, &row, None, &mut []) {
+            match sorter.push(g, budget, &row, direct_count, None, &mut []) {
                 Ok(()) => {}
                 Err(e) if e.status == 5 => error = Some(e),
                 Err(e) => return Err(e),
@@ -662,6 +664,73 @@ impl Plan {
 
 #[test]
 #[unconfined]
+fn direct_count_eligibility() {
+    for (query, expected) in [
+        ("group_by(.) | map(length)", true),
+        ("group_by(.status) | map(length)", true),
+        ("group_by(.) | length", false),
+        ("group_by(.) | map(.[0])", false),
+        ("group_by(.) | map(add)", false),
+        ("group_by(.) | map({n:length})", false),
+        ("group_by(.) | map(map(.) | length)", false),
+        ("group_by(.) | map(map(select(. > 0)) | length)", false),
+        ("group_by(.) | map(group_by(.) | map(length))", false),
+        ("group_by(.) | map(length) | sum", false),
+        ("group_by(.) | map(length) | reverse", false),
+    ] {
+        let expr = crate::parser::parse(query).unwrap();
+        let (_, plan, tail) = super::pipeline(&expr, &Vec::new(), true).unwrap();
+        let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+        assert_eq!(g.direct_count(tail), expected);
+    }
+}
+
+#[test]
+#[unconfined]
+fn direct_count_charges_retained_capacity() {
+    let stats = super::Stats::default();
+    let b = Budget { limit: 65536, dir: "", no_spill: true, stats: &stats, later: false };
+    let expr = crate::parser::parse("group_by(.) | map(length)").unwrap();
+    let (_, plan) = super::plan(&expr, &Vec::new()).unwrap();
+    let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+    let mut sorter = Sorter::default();
+    let key = Value::Str("status".to_string());
+    for _ in 0..100 {
+        sorter.push(g, b, &key, g.direct_count(None), None, &mut []).unwrap();
+    }
+    let [record] = sorter.buffer.rows.as_slice() else { panic!("expected one count"); };
+    assert!(matches!(record.row, Payload::Count(100)));
+    assert!(!sorter.counts.is_empty());
+    let bytes = sorter.buffer.rows.capacity().saturating_mul(size_of::<Record>())
+        .saturating_add(heap(&record.key))
+        .saturating_add(sorter.counts.capacity().saturating_mul(size_of::<usize>()));
+    assert!(bytes <= b.limit);
+    assert_eq!(b.allowance(0), b.limit.saturating_sub(bytes));
+    sorter.visit(b, &mut |_, _| Ok(())).unwrap();
+    assert_eq!(b.allowance(0), b.limit);
+}
+
+#[test]
+#[unconfined]
+fn count_index_yields_space_to_a_wide_key() {
+    let stats = super::Stats::default();
+    let b = Budget { limit: 2048, dir: "", no_spill: true, stats: &stats, later: false };
+    let expr = crate::parser::parse("group_by(.) | map(length)").unwrap();
+    let (_, plan) = super::plan(&expr, &Vec::new()).unwrap();
+    let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+    // The record and key just fit once the optional index is released.
+    let key = Value::Str("x".repeat(b.limit.saturating_sub(size_of::<Record>())));
+    let mut sorter = Sorter::default();
+    sorter.push(g, b, &key, g.direct_count(None), None, &mut []).unwrap();
+    assert!(sorter.counts.is_empty());
+    assert_eq!(sorter.held(), b.limit);
+    assert_eq!(b.allowance(0), 0);
+    sorter.visit(b, &mut |_, _| Ok(())).unwrap();
+    assert_eq!(b.allowance(0), b.limit);
+}
+
+#[test]
+#[unconfined]
 fn counted_prefix_survives_index_release() {
     let stats = super::Stats::default();
     let b = Budget { limit: 4096, dir: "", no_spill: true, stats: &stats, later: true };
@@ -670,17 +739,17 @@ fn counted_prefix_survives_index_release() {
     let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
     let mut sorter = Sorter::default();
     for _ in 0..200 {
-        sorter.push(g, b, &Value::Int(1), None, &mut []).unwrap();
-        sorter.push(g, b, &Value::Decimal("1.0".to_string()), None, &mut []).unwrap();
+        sorter.push(g, b, &Value::Int(1), false, None, &mut []).unwrap();
+        sorter.push(g, b, &Value::Decimal("1.0".to_string()), false, None, &mut []).unwrap();
     }
     assert_eq!(sorter.buffer.rows.len(), 1);
     assert!(sorter.held() > sorter.buffer.used);
     assert_eq!(b.allowance(0), b.limit.saturating_sub(sorter.held()));
     for key in 1..=14 {
-        sorter.push(g, b, &Value::Int(key), None, &mut []).unwrap();
+        sorter.push(g, b, &Value::Int(key), false, None, &mut []).unwrap();
     }
     assert!(sorter.counts.is_empty());
-    sorter.push(g, b, &Value::Int(1), None, &mut []).unwrap();
+    sorter.push(g, b, &Value::Int(1), false, None, &mut []).unwrap();
     let result = sorter.reduce(g, b, None, 0, None).unwrap();
     assert_eq!(json::stringify(&result).as_str(), "[402,1,1,1,1,1,1,1,1,1,1,1,1,1]");
     assert_eq!(b.allowance(0), b.limit);

@@ -1,16 +1,39 @@
 {
-  "channel": "candidate",
-  "release": null,
+  "channel": "stable",
+  "release": {
+    "draft": false,
+    "prerelease": false,
+    "tag_name": "v0.18.0",
+    "published_at": "2026-12-27T19:03:10Z",
+    "revision": "bf0685d72a3abd7cb81410386f0c590b37ab82e7",
+    "assets": [
+      {
+        "browser_download_url": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/rjaq-linux-x86_64",
+        "digest": "sha256:dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
+        "name": "rjaq-linux-x86_64"
+      },
+      {
+        "browser_download_url": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/SHA256SUMS",
+        "digest": "sha256:9f1faf8326cddbae07911fe53cfa6704c90202360167f32e49df0b6f0300fb34",
+        "name": "SHA256SUMS"
+      },
+      {
+        "browser_download_url": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/verification.zip",
+        "digest": "sha256:2f49301d2bc38062b2514a9b502a0a4929efbdddca245310f49968b227f828e7",
+        "name": "verification.zip"
+      }
+    ]
+  },
   "rjaq": {
     "source": "https://github.com/Constantine3/rjaq",
-    "url": "https://github.com/Constantine3/rjaq/tree/ad961a8762e9eb2a197a11f90a6729537c44f5eb",
+    "url": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/rjaq-linux-x86_64",
     "sha256": "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
-    "build": "candidate",
+    "build": "release",
     "version": "0.18.0",
     "files": {}
   },
   "schema": 1,
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "platform": "Linux x86-64",
   "cpu": "AMD EPYC",
   "cores": 8,
@@ -26,6 +49,6 @@
   ],
   "seed": 617,
   "formula_sha256": "cfbae442721455cd23a69f8fe2b7cad6c18ac7641d947cc96ac7fc9937346874",
-  "raw_sha256": "f9bb64db87dc955ef69de3b9b6b8f494a3fc3efd1f6f73d80c9ada9d4a622bdc",
-  "tools_sha256": "0488cfd72d2ce20747f763c60d76c675cec87bef020e9f8a64182f73c9c235b4"
+  "raw_sha256": "c0712561f2fd000794ff0d1323af12450a54f5829fa60c0ea17d6d92f96bf43b",
+  "tools_sha256": "489839584b5315c78ac089c1725896773e4104f76b0af24f0be8585e6eceb6b9"
 }

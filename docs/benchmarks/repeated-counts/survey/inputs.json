@@ -1,0 +1,72 @@
+{
+  "ok-err-ok": {
+    "input_sha256": "c04a185d05fffbdc1552b46cf1871a2a352567e4d700371f6469dae6a7b17678",
+    "bytes": 490000,
+    "rows": 30000,
+    "output_sha256": "491daaa847f4b18bdd2c058e1073ded9590fc962c16c275f1ccf32c23428a4c7",
+    "expected": "[10000,20000]\n"
+  },
+  "high": {
+    "input_sha256": "14342d1d81828a918a93ca57e6857c29666edb7690fb2db544a947853537dd46",
+    "bytes": 600000,
+    "rows": 30000,
+    "output_sha256": "fe78c3328b86d80e27b4e32d495837621d5c3fad5b9ef6e656c933152010d313",
+    "expected": "[1 \u00d7 30000] + LF"
+  },
+  "err-ok-ok": {
+    "input_sha256": "24c8bb4a4e5f639489fa843605c2ba2b8921c658dc78a2813a6f300f2527170e",
+    "bytes": 490000,
+    "rows": 30000,
+    "output_sha256": "491daaa847f4b18bdd2c058e1073ded9590fc962c16c275f1ccf32c23428a4c7",
+    "expected": "[10000,20000]\n"
+  },
+  "tiny": {
+    "input_sha256": "7d33af06f2d30e405eca67f427044867bfbdd5c68c3a7f183ebbe46390d2b1d3",
+    "bytes": 49,
+    "rows": 3,
+    "output_sha256": "f109b002d2f351fa534341fcb7d18145d187efd8a47fc21539f8395a7a85d0d6",
+    "expected": "[1,2]\n"
+  },
+  "different-counts": {
+    "input_sha256": "a4799c8e926f28814bb2186ae156397ed54324e5494ad13d1bb49565d436560e",
+    "bytes": 150,
+    "rows": 10,
+    "output_sha256": "e3c541e899e65e97235dce2dc1cbd73372fbf094840ad8a6fb00674b25a49acf",
+    "expected": "[3,4,1,2]\n"
+  },
+  "escaped-keys": {
+    "input_sha256": "f5a1c82c0248d4e1aaa5a70f1b58cb0d44dc0a34a3cd736fe27cc8800e9c6165",
+    "bytes": 162,
+    "rows": 10,
+    "output_sha256": "91fba3d080b47335e296eee0c793c0eedb37af61e50b4c8c7c3d9e1afb884ee3",
+    "expected": "[2,3,1,4]\n"
+  },
+  "duplicate-fields": {
+    "input_sha256": "98e46d3a82a4c5c4b980d3705ec60ed72af7d26a8501963bef1465c74f47f791",
+    "bytes": 64,
+    "rows": 3,
+    "output_sha256": "f109b002d2f351fa534341fcb7d18145d187efd8a47fc21539f8395a7a85d0d6",
+    "expected": "[1,2]\n"
+  },
+  "mixed": {
+    "input_sha256": "b63202c832a963688f378c2e24e3b41598ed893074d216dd25c0964c7e966796",
+    "bytes": 168,
+    "rows": 12,
+    "output_sha256": "b51aeaea731fa541b6ac40fbbe7ff2cc84b27b5cee608724da6488f55d1b6d6f",
+    "expected": "[2,1,3,3,1,1,1]\n"
+  },
+  "short-final": {
+    "input_sha256": "f3a923f99a382351d9b4bd91eb06f0fe8e2bdede603569b400cf787c1598076e",
+    "bytes": 59,
+    "rows": 4,
+    "output_sha256": null,
+    "expected": "non-zero, empty stdout, diagnostic on stderr"
+  },
+  "invalid-unused": {
+    "input_sha256": "b8dd33a7d997999bda7bfb504ffa73eb99819dc3a1bf5f827f19e7b5dbc0e614",
+    "bytes": 79,
+    "rows": 4,
+    "output_sha256": null,
+    "expected": "non-zero, empty stdout, diagnostic on stderr"
+  }
+}

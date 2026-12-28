@@ -1,0 +1,70 @@
+{
+  "checked_utc": "2026-12-28",
+  "scope": [
+    "Correctness probes only, no timing, warm-up, RSS comparison, memory-budget equivalence or ranking.",
+    "仅验证正确性，没有运行计时、预热、内存对比或排名。各工具的内存设置不能视为同一分组预算。"
+  ],
+  "stable_peers_lock_sha256": "eed92ee693fb92f12c9e0758c61089672a237facdb28b43c366dc8b31615ff2f",
+  "issue": "https://github.com/Constantine3/rjaq/issues/270",
+  "comparison_policy": [
+    "https://github.com/Constantine3/rjaq/issues/267",
+    "https://github.com/Constantine3/rjaq/issues/296"
+  ],
+  "system": {
+    "os": "Linux",
+    "kernel": "6.6.119-49.27.tl4.x86_64",
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 9K65 192-Core Processor",
+    "cpus": [
+      27,
+      28
+    ],
+    "one_child_at_a_time": true,
+    "network": "seccomp blocked socket, connect, sendto, sendmsg, sendmmsg and io_uring_setup",
+    "cwd_and_home": "private per invocation",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "core_bytes": 0,
+    "stack_bytes": 8388608,
+    "max_address_space_bytes": 17179869184,
+    "max_file_bytes": 16777216,
+    "max_cpu_seconds": 60,
+    "max_wall_seconds": 20
+  },
+  "argv": [
+    "Append the exact args to the verified executable prefix. Replace the literal {input} with status.jsonl and {polars_root} with the verified module directory. Preserve SQL {}, braces and the Miller unit separator. Redirect the regular file to stdin for stdin-file; file mode receives the named input and closed input stream.",
+    "将 args 接在核验过的命令前缀后，只替换字面量 {input} 为 status.jsonl、{polars_root} 为核验过的模块目录。保留 SQL 的 {}、括号及 Miller 的单元分隔符。stdin-file 从普通文件重定向标准输入，file 使用文件名且标准输入来自空设备。"
+  ],
+  "oracle": [
+    "Sort decoded ASCII strings by key and return counts in that order. The distinct counts case rejects first-observed or count-sorted output. Reject both malformed inputs with a positive exit code, empty stdout and a diagnostic on stderr.",
+    "对解码后的 ASCII 字符串按键排序并输出计数。各组计数互不相同的用例能识别按首次出现顺序或计数排序的误差。两种损坏输入均应返回非零正退出码，标准输出为空，标准错误流包含诊断。"
+  ],
+  "tiers": [
+    "Compare six string-only cases and two syntax-error controls. Duplicate JSON member names and mixed JSON types have separate outcomes. A string-only pass gives no evidence for differing key domains. Native record arrays use the independently generated exact n-column framing, without post-sorting.",
+    "六个字符串正例与两个语法错误对照决定字符串任务是否可测。重复 JSON 成员名与混合类型另记结果，不将字符串判断外推到其他键。原生记录数组按独立生成的 n 列格式逐字节验证，验收端不重排。"
+  ],
+  "duckdb": [
+    "Each SQL setting was read back. All 1, 2 and 8 thread settings ran on CPUs 27–28. The engine reported 1.8 GiB for the 2 GB setting. No external spill counters were inferred.",
+    "三种 SQL 配置均另行读回，1、2、8 线程的正确性检查都只允许使用 CPU 27–28。2 GB 设置读回为 1.8 GiB，未推算对照工具的溢写计数。"
+  ],
+  "added_tools": [
+    "The logq and sq native SQL queries order groups by the decoded key before serialization. For logq the expected bytes are an array of compact single-column n records followed by LF. sq reads regular-file stdin. jdx has a path query with no grouped count in its non-interactive help.",
+    "logq 和 sq 的原生 SQL 都在序列化之前按解码后的键排序。logq 预期输出为单列 n 记录的紧凑数组并以换行结束。sq 通过普通文件重定向读取标准输入。jdx 的非交互帮助列出路径查询，未列出分组计数。"
+  ],
+  "extra_checks": [
+    "After an earlier intermittent failure, repeat the zq raw-line command six times on each 30,000-row input. Require every exit and output to match before timing any of its results.",
+    "早前的 zq 逐行解码命令偶发异常。对三种 30,000 行输入各补做六次，退出状态和输出须全部符合预期才可计时。"
+  ],
+  "coverage": {
+    "ordinary": 1,
+    "same-cli": 5,
+    "excluded": 14,
+    "native": 11,
+    "native-framed": 3,
+    "redundant-setting": 2,
+    "native-stdin": 1
+  },
+  "raw": [
+    "probes.jsonl contains exact code, lengths, SHA-256 and redacted diagnostic previews. The optional compressed lookup omits two Polars tracebacks with local paths. Their original byte counts and digests remain in probes.jsonl.",
+    "probes.jsonl 保留精确退出码、长度、SHA-256 和脱敏片段。另附的压缩输出表略去两份含路径的 Polars 错误栈，原始字节数与摘要均可从 probes.jsonl 读取。"
+  ]
+}
