@@ -14,6 +14,7 @@
     "docs/benchmark-history/grouped-and-filtered-sums.md",
     "docs/benchmark-history/grouping-and-spill.md",
     "docs/benchmark-history/indexed-summaries-and-selection.md",
+    "docs/benchmark-history/paired-builds.md",
     "docs/benchmark-history/paths-and-projections.md",
     "docs/benchmark-history/planning-and-memory.md",
     "docs/benchmark-history/repeated-counts.md",
