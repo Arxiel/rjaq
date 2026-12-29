@@ -1053,6 +1053,7 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/planner_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/semantics_checks.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/build_comparison_checks.py"], check=True)
+    subprocess.run([sys.executable, ROOT / "tests/changelog_loss_checks.py"], check=True)
     check_floating_answers()
     for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
                   "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks",
