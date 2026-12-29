@@ -138,6 +138,11 @@ cp out/contracts.tsv scripts/contract-baseline.tsv
 python3 scripts/contract_coverage.py --check
 ```
 
+例如，[`year_start`](../src/builtins/calendar.rt) 从 1970 年元旦算起，每年计 365 天，
+再加上两个元旦之前累计公历闰日数的差值。即使年份小于零，除法也向下取整。
+超出 −10001 到 10001 范围的年份取较近的端点。
+如果只把 2001 年元旦推迟一天，纪元和范围检查仍能通过，却会违反 `year_start`。
+
 ### 已验证的合约示例
 
 | 模块 | 合约覆盖范围 |

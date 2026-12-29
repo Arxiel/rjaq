@@ -167,6 +167,13 @@ cp out/contracts.tsv scripts/contract-baseline.tsv
 python3 scripts/contract_coverage.py --check
 ```
 
+For example, [`year_start`](../src/builtins/calendar.rt) counts 365 days per
+year from the start of 1970 and adds the difference in cumulative Gregorian
+leap days before the two year boundaries. Division rounds down even for
+years before zero. The function clamps years outside −10001 through 10001
+to the nearer endpoint. Moving only the start of 2001 one day later still satisfies the epoch and
+range checks, but violates `year_start`.
+
 ### Examples of checked contracts
 
 | Module | Contract coverage |
