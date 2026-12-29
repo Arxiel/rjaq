@@ -1048,6 +1048,7 @@ def check_portable_doc_paths():
 
 
 def dispatch(tests, steps):
+    steps = tuple(steps)
     # ci_checks is this entry point. doc_review_checks is imported above.
     # CI runs release_checks in its own step.
     separate = {"ci_checks.py", "doc_review_checks.py", "release_checks.py"}

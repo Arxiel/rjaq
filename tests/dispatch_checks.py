@@ -64,7 +64,7 @@ class DispatchChecks(unittest.TestCase):
             with self.log.open("a") as log:
                 print("inline", file=log)
 
-        dispatch(self.tests, (self.steps[0], in_process, *self.steps[1:]))
+        dispatch(self.tests, iter((self.steps[0], in_process, *self.steps[1:])))
         expected = ["first_checks.py", "inline", "second_checks.py", "last_checks.py", "bench.py"]
         self.assertEqual(self.log.read_text().splitlines(), expected)
         self.assertFalse(self.sentinel.exists())
