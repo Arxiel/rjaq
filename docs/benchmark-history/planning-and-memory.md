@@ -429,7 +429,7 @@ epochs and four dates in 2050 as arrays and epochs.
 | `future` | 346.03 → 351.94 | 209.42 → 218.94 | 2,844 → 2,846 | 376.36 → 411.30 | 233.94 → 251.73 | 2,844 → 2,786 |
 | `future-epoch` | 324.20 → 323.03 | 189.79 → 189.05 | 2,780 → 2,774 | 374.56 → 361.99 | 218.03 → 211.82 | 2,718 → 2,746 |
 
-For `ny-6` the wall medians changed by -6.4% / -13.2% across the two runs.
+For `ny-6` the wall medians changed by -6.4% / -13.1% across the two runs.
 Of 12 cases, 5 took longer in the first run and 4 on repeat. The largest
 increase was 9.3% for `future` in run 2.
 UTC returns immediately. For these Kolkata and 2050 dates, the rule after
