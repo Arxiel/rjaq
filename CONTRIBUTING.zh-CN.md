@@ -232,6 +232,20 @@ python3 scripts/merge_queue.py stage --base "$BASE" "$N@$A" "$M@$B"
 python3 scripts/merge_queue.py land --pr "$PR" --head "$HEAD" --base "$BASE" "$N@$A" "$M@$B"
 ```
 
+如果 `stage` 已打印 `Created` 和队列提交，随后创建 PR 的请求中断，
+请将 `QUEUE_HEAD` 设为当时打印的完整提交 ID，保留原来的 `BASE`、
+各成员提交及其顺序。先预览恢复结果。
+
+```sh
+python3 scripts/merge_queue.py recover --base "$BASE" --head "$QUEUE_HEAD" "$N@$A" "$M@$B"
+```
+
+仅有一个精确匹配且仍处于打开状态的 PR 时，`recover` 会给出链接和 CI 状态，
+包括检查尚未完成的情况。只有从未有过匹配的 PR 时，加上 `--apply`
+并再次核验通过才会尝试创建一次。分支有变、PR 已关闭或合并、匹配不唯一
+或结果不确定都会阻止写入。恢复操作不会改动分支、执行合并或自动重试写入。
+如果再次丢失响应，请重新预览。
+
 当前批次运行期间即可评审下一批。如果成员分支落后于 `main`，但能干净合并且
 检查通过，可保留已批准的提交。先处理冲突或依赖变动。单独合入的 PR 等排到
 队首时再将分支同步到 `main`。

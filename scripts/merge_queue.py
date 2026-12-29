@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage or land a reviewed batch as one ordinary, fully tested pull request."""
+"""Stage, recover or land a reviewed batch as one ordinary, fully tested pull request."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -75,6 +75,11 @@ def nodes(connection):
     return connection["nodes"]
 
 
+def closing_issues(pr):
+    return sorted(i["number"] for i in nodes(pr["closingIssuesReferences"])
+                  if i["repository"]["nameWithOwner"] == REPO)
+
+
 def validate(pr, head, workflow, branch=None):
     label = f"#{pr['number']}"
     require(pr["state"] == "OPEN" and pr["isDraft"] is False and pr["baseRefName"] == "main"
@@ -109,9 +114,7 @@ def validate(pr, head, workflow, branch=None):
                 and run["workflow"]["databaseId"] == workflow, f"{label} invalid CI result")
         runs.add(run["databaseId"])
     require(len(runs) == 1, f"{label} mixed workflow results")
-    issues = [i["number"] for i in nodes(pr["closingIssuesReferences"])
-              if i["repository"]["nameWithOwner"] == REPO]
-    return runs.pop(), sorted(issues)
+    return runs.pop(), closing_issues(pr)
 
 
 def check_ids(pr):
@@ -188,7 +191,7 @@ def check_main_push(base, workflow, *, staging):
     return run_id, attempt, ids
 
 
-def pull_state(base, selection, batch, workflow):
+def pull_state(base, selection, batch, workflow, queue=None):
     expected = dict(selection)
     if batch:
         number, head, branch = batch
@@ -196,6 +199,10 @@ def pull_state(base, selection, batch, workflow):
         expected[number] = sha(head)
     query = 'query { viewer {login} repository(owner:"Constantine3", name:"rjaq") { defaultBranchRef { name target {oid} } '
     query += " ".join(f"pr{n}:pullRequest(number:{n}) {{ {FIELDS} }}" for n in expected)
+    if queue:
+        # Read all PR states alongside the member reviews. A closed PR also blocks creation.
+        query += f' pullRequests(headRefName:"{queue}", states:[OPEN,CLOSED,MERGED], first:2) '
+        query += '{ totalCount pageInfo {hasNextPage} nodes { ' + FIELDS + ' } }'
     data = api("graphql", query=query + " } }")
     ref = data["defaultBranchRef"]
     require(ref["name"] == "main" and ref["target"]["oid"] == base, "main moved, stage a new batch")
@@ -210,10 +217,11 @@ def pull_state(base, selection, batch, workflow):
     return data, observed
 
 
-def state(base, selection, batch=None, *, before_write=False):
+def state(base, selection, batch=None, *, before_write=False, queue=None):
     workflow = api("actions/workflows/ci.yml")
     require(workflow["state"] == "active", "ci.yml is not active")
-    data, observed = pull_state(base, selection, batch, workflow["id"])
+    data, observed = pull_state(base, selection, batch, workflow["id"], None if before_write else queue)
+    latest = data
     with ThreadPoolExecutor(max_workers=4) as pool:
         audits = {n: pool.submit(check_workflow, data[f"pr{n}"], observed[n][0], workflow["id"],
                                 None if n in selection else base)
@@ -224,13 +232,13 @@ def state(base, selection, batch=None, *, before_write=False):
         if before_write:
             # A member can change or the base CI can restart during the Actions requests.
             final_push = pool.submit(check_main_push, base, workflow["id"], staging=batch is None)
-            latest, current = pull_state(base, selection, batch, workflow["id"])
+            latest, current = pull_state(base, selection, batch, workflow["id"], queue)
             require(current == observed and final_push.result() == verified_push
                     and all(check_ids(latest[f"pr{n}"]) == check_ids(data[f"pr{n}"]) for n in observed)
                     and all(latest[f"pr{n}"][key] == data[f"pr{n}"][key] for n in observed
                             for key in ("headRepository", "headRefName", "mergeStateStatus")),
                     "main push, PR source, run or closing issues changed during CI audit")
-    return ready, verified_push
+    return ready, verified_push, latest["pullRequests"] if queue else None
 
 
 def strict_main(rules):
@@ -320,11 +328,14 @@ def description(base, selection, trees, results, push):
     return "\n".join(lines)
 
 
-def fetch(repo, base, selection, batch):
+def fetch(repo, base, selection, batch, recovery=None):
     git(repo, "init", "-q", "--bare")
     for field in ("user.name", "user.email"):
         git(repo, "config", field, git(ROOT, "config", "--get", field))
     refs = {**{f"pull/{n}/head": h for n, h in selection.items()}, "heads/main": base}
+    if recovery:
+        branch, head = recovery
+        refs[f"heads/{branch}"] = head
     if batch:
         refs[f"pull/{batch[0]}/head"] = batch[1]
     refspecs = [f"refs/{k}:refs/queue/{k}" for k in refs]
@@ -335,17 +346,54 @@ def fetch(repo, base, selection, batch):
         require(git(repo, "rev-parse", f"refs/queue/{key}") == expected, f"{key} changed during fetch")
 
 
-def other_heads(repo, base, selection, staged, batch):
+def other_heads(repo, base, selection, staged, batch, queue=None):
     # A merge can indirectly close another open PR if its entire head is reachable.
-    heads = git(repo, "ls-remote", REMOTE, "refs/pull/*/head")
+    paths = ["refs/pull/*/head"]
+    if queue:
+        paths.extend(["refs/heads/main", "refs/heads/" + queue])
+    listing = git(repo, "ls-remote", "--refs", REMOTE, *paths)
+    refs = {ref: oid for oid, ref in map(str.split, listing.splitlines())}
+    if queue:
+        require(refs.pop("refs/heads/main") == base and refs.pop("refs/heads/" + queue) == staged
+                and all(refs[f"refs/pull/{n}/head"] == h for n, h in selection.items()),
+                "main, queue or member changed during recovery")
+        # Do not create a second PR if the Git refs and API disagree.
+        expected = {f"refs/pull/{batch[0]}/head"} if batch else set()
+        require({ref for ref, oid in refs.items() if oid == staged} == expected,
+                "queue PR refs disagree with the API")
     new = set(git(repo, "rev-list", f"{base}..{staged}").split())
-    for line in heads.splitlines():
-        oid, ref = line.split()
+    for ref, oid in refs.items():
         number = int(ref.split("/")[2])
         if oid in new and number not in selection and (not batch or number != batch[0]):
             # refs/pull also includes closed PRs.
             require(api(f"pulls/{number}")["state"] == "closed",
                     f"batch would also merge unselected PR #{number}")
+
+
+def find_staged_pr(repo, base, selection, branch, head, ready, result):
+    matches = nodes(result)
+    require(isinstance(matches, list) and type(result["totalCount"]) is int
+            and len(matches) == result["totalCount"] <= 1,
+            "ambiguous or incomplete queue PR history")
+    if not matches:
+        other_heads(repo, base, selection, head, None, branch)
+        return False
+    pr, = matches
+    number = pr["number"]
+    require(type(number) is int and number > 0 and number not in selection and pr["state"] == "OPEN"
+            and pr["author"]["login"] == OWNER and pr["headRepository"]["nameWithOwner"] == REPO
+            and pr["baseRefName"] == "main" and pr["headRefName"] == branch and pr["headRefOid"] == head,
+            "queue PR is closed, merged or has a different source or target")
+    require(set(closing_issues(pr)) == {i for n in selection for i in ready[n][1]},
+            "integration PR closing issues changed")
+    other_heads(repo, base, selection, head, (number, head, branch), branch)
+    # Discovery is not landing. An exact PR may still be waiting for CI.
+    tip, = pr["commits"]["nodes"]
+    require(tip["commit"]["oid"] == head, "queue PR head changed")
+    rollup = tip["commit"]["statusCheckRollup"]
+    status = "not reported" if rollup is None else rollup["state"]
+    print(f"https://github.com/{REPO}/pull/{number} (CI: {status})")
+    return True
 
 
 def land(base, batch, tree):
@@ -363,45 +411,55 @@ def run(args):
     base = sha(args.base)
     selection = members(args.members)
     branch = branch_name(base, selection)
+    recovery = (branch, sha(args.head)) if args.command == "recover" else None
     batch = None
     if args.command == "land":
         require(args.pr > 0, "invalid batch PR")
         batch = (args.pr, sha(args.head), branch)
     strict_main(api("rules/branches/main"))
-    ready, push = state(base, selection, batch)
+    queue = branch if recovery else None
+    ready, push, history = state(base, selection, batch, queue=queue)
     print(f"Main push CI https://github.com/{REPO}/actions/runs/{push[0]} (attempt {push[1]})")
     with tempfile.TemporaryDirectory(prefix="rjaq-queue-") as tmp:
-        fetch(tmp, base, selection, batch)
-        head, trees = compose(tmp, base, selection, batch[1] if batch else None)
+        fetch(tmp, base, selection, batch, recovery)
+        staged = args.head if recovery or batch else None
+        head, trees = compose(tmp, base, selection, staged)
         for n, tree in trees.items():
             print(f"#{n} {selection[n]} -> {tree}")
         final_tree = trees[next(reversed(trees))]
         if batch:
             require(git(tmp, "show", "-s", "--format=%P %T", "refs/queue/test-merge")
                     == f"{base} {head} {final_tree}", "GitHub test merge differs from the reviewed batch")
-        other_heads(tmp, base, selection, head, batch)
+        if not recovery:
+            other_heads(tmp, base, selection, head, batch)
+        elif find_staged_pr(tmp, base, selection, branch, head, ready, history):
+            return
         if not args.apply:
             print("Preview only. No branch, PR or merge was written.")
             return
 
         def confirm():
-            other_heads(tmp, base, selection, head, batch)
+            if not recovery:
+                other_heads(tmp, base, selection, head, batch)
             strict_main(api("rules/branches/main"))
-            require(state(base, selection, batch, before_write=True) == (ready, push),
-                    "main push, reviews, checks or closing issues changed")
+            current, ci, recent = state(base, selection, batch, before_write=True, queue=queue)
+            require((current, ci) == (ready, push), "main push, reviews, checks or closing issues changed")
+            return bool(recovery) and find_staged_pr(tmp, base, selection, branch, head, ready, recent)
 
         if batch:
             confirm()
             land(base, batch, final_tree)
             return
-        ref = "refs/heads/" + branch
-        # An empty expected value is a create-only lease. Never replace an existing batch.
-        confirm()
-        status = git(tmp, "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-                     "push", "--porcelain", f"--force-with-lease={ref}:", REMOTE, f"{head}:{ref}")
-        require(any(line.startswith("*\t") for line in status.splitlines()), "batch ref already exists")
-        print(f"Created {branch} at {head}", flush=True)
-        confirm()
+        if args.command == "stage":
+            ref = "refs/heads/" + branch
+            # An empty expected value is a create-only lease. Never replace an existing batch.
+            confirm()
+            status = git(tmp, "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+                         "push", "--porcelain", f"--force-with-lease={ref}:", REMOTE, f"{head}:{ref}")
+            require(any(line.startswith("*\t") for line in status.splitlines()), "batch ref already exists")
+            print(f"Created {branch} at {head}", flush=True)
+        if confirm():
+            return
         title = "Merge reviewed PRs " + ", ".join(f"#{n}" for n in selection)
         pr = api("pulls", base="main", head=branch, title=title,
                  body=description(base, selection, trees, ready, push))
@@ -414,14 +472,15 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for mode in ("stage", "land"):
+    for mode in ("stage", "recover", "land"):
         cmd = commands.add_parser(mode, allow_abbrev=False)
         cmd.add_argument("--base", required=True, help="exact current main SHA")
         cmd.add_argument("members", nargs="+", metavar="NUMBER@HEAD", help="ordered, approved PR heads")
         cmd.add_argument("--apply", action="store_true", help="perform the reviewed operation")
         if mode == "land":
             cmd.add_argument("--pr", type=int, required=True, help="integration PR number")
-            cmd.add_argument("--head", required=True, help="integration PR SHA")
+        if mode in ("recover", "land"):
+            cmd.add_argument("--head", required=True, help="exact staged queue SHA")
     try:
         run(parser.parse_args())
     except (ValueError, TypeError, KeyError, OSError, subprocess.CalledProcessError) as exc:
