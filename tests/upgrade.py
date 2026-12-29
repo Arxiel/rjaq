@@ -441,7 +441,12 @@ def main():
         parser.error("--current-inventory requires --discovery both")
     programs = [args.before.resolve(), args.after.resolve()]
     try:
-        builds = [identity(p, 5) for p in programs]
+        builds = []
+        for side, program in zip(("before", "after"), programs):
+            try:
+                builds.append(identity(program, 5))
+            except ValueError as error:
+                raise ValueError(f"{side}: {error}") from error
         for side, build, program in zip(("before", "after"), builds, programs):
             result, errors = probe_preflight(program, 5)
             labels = ["timeout", *errors] if result.status is None else errors
