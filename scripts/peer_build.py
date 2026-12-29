@@ -46,7 +46,9 @@ def digest(path):
 def capture(specification):
     """Read only the public fields and files explicitly listed by the operator."""
     spec = read_object(specification)
-    if spec.keys() != FIELDS or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", spec["revision"]):
+    if (spec.keys() != FIELDS or
+            not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", spec["revision"]) or
+            not spec["revision"].strip("0")):
         raise ValueError("missing or invalid metadata")
     if not all(isinstance(spec[key], list) for key in ("arguments", "sources", "runtime")):
         raise ValueError("expected lists")
@@ -89,13 +91,15 @@ def verify(actual, reference):
     expected = read_object(reference)
     unused = expected.pop("unused_archive_sha256")
     recorded = expected["executable"]["sha256"]
+    if not DIGEST.fullmatch(recorded) or recorded == hashlib.sha256(b"").hexdigest():
+        raise ValueError("invalid executable digest")
     if unused is not None and (not DIGEST.fullmatch(unused) or
                                unused in (recorded, actual["executable"]["sha256"])):
         raise ValueError("invalid or conflicting unused archive digest")
     if expected == actual:
         return "exact"
     # A rebuild may differ in the executable bytes alone.
-    if DIGEST.fullmatch(recorded) and expected == {
+    if expected == {
         **actual, "executable": {**actual["executable"], "sha256": recorded},
     }:
         return "rebuild"
@@ -120,6 +124,9 @@ def main():
             if archive is not None:
                 if not stat.S_ISREG(archive.lstat().st_mode):
                     raise ValueError("expected a regular archive")
+                inputs = [*actual["sources"], actual["lockfile"], *actual["runtime"]]
+                if any(archive.samefile(args.spec.parent / entry["path"]) for entry in inputs):
+                    raise ValueError("archive is a declared input")
                 actual["unused_archive_sha256"] = digest(archive)
                 if actual["unused_archive_sha256"] == actual["executable"]["sha256"]:
                     raise ValueError("archive cannot be the executable")

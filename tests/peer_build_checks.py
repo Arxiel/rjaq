@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -106,6 +107,33 @@ class PeerBuild(unittest.TestCase):
         (self.root / "bin/peer").unlink()
         self.verify(2)
         self.run_helper("record", "inputs.json", "--unused-archive", "archive", status=2)
+
+    def test_unused_archive_must_be_separate_from_build_inputs(self):
+        for name in ("src/main", "deps.lock", "lib/table"):
+            with self.subTest(name=name):
+                self.run_helper("record", "inputs.json", "--unused-archive", name, status=2)
+                alias = self.root / "alias"
+                os.link(self.root / name, alias)
+                self.run_helper("record", "inputs.json", "--unused-archive", "alias", status=2)
+                alias.unlink()
+                alias.write_bytes((self.root / name).read_bytes())
+                evidence = self.run_helper("record", "inputs.json", "--unused-archive", "alias")
+                self.reference.write_bytes(evidence)
+                self.verify(0)
+                alias.unlink()
+
+    def test_empty_executable_digest_cannot_describe_a_rebuild(self):
+        record = json.loads(self.reference.read_bytes())
+        record["executable"]["sha256"] = hashlib.sha256(b"").hexdigest()
+        self.reference.write_text(json.dumps(record))
+        self.verify(2)
+
+    def test_null_revision_is_not_a_source_commit(self):
+        for size in (40, 64):
+            self.write_spec({**self.spec, "revision": "0" * size})
+            self.run_helper("record", "inputs.json", status=2)
+            self.write_spec({**self.spec, "revision": "0" * (size - 1) + "1"})
+            self.run_helper("record", "inputs.json")
 
     def test_missing_or_contradictory_metadata(self):
         for field in self.spec:

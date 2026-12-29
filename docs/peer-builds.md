@@ -16,6 +16,7 @@ changes the lockfile. Run `python3 tests/peer_build_checks.py` for the offline t
 (
   set -eu
   d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
   printf 'source' > "$d/main"
   printf 'locked' > "$d/deps.lock"
   printf 'data' > "$d/table"
@@ -56,7 +57,7 @@ Use a reviewed `inputs.json` for the actual build. Supply the full lowercase Git
 (for example, `source-to-dot` maps the source root to `.`). List all `sources`, the
 `lockfile`, the `executable` and every required `runtime` file. Use `[]` for no runtime files.
 The helper checks the declared files. It cannot infer omitted inputs or establish the revision
-from a binary.
+from a binary. An all-zero revision is invalid.
 
 Use only public identifiers and argument tokens. When the build tool supports it, pass
 `--target` and its value as separate arguments in the build and list them in that order.
@@ -69,7 +70,9 @@ once. Symbolic links, empty components, `.` and `..` are rejected. Source and ru
 by relative name. The record compares raw bytes by SHA-256 and POSIX permission and special
 bits in octal. The program must be nonempty with an execute bit. Timestamps and ownership
 are ignored. Pass the optional `--unused-archive` path on the command line. Only its digest
-is recorded, separately. The archive bytes cannot stand in for the executable.
+is recorded, separately. The archive must be a separate file. The helper rejects a build
+input or a hard link to one as the unused archive. The archive bytes cannot stand in for
+the executable. A recorded digest of an empty program is invalid even for a rebuild.
 
 ## Interpret verification
 
