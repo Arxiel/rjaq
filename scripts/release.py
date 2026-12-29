@@ -25,6 +25,7 @@ import upgrade
 from upstream import inventory
 
 FORMULA = Path("Formula/rjaq.rb")
+RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 ASSET = "rjaq-linux-x86_64"
 ARCHIVE = "verification.zip"
 
@@ -76,7 +77,7 @@ def sha(path):
 
 
 def version(tag):
-    require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag), f"invalid release tag {tag}")
+    require(RELEASE_TAG.fullmatch(tag), f"invalid release tag {tag}")
     return tag[1:]
 
 
@@ -333,12 +334,51 @@ def check_measurements(name, data, candidate):
     require(not missing, f"{name} missing measurements {sorted(missing)}")
 
 
+def version_parts(tag):
+    return tuple(map(int, version(tag).split(".")))
+
+
 def previous_release(revision, tag):
-    previous = output("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", f"{revision}^")
-    require(tuple(map(int, version(previous).split("."))) < tuple(map(int, version(tag).split("."))),
-            "expected an upgrade from the previous release")
-    formula = output("git", "show", f"{previous}:{FORMULA}")
+    def parents(commit):
+        return output("git", "rev-list", "--parents", "-n1", commit).split()[1:]
+
+    candidate = version(tag)
+    require(output("git", "rev-parse", "--is-shallow-repository") == "false",
+            "upgrade verification requires a full clone with release tags")
+
+    # A candidate may span multiple commits and merge main as a second
+    # parent. Stop each path at the first formula for a different version.
+    direct = parents(revision)
+    pending = direct.copy()
+    seen = set()
+    formulas = []
+    while pending:
+        commit = pending.pop()
+        if commit in seen:
+            continue
+        seen.add(commit)
+        fields = formula_fields(output("git", "show", f"{commit}:{FORMULA}"))
+        if fields["version"] == candidate:
+            pending.extend(parents(commit))
+        else:
+            formulas.append(fields)
+    require(formulas, "no earlier release formula in candidate history")
+    wanted = max(("v" + fields["version"] for fields in formulas), key=version_parts)
+
+    # A full clone can lack the latest tag. Check every parent and ignore
+    # display settings, prereleases and tags outside the candidate history.
+    tags = output("git", "for-each-ref", "--format=%(refname:strip=2)",
+                  *(f"--merged={commit}" for commit in direct), "refs/tags/v[0-9]*")
+    previous = max((name for name in tags.splitlines() if RELEASE_TAG.fullmatch(name)),
+                   key=version_parts, default="none")
+    require(previous == wanted,
+            f"previous formula expects {wanted}, latest reachable release tag is {previous}. "
+            "Check the release history and run git fetch --tags origin")
+    require(version_parts(previous) < version_parts(tag), "expected an upgrade from the previous release")
+    formula = output("git", "show", f"refs/tags/{previous}:{FORMULA}")
     prior = formula_fields(formula)
+    require(all(fields == prior for fields in formulas if "v" + fields["version"] == previous),
+            f"previous formula differs from the release tagged {previous}")
     require(re.fullmatch(r"[0-9a-f]{64}", prior["sha256"]), "invalid previous formula checksum")
     check_formula(formula, previous, prior["sha256"])
     return previous, prior
@@ -357,13 +397,13 @@ def previous_asset(work, prior, local):
 
 def agent_cli(tag):
     # Release profiles are pinned independently of the program under test.
-    return tuple(map(int, version(tag).split("."))) >= (0, 17, 0)
+    return version_parts(tag) >= (0, 17, 0)
 
 
 def release_inventory(tag, *, candidate):
     # Keep published inventories stable when the source CLI grows. Add a
     # tag boundary here when a larger inventory ships.
-    if tuple(map(int, version(tag).split("."))) <= (0, 17, 0):
+    if version_parts(tag) <= (0, 17, 0):
         return None
     return discovery.OPTIONS if candidate else discovery.BASE_OPTIONS
 

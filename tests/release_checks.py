@@ -173,6 +173,11 @@ def scale_text_fixtures():
     return stream, prefix, response
 
 
+def formula_text(fields):
+    body = "".join(f'  {key} "{value}"\n' for key, value in fields.items())
+    return "class Rjaq < Formula\n" + body + "end\n"
+
+
 class ReleaseChecks(unittest.TestCase):
     def test_license_files(self):
         def git(repo, *args):
@@ -393,6 +398,82 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "sha256 mismatch"):
                 release.check_assets(stage, tag)
 
+    def test_previous_release_uses_the_last_distinct_formula(self):
+        # A full clone can lack the latest tag. Use real Git history, including
+        # an annotated release on a merged branch and a multi-commit candidate.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", root, *args], text=True).strip()
+
+            def commit(tag, digit):
+                fields = release.metadata(tag, digit * 64)
+                path = root / release.FORMULA
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(formula_text(fields))
+                git("add", "--", release.FORMULA)
+                git("commit", "-qm", tag)
+                return fields
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "commit.gpgSign", "false")
+            git("config", "tag.gpgSign", "false")
+            git("config", "column.tag", "always")
+            commit("v1.0.0", "a")
+            git("tag", "v1.0.0")
+            git("checkout", "-qb", "feature")
+            prior = commit("v1.1.0", "b")
+            stable = git("rev-parse", "HEAD")
+            git("checkout", "-q", "main")
+            git("merge", "-q", "--no-ff", "-m", "release", "feature")
+            commit("v1.2.0", "c")
+            first = git("rev-parse", "HEAD")
+            commit("v1.2.0", "d")
+            git("commit", "-qm", "notes", "--allow-empty")
+            # A candidate started on an older release can include the new
+            # stable version only through the other parent of a merge.
+            git("checkout", "-qb", "candidate", "feature^")
+            commit("v1.2.0", "d")
+            git("merge", "-q", "-s", "ours", "-m", "sync", "main~3")
+            git("commit", "-qm", "notes", "--allow-empty")
+            revisions = (first, "main", "HEAD^", "HEAD")
+            output = release.output
+            with patch.object(release, "output", lambda *cmd: output(*cmd, cwd=root)):
+                for revision in revisions:
+                    with self.subTest(revision=revision), self.assertRaisesRegex(ValueError, "v1.1.0"):
+                        release.previous_release(revision, "v1.2.0")
+                with self.assertRaisesRegex(ValueError, "no earlier release formula"):
+                    release.previous_release("feature", "v1.0.0")
+                git("tag", "-d", "v1.0.0")
+                with self.assertRaisesRegex(ValueError, "v1.1.0"):
+                    release.previous_release("HEAD", "v1.2.0")
+                git("tag", "v1.0.0", "feature^")
+                git("tag", "v1.2.0-rc1", first)
+                git("tag", "v1.1.0", "HEAD")
+                with self.assertRaisesRegex(ValueError, "v1.1.0"):
+                    release.previous_release(first, "v1.2.0")
+                git("tag", "-d", "v1.1.0")
+                git("tag", "-a", "v1.1.0", "-m", "stable", stable)
+                for revision in revisions:
+                    self.assertEqual(release.previous_release(revision, "v1.2.0"), ("v1.1.0", prior))
+                with self.assertRaisesRegex(ValueError, "expected an upgrade"):
+                    release.previous_release(first, "v1.0.0")
+                # An untagged change to a published asset must not replace its identity.
+                git("checkout", "-q", "feature")
+                commit("v1.1.0", "e")
+                commit("v1.2.0", "f")
+                with self.assertRaisesRegex(ValueError, "formula.*v1.1.0"):
+                    release.previous_release("HEAD", "v1.2.0")
+
+            shallow = root / "shallow"
+            git("clone", "-q", "--depth=1", "--no-checkout", root.as_uri(), shallow)
+            with patch.object(release, "output", lambda *cmd: output(*cmd, cwd=shallow)):
+                with self.assertRaisesRegex(ValueError, "full clone"):
+                    release.previous_release("HEAD", "v1.2.0")
+
     def test_previous_asset(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -453,8 +534,15 @@ class ReleaseChecks(unittest.TestCase):
             marker = root / "verified.sha256"
             archive = root / release.ARCHIVE
             comparison = root / "upgrade.json"
-            for replies, reason in [(["v0.16.0"], "expected an upgrade"),
-                                    (["v0.15.1", "bad formula"], "expected one formula url")]:
+            old = formula_text(release.metadata("v0.15.1", "a" * 64))
+            newer = formula_text(release.metadata("v0.17.0", "b" * 64))
+            for replies, reason in [
+                (["true"], "full clone"),
+                (["false", "abc parent", old, "v0.15.0"], "previous formula expects v0.15.1"),
+                (["false", "abc parent", old, "v0.16.0"], "previous formula expects v0.15.1"),
+                (["false", "abc parent", newer, "v0.17.0"], "expected an upgrade"),
+                (["false", "abc parent", old, "v0.15.1", "bad formula"], "expected one formula url"),
+            ]:
                 with self.subTest(reason=reason):
                     for path in (marker, archive, comparison):
                         path.write_bytes(b"previous success")
