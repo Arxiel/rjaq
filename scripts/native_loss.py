@@ -28,13 +28,22 @@ class Test:
 
 def arguments(group, call=True):
     """Ignore trailing list and call commas. A single-element tuple needs its comma."""
-    end = -2 if group[-2] == "," and (call or group[0] == "[") else -1
+    multi = group[0] == "(" and group.count(",") > 1
+    end = -2 if group[-2] == "," and (call or group[0] == "[" or multi) else -1
     for i, token in enumerate(group[1:end], 1):
         if isinstance(token, tuple):
-            nested = token[0] == "(" and isinstance(group[i - 1], str) and group[i - 1].isidentifier()
+            prev = group[i - 1]
+            nested = token[0] == "(" and isinstance(prev, str) and (prev.isidentifier() or prev == "!")
             yield (token[0], *arguments(token, nested), token[-1])
         else:
             yield token
+
+
+def disabled(attr):
+    if attr[0] in ("cfg_attr", "path", "ignore") or (
+            attr[0] == "cfg" and attr not in (NOT_TEST, ("cfg", ("(", "test", ")")))):
+        raise ValueError(f"unsupported attribute {attr}")
+    return attr == NOT_TEST
 
 
 def checks(items):
@@ -47,7 +56,7 @@ def checks(items):
             skip = group != ";" and group[0] != "{"
             continue
         if (group in ("macro_rules", "mod") or (group == "fn" and isinstance(items[i + 1], str))
-                or (group == "#" and items[i + 1][1:-1] == NOT_TEST)):
+                or (group == "#" and disabled(items[i + 1][1:-1]))):
             skip = True
             continue
         if not isinstance(group, tuple):
@@ -65,13 +74,47 @@ def checks(items):
         yield name, tuple(arguments(group))
 
 
-def words(items):
-    """Keep setup and helper arguments visible even with the same direct assertions."""
-    for item in items:
-        if isinstance(item, tuple):
-            yield from words(item)
-        elif item != ",":
-            yield item
+def statements(body):
+    """Keep each initializer and loop header together with its expression."""
+    items = tuple(arguments(body, False))
+    start = 0
+    for i, item in enumerate(items):
+        control = items[start] in ("if", "else", "for", "while", "loop", "match")
+        if item == ";" or (item[0] == "{" and (i == start or control)):
+            yield items[start:i + 1]
+            start = i + 1
+    if start < len(items):
+        yield items[start:]
+
+
+def extends_statement(old, new):
+    if len(old) != len(new):
+        return False
+    for a, b in zip(old, new):
+        if a == b:
+            continue
+        if not isinstance(a, tuple) or not isinstance(b, tuple):
+            return False
+        if a[0] == b[0] == "{" and extends_body(a, b):
+            continue
+        # Append whole list elements. Extending the final expression is a rewrite.
+        if a[0] == b[0] == "[" and b[:len(a)] == (*a[:-1], ","):
+            continue
+        return False
+    return True
+
+
+def extends_body(old, new):
+    def bindings(items):
+        return Counter(s[2] if s[1] == "mut" else s[1] for s in items if len(s) > 2 and s[0] == "let")
+
+    before, after = list(statements(old)), list(statements(new))
+    # Another binding of the same name can change what an unchanged check sees.
+    names = bindings(after)
+    if any(names[name] > n for name, n in bindings(before).items() if name != "_"):
+        return False
+    remaining = iter(after)
+    return all(any(extends_statement(a, b) for b in remaining) for a in before)
 
 
 def inventory(files):
@@ -110,13 +153,10 @@ def inventory(files):
                 i += 1
                 if attr == ("test",) and not inner:
                     marked = True
-                elif attr == NOT_TEST:
+                elif disabled(attr):
                     if inner:
                         active = False
                     enabled = False
-                elif attr[0] in ("cfg_attr", "path", "ignore") or (
-                        attr[0] == "cfg" and attr != ("cfg", ("(", "test", ")"))):
-                    raise ValueError(f"unsupported attribute {attr}")
                 if inner and i == len(items):
                     return
             if items[i] == "pub":
@@ -180,12 +220,9 @@ def compare(base, candidate):
     for key, old in sorted(before.items(), key=lambda pair: (pair[1].path, pair[0])):
         new = after.get(key)
         missing = old.calls - new.calls if new else old.calls
-        if new and old.path == new.path and not missing:
-            # Consume tokens in order. Adding setup is fine, but swapping
-            # the values of two bindings can change an unchanged assertion.
-            remaining = words(new.body)
-            if all(token in remaining for token in words(old.body)):
-                continue
+        if (new and old.path == new.path and not missing
+                and (old.body == new.body or extends_body(old.body, new.body))):
+            continue
         row = old.identity()
         row.update(before=rt.digest(old.body), after=rt.digest(new.body) if new else None)
         if new and missing:

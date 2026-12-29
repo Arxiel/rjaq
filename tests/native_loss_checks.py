@@ -73,6 +73,10 @@ class NativeLoss(unittest.TestCase):
         old = tree(extrema('check(f(1), &["x"]);'))
         wrapped = tree(extrema('check(f(1,), &[\n "x",\n],);'))
         self.assertEqual(compare(old, wrapped), [])
+        pair = tree(extrema("assert_eq!(got(), (0, 0));"))
+        trailing = tree(extrema("assert_eq!(got(), (0, 0,));"))
+        self.assertEqual(compare(pair, trailing), [])
+        self.assertEqual(compare(trailing, pair), [])
         row, = compare(tree(extrema("assert_eq!(v, (x));")), tree(extrema("assert_eq!(v, (x,));")))
         self.assertEqual(row["kind"], "review")
         for template in ("macro_rules! demo { () => { CALL } }", "fn helper() { CALL }",
@@ -95,6 +99,28 @@ class NativeLoss(unittest.TestCase):
         inactive["src/main.rt"] = b"#[cfg(not(test))] mod tests;"
         self.assertEqual(compare(source, inactive)[0]["kind"], "loss")
         self.assertEqual(compare(inactive, source), [])
+
+    def test_setup_expressions_and_independent_additions(self):
+        check = "assert_eq!(got(), want);"
+        original = tree(extrema("let want = 1; " + check))
+        for value in ("-1", "1 + 2"):
+            with self.subTest(value=value):
+                result = compare(original, tree(extrema(f"let want = {value}; " + check)))
+                self.assertEqual([r["kind"] for r in result], ["review"])
+        for extra, expected in (("check_more();", []), ("let other = 2;", []),
+                                ("let want = -1;", ["review"])):
+            with self.subTest(extra=extra):
+                edited = tree(extrema("let want = 1; " + extra + check))
+                self.assertEqual([r["kind"] for r in compare(original, edited)], expected)
+        loop = "for i in [0, 1, 4] { check(i); }"
+        extended = loop.replace("4]", "4, 2]").replace("check(i);", "check(i); check_more(i);")
+        self.assertEqual(compare(tree(extrema(loop)), tree(extrema(extended))), [])
+
+    def test_unsupported_statement_conditions(self):
+        pair = "check(1); check(2);"
+        for condition in ("cfg(any())", "cfg_attr(test, cfg(any()))"):
+            with self.subTest(condition=condition), self.assertRaisesRegex(ValueError, "unsupported attribute"):
+                compare(tree(extrema(pair)), tree(extrema(f"#[{condition}] " + pair)))
 
     def test_repeated_calls_and_nested_scopes(self):
         call = "assert_ne!(a, b);"
@@ -129,6 +155,10 @@ class NativeLoss(unittest.TestCase):
         row, = compare(original, tree(cut + matrix))
         self.assertEqual(row["kind"], "review")
         self.assertEqual(row["candidates"][0]["test"], "first_serial_reason")
+        for shorter in ("(0u16..2048).take(8)", "0u16..2048 / 256"):
+            with self.subTest(shorter=shorter):
+                rows = compare(tree(matrix), tree(matrix.replace("0u16..2048", shorter)))
+                self.assertEqual([(r["kind"], r["test"]) for r in rows], [("review", "first_serial_reason")])
 
     def test_file_move_and_stable_order(self):
         base = tree(GROUPED)

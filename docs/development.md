@@ -268,9 +268,11 @@ follows modules from `src/main.rt` without executing either tree. It compares
 explicit `#[test]` functions and direct `check`, `assert!`, `assert_eq!` and
 `assert_ne!` calls, including repeated calls and literal arguments.
 A `loss` names a missing test or removed checks. For `review`, inspect both
-bodies and any suggested replacement. The comparison cannot establish
-equivalent coverage, determine which branches or closures run, or detect
-changes inside called helpers. Run
+bodies and any suggested replacement. Changes to loop expressions or
+initializers can prompt review. Unsupported conditional attributes on
+items or statements raise `ValueError`. The comparison does not evaluate
+loop bounds, determine which branches or closures run, establish equivalent
+coverage or detect changes inside called helpers. Run
 `python3 tests/native_loss_checks.py` to exercise the offline cases.
 
 The [upstream test driver](../tests/upstream/README.md) runs the original

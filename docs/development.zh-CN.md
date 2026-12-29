@@ -224,8 +224,10 @@ python3 scripts/contract_coverage.py --check
 不执行任何一份源码。它对比显式标注 `#[test]` 的函数和其中直接调用的
 `check`、`assert!`、`assert_eq!`、`assert_ne!`，包括重复调用和字面量参数。
 `loss` 标出缺少的测试或被删的检查。遇到 `review` 时，请核对改动前后的函数体
-以及提示的可能替代项。此对照无法证明覆盖范围等价，无法判定哪些分支或闭包
-会执行，也无法识别被调用的辅助函数内部的变化。运行 `python3 tests/native_loss_checks.py` 可核对离线样例。
+以及提示的可能替代项。循环表达式或初始化表达式发生变化时，工具也可能提示复核。
+声明或语句上不受支持的条件属性会引发 `ValueError`。工具不求解循环边界，
+无法判定哪些分支或闭包会执行，无法证明覆盖范围等价，也无法识别被调用的
+辅助函数内部的变化。运行 `python3 tests/native_loss_checks.py` 可核对离线样例。
 
 [上游测试驱动程序](../tests/upstream/README.zh-CN.md)运行原始 Rust 工作区作为对照，
 并通过适配后的集成测试、REPL 和手册示例检验 Rattle 可执行文件。它还会检查
