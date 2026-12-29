@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- On Linux, rjaq now reports invalid UTF-8 in a command-line argument
+  as a usage error. It exits with status 2 before `-o` or `-i` can create
+  or replace a file.
 - YAML output now quotes the exact string scalars `<<` and `=` so readers that
   resolve legacy merge or value tags preserve them as strings. Longer strings
   such as `<<x` and `a=b` remain plain.
