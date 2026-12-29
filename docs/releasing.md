@@ -92,6 +92,13 @@ python3 scripts/release.py dry-run "$tag" --brew-template /path/to/linuxbrew
 
 ## Check the upgrade evidence
 
+Use a full clone. Local verification follows each parent back to the first
+formula with a different version. The highest of those versions must match
+the latest reachable stable tag. Its URL and checksum must match the tagged
+formula. If a tag is missing, run `git fetch --tags origin` and check the
+history before retrying. Release CI also checks the latest published GitHub
+release for a new candidate.
+
 Before sealing the archive, `verify` runs the [upgrade comparison](../tests/upgrade.py)
 against the previous tag. It checks the old binary against that tag's formula
 before running it. Set `BEFORE` to a local copy to skip that download.
