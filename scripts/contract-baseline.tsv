@@ -89,6 +89,16 @@ src/ops.rt	rank	0	6	1	fcdacd3528682867bc6b542f822f26f1f27e62313efd3b9f762c44b6d9
 src/ops.rt	string_key	0	1	1	987bb066021251b154de682ee6dc64f5dac6b88c0ff22d3f1cee2c23c14ad229
 src/ops.rt	text_bytes	0	3	1	9cf9e5d478e1ee30abae7358c9ffe0d913eddad6e67d097c6b579bdae48154eb
 src/ops.rt	wide	0	3	0	73f95eedacf2dec87498c8e4dbc0d56d3e0ce5b0abd8700c5952c488d9516319
+src/output.rt	impl Printer::colored	0	1	1	19e6a9620dedb5797100f2467714228832cc057d3fb254d6ae982a146d1e9a4e
+src/output.rt	impl Printer::document	0	3	0	4dbb6ed8bffcf74caf8a9771429ad3f8028b1982ea74aa882ac747dfc39f5f7c
+src/output.rt	impl Printer::start_style	0	4	0	394b358d2ec1bdeceffb82253df8fa92090816514a6f7b6dfdb4c9e550f7eae9
+src/output.rt	impl Printer::token	0	3	0	3a9e612fbd20bcbdc01ac2fc309f3020549e5575679d4b4c5a26d17ba3523dc1
+src/output.rt	impl RecordError::message	0	2	0	7c4e904b1f12204b7ae33c547f6e2406e3bf37bc93ca90dd2e6187c502caa2be
+src/output.rt	nested	0	1	0	f1d0eb2d844a128943259e6bde5c9ee45639739262eb92855fd797456b9c998d
+src/output.rt	yaml_escape	0	1	1	1c8453fa63149409c65e4c0adef35b8715086f8d9bc1ce5279aaa892ddeb0446
+src/output.rt	yaml_explicit_key	0	1	0	b43d1f6ba131a5379092a1f8da90705a6d2fa8ecfc4b647fb5a3d4d4c5041d88
+src/output.rt	yaml_plain	0	3	0	a9bd6d814192d218f593ccd025d70f48d006b24341a5beae387e567bfe03adcc
+src/output/stage.rt	impl Stage::sorted	0	1	1	74d69fb7557b5b3b1a6c7ef82a5722f9ac9899d540ea2a5ff8d2fd5c8c0095bc
 src/planner/mode.rt	impl Mode::aggregate	0	4	1	9f3492e98865258efc72e8022418388036c7b1fc7d8dc0b6e93ea0c862ae7117
 src/planner/mode.rt	impl Mode::events	0	2	1	9632a19bc482cabcae4c764fe73cbc4571a01f82a7348b340772c1f134168eb8
 src/planner/mode.rt	impl Mode::group_decision	0	7	1	41e9c8a20ce5af1c8faa3b06ce3eebb8662e28c77e97a5ebc0410aabada0bca3
