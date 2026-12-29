@@ -138,11 +138,17 @@ cp out/contracts.tsv scripts/contract-baseline.tsv
 python3 scripts/contract_coverage.py --check
 ```
 
+例如，[`year_start`](../src/builtins/calendar.rt) 从 1970 年元旦算起，每年计 365 天，
+再加上两个元旦之前累计公历闰日数的差值。即使年份小于零，除法也向下取整。
+超出 −10001 到 10001 范围的年份取较近的端点。
+如果只把 2001 年元旦推迟一天，纪元和范围检查仍能通过，却会违反 `year_start`。
+
 ### 已验证的合约示例
 
 | 模块 | 合约覆盖范围 |
 | --- | --- |
 | [索引](../src/index.rt) | 正负偏移量、切片边界的饱和处理、组合枚举中的混合进制进位 |
+| [路径有符号索引](../src/eval/paths.rt) | 在 x86-64 上，适配函数会终止且不会触发 panic，返回的下标均在范围内，包括输入为 `i64::MIN` 时。有符号下标的具体映射另用测试核对。 |
 | [大整数数位](../src/bigint/limb.rt) | 十进制数字、按基数分解、算术运算范围、进位与借位 |
 | [大整数分块](../src/bigint/block.rt) | 用幽灵字段（ghost）约束双数位块的取值范围，验证加法、减法、十进制扩展和乘加运算的精确性 |
 | [游标](../src/cursor.rt) | 游标推进、边界饱和处理、解析深度 |

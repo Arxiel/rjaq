@@ -2370,6 +2370,34 @@ class Flags(unittest.TestCase):
             b.write_bytes(b'1')
             self.check(args, status=4, quiet=True)
 
+    def test_exit_status_counts_zero_byte_strings_across_files(self):
+        # A raw empty string and a filtered input both write zero bytes.
+        values = {0: (b'""\n', b""), 1: (b"false\n", b"false"), 4: (b"0\n", b"")}
+        for first, row in [(0, (0, 1, 0)), (1, (0, 1, 1)), (4, (0, 1, 4))]:
+            for second, status in zip((0, 1, 4), row):
+                with self.subTest(first=first, second=second), tempfile.TemporaryDirectory() as tmp:
+                    a, b, out = (Path(tmp, name) for name in ("a.json", "b.json", "out.json"))
+                    a.write_bytes(values[first][0])
+                    b.write_bytes(values[second][0])
+                    out.write_bytes(b"old")
+                    args = ["select(. != 0)", a, b]
+                    left, right = values[first][1], values[second][1]
+                    self.check(["-rje", *args], expected=left + right, status=status, quiet=True)
+                    self.check(["-rje", "-o", out, *args], status=status, quiet=True)
+                    self.assertEqual(out.read_bytes(), left + right)
+                    self.check(["-rje", "-i", *args], status=status, quiet=True)
+                    self.assertEqual((a.read_bytes(), b.read_bytes()), (left, right))
+
+    def test_exit_status_distinguishes_empty_files_from_failures(self):
+        query = "if . == 1 then halt(4) else . end"
+        for data, status in [(b"", 1), (b"1\n", 4), (b"[\n", 5)]:
+            with self.subTest(data=data), tempfile.TemporaryDirectory() as tmp:
+                a, b = Path(tmp, "a.json"), Path(tmp, "b.json")
+                a.write_bytes(b"false\n")
+                b.write_bytes(data)
+                self.check(["-rje", "-i", query, a, b], status=status, quiet=status != 5)
+                self.assertEqual((a.read_bytes(), b.read_bytes()), (b"false", data))
+
     def test_exit_status_with_file_replacement(self):
         def check(args, status, expected):
             p = subprocess.run([self.program, *args], input=b"", capture_output=True, timeout=10)
