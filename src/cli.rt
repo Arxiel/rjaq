@@ -1,6 +1,7 @@
 //! Command-line syntax and startup variables. Options can follow the filter.
 pub use crate::json::raw;
 use crate::json::{self, Value};
+use std::ffi::OsString;
 use std::fs;
 
 pub type Failure = (i32, String);
@@ -111,11 +112,11 @@ enum Arguments {
     Json,
 }
 
-fn decode_argument(arg: std::ffi::OsString) -> Result<String, String> {
+fn decode_argument(arg: OsString) -> Result<String, String> {
     arg.into_string().map_err(|_| "command-line argument is not valid UTF-8".to_string())
 }
 
-fn argument(args: &mut std::env::ArgsOs, option: &str) -> Result<String, String> {
+fn argument<I: Iterator<Item = OsString>>(args: &mut I, option: &str) -> Result<String, String> {
     args.next()
         .ok_or_else(|| format!("missing argument to {}", option))
         .and_then(decode_argument)
@@ -156,7 +157,7 @@ pub fn text_file(path: &str) -> Result<String, Failure> {
 // short aliases, and the option terminator belongs to the outer parser.
 macro_rules! declare_options {
     ($this:ident, $flag:ident, $args:ident, $($($name:literal)|+ => $action:expr,)+) => {
-        fn option(&mut $this, $flag: &str, $args: &mut std::env::ArgsOs) -> Result<(), String> {
+        fn option<I: Iterator<Item = OsString>>(&mut $this, $flag: &str, $args: &mut I) -> Result<(), String> {
             match $flag {
                 $($($name)|+ => $action,)+
                 _ => return Err(format!("unknown option: {}", $flag)),
@@ -185,6 +186,12 @@ impl Options {
     pub fn parse(&mut self) -> Result<(), String> {
         let mut args = std::env::args_os();
         args.next();
+        self.parse_args(args)
+    }
+
+    pub(crate) fn parse_args<I: Iterator<Item = OsString> + ExactSizeIterator + Drop>(
+        &mut self, mut args: I,
+    ) -> Result<(), String> {
         let standalone = args.len() == 1;
         let mut flags = true;
         while let Some(arg) = args.next() {

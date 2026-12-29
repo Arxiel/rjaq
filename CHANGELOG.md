@@ -13,6 +13,16 @@ where you can download the binaries and checksums. Dates are in UTC.
 - On Linux, rjaq now reports invalid UTF-8 in a command-line argument
   as a usage error. It exits with status 2 before `-o` or `-i` can create
   or replace a file.
+- YAML output now quotes the exact string scalars `<<` and `=` so readers that
+  resolve legacy merge or value tags preserve them as strings. Longer strings
+  such as `<<x` and `a=b` remain plain.
+- XML file output now rejects repeated or misplaced DOCTYPE nodes before replacing
+  or creating a destination. Standard output and `toxml` still allow fragments.
+- With `--max-group-bytes` and `--raw-output0`, a NUL in a staged string
+  no longer hides a grouped addition, field lookup or `--max-groups` error.
+  These failures exit with status 5 without emitting the staged results.
+  If grouping succeeds, the NUL still causes an output error with status 2
+  unless `-a` escapes it.
 - If reading a `.jq` dependency fails, `--json-errors` now identifies the
   resolved path of that dependency in `file`, including for nested imports.
 - `lgamma` now handles tiny nonzero inputs of either sign accurately and
