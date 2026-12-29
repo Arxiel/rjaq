@@ -418,6 +418,28 @@ class Flags(unittest.TestCase):
         self.check(["-c", '[mktime,strftime("%T%.f")]'], dates,
                    b'[1.2,"00:00:01.2"]\n[2.97733,"00:00:02.97733"]\n[1.999999,"00:00:01.999999999"]\n')
 
+    def test_local_date_arrays_across_offset_changes(self):
+        fmt = 'strflocaltime("%s %z %Z")'
+        query = f'{fmt}, (localtime | {fmt}), (localtime[:6] | {fmt}), (gmtime | strftime("%s %z %Z"))'
+        for zone, stamp, expected in [
+            ("America/New_York", 1710057600, "-0400 EDT"),
+            ("America/New_York", 1730619000, "-0500 EST"),
+            ("Europe/Berlin", 1711845000, "+0100 CET"),
+            ("Europe/Berlin", 1729985400, "+0200 CEST"),
+            ("Australia/Lord_Howe", 1712412900, "+1100 +11"),
+            ("Australia/Lord_Howe", 1728140400, "+1030 +1030"),
+            ("America/New_York", 2530771200, "-0400 EDT"),  # recurring rules in 2050
+            ("America/New_York", 2551332600, "-0500 EST"),
+            ("Asia/Kolkata", 1710023400, "+0530 IST"),
+        ]:
+            with self.subTest(zone=zone, stamp=stamp):
+                self.check(["-r", query], str(stamp).encode(),
+                           (f"{stamp} {expected}\n" * 3 + f"{stamp} +0000 UTC\n").encode(), TZ=zone)
+
+        # Keep the existing lookup for a missing hour and a repeated hour.
+        self.check(["-r", fmt], b"[2024,2,10,2,30,0] [2024,10,3,1,30,0]",
+                   b"1710055800 -0500 EST\n1730611800 -0400 EDT\n", TZ="America/New_York")
+
     def test_epoch_microseconds(self):
         # Keep exact microseconds while truncating finer timestamps toward zero.
         for sign, stamp in [(b"", b"1970-01-01T00:00:01.000001Z"),
