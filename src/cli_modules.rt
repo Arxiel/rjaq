@@ -132,9 +132,8 @@ impl Loader<'_> {
     // Record syntax errors at the point of parsing. Lookup, cycle and
     // recursive load errors must not acquire a location in the caller.
     fn header_error(&mut self, h: &Header, message: String) -> String {
-        if let Some(path) = self.active.last() {
-            *self.location = Some(h.location(Some(path.as_str()), 0));
-        }
+        let module = self.active.last().map(|path| path.as_str());
+        *self.location = Some(h.location(module, 0));
         message
     }
 
@@ -376,7 +375,7 @@ fn a_header_error_does_not_reuse_a_module_location() {
     let mut opts = Options::default();
     opts.filter = Some("include 0; .".to_string());
     assert!(load_located(&opts, &mut Vec::new(), &mut location).is_err());
-    assert!(location.is_none());
+    assert!(matches!(location, Some(Location { module: None, .. })));
 }
 
 fn search_paths(expr: &Expr, out: &mut Vec<String>) {

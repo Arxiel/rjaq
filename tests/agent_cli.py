@@ -1554,11 +1554,19 @@ class AgentCLI(unittest.TestCase):
                 ('include -In;', "expected digit at byte 15", 15),
                 ('include 0;', "expected a module path string", 14),
             ]:
-                broken.write_text("# 雪\n" + declaration, encoding="utf-8")
+                source = "# 雪\n" + declaration
+                broken.write_text(source, encoding="utf-8")
+                for mode in [[], ["--check"], ["--explain"]]:
+                    check(mode + [source], message, byte=byte)
+                    check(mode + ["-f", "./broken.jq"], message, file="./broken.jq", byte=byte)
                 for args in [["--check", "-f", "./driver.jq"], ["--explain", include],
                              ['import "middle" as m; m::wrapper'],
                              ['include "good"; import "broken" as b; b::answer']]:
                     check(args, message, file=str(broken), byte=byte)
+
+            # Once an include succeeds, a subsequent declaration still belongs to the entry.
+            query = 'include "good"; import "good" as ;'
+            check([query], "expected a module alias", byte=query.rindex(";"))
 
             # Lookup and cycle errors have no syntax position in a dependency.
             broken.write_text('include "absent";')
