@@ -37,6 +37,7 @@ src/cli_formats/cbor/digits.rt	binary	0	4	1	e07600195595f27e601b9f61e6fa3dee8d17
 src/cli_formats/cbor/digits.rt	decimal	0	6	1	684f7e844d958bbbfccdbb096eee0f610e740c79ea7b3f1616d5a8dc3d539725
 src/cli_formats/cbor/width.rt	decode	0	7	1	629eb1bf1953b48eec272963354de45b7bd67b8c893ce65484a73169906cdde8
 src/cli_formats/cbor/width.rt	encode	0	7	1	c5d24cdf46433a94265b6d728949df5c228ad31156aa314dcb66a06ac793f2c2
+src/cli_formats/rows.rt	pending_cr_counts	0	2	1	42b0b04c177bcfec9023f8cb46aa5b50c0234a71869f74e6e01f174f0411c100
 src/cli_formats/text/scalar_rules.rt	extend	0	6	1	85db660924b275afc8efb427591525dc2143827387c7197b312ace96c695dd77
 src/cli_formats/text/scalar_rules.rt	indent	0	7	1	a5d3753d7e617099c327f63b8cb4c6e08a2ee6540e5df18b5bafc9c4faff0387
 src/cursor.rt	advance	0	5	1	aa68805fa203465c01f5aca69194c4dee553a70c718e2b45c90ef80da874f621
@@ -46,6 +47,7 @@ src/eval/paths.rt	offset	0	1	1	c9502dff99a94672271257e8b06b0b385feb1b9bc1c3e79b4
 src/index.rt	clamp	0	5	1	6cc0d84f44f75f85dc37a0f415c1c4c8b99d49e744b663c28c2275a0d1659aeb
 src/index.rt	increment	0	4	1	442c4b976d3ab3b132bebe336cb8c0a381b972e420c83b1dee4943300c11c262
 src/index.rt	offset	0	6	1	438754759e1ad05aba334916ff1a66839adf649d5d9bd9f8396f6882d76c317a
+src/main.rt	file_exit_status	0	2	1	fd2ae99e58463cc77931bd0ab29c2756194e302f01a5770c12951074689fc3d3
 src/ops.rt	prefer_order	0	3	1	4898950e874973da52479322c033160cf3b62109e4b263083ba192a64b29d6ec
 src/planner/mode.rt	impl Mode::aggregate	0	4	1	9f3492e98865258efc72e8022418388036c7b1fc7d8dc0b6e93ea0c862ae7117
 src/planner/mode.rt	impl Mode::events	0	2	1	9632a19bc482cabcae4c764fe73cbc4571a01f82a7348b340772c1f134168eb8
