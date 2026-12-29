@@ -1459,6 +1459,34 @@ class AgentCLI(unittest.TestCase):
             p = run(self.program, ["--json-errors", *flags, query], data)
             self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
 
+    def test_group_cap_boundaries_and_input_priority(self):
+        query = "group_by(.) | map(length)"
+        for budget in ([], ["--max-group-bytes", "1024"]):
+            for cap, data, output, code in [
+                (None, b"1 2", b"[1,1]\n", None),
+                ("0", b"", b"[]\n", None),
+                ("0", b"1", b"", "group_limit_exceeded"),
+                ("2", b"1 1", b"[2]\n", None),
+                ("1", b"1 1", b"[2]\n", None),
+                ("1", b"1 1 2", b"", "group_limit_exceeded"),
+                ("1", b"1 2 [1,]", b"", "invalid_input"),
+            ]:
+                limit = [] if cap is None else ["--max-groups", cap]
+                with self.subTest(budget=budget, cap=cap, data=data):
+                    p = run(self.program, ["--json-errors", "-cs", *budget, *limit, query], data)
+                    self.assertEqual((p.returncode, p.stdout), (5 if code else 0, output))
+                    if code is None:
+                        self.assertEqual(p.stderr, b"")
+                        continue
+                    event = json.loads(p.stderr)
+                    category = "input" if code == "invalid_input" else "evaluation"
+                    self.assertEqual((event["category"], event["code"]), (category, code))
+                    if code == "invalid_input":
+                        self.assertEqual((event["line"], event["byte"]), (1, 7))
+                    else:
+                        self.assertEqual(event["message"],
+                                         f"streaming group limit exceeded (--max-groups {cap})")
+
     def test_single_row_byte_boundary(self):
         query = "group_by(.) | length"
         flags = ["--json-errors", "-cs", "--group-stats", "--max-group-bytes"]

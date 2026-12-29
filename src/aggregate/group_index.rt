@@ -309,7 +309,16 @@ fn within_limit(count: usize, max: usize) -> bool
     count < max
 }
 
-pub(super) fn check_room(count: usize, limit: Option<usize>) -> Result<(), Failure> {
+#[total]
+pub(super) fn check_room(count: usize, limit: Option<usize>) -> Result<(), Failure>
+    ensures unlimited { limit ≡ None → result ≡ Ok () }
+    ensures below { (max : usize) → limit ≡ Some max → count < max → result ≡ Ok () }
+    ensures full { (max : usize) → limit ≡ Some max → max ≤ count → result ≢ Ok () }
+    ensures failure {
+        (e : types.aggregate-failure-Failure) → result ≡ Err e →
+        e.status ≡ pos 5 × e.code ≡ Some "group_limit_exceeded"
+    }
+{
     if let Some(max) = limit && !within_limit(count, max) {
         return Err(Failure::coded(5, "group_limit_exceeded",
                                   format!("streaming group limit exceeded (--max-groups {})", max)));
@@ -370,4 +379,18 @@ fn radix_and_string_promotion_preserve_group_positions() {
     mixed.position(Value::Str("a".to_string()), None).unwrap();
     assert_eq!(mixed.position(Value::Bytes(vec![98]), Some(2)).unwrap(), 0);
     assert_eq!(mixed.order(), vec![1, 0]);
+}
+
+#[test]
+#[unconfined]
+fn group_cap_admits_only_counts_below_the_limit() {
+    for (count, limit) in [(0, None), (usize::MAX, None), (0, Some(1)), (1, Some(2))] {
+        assert!(check_room(count, limit).is_ok());
+    }
+    for (count, max) in [(0, 0), (1, 0), (1, 1), (2, 1)] {
+        let Err(failure) = check_room(count, Some(max)) else { panic!("admitted a new group"); };
+        assert_eq!(failure.status, 5);
+        assert_eq!(failure.code, Some("group_limit_exceeded"));
+        assert_eq!(failure.message, format!("streaming group limit exceeded (--max-groups {})", max));
+    }
 }

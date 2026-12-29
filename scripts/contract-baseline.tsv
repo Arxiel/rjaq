@@ -2,6 +2,8 @@ file	symbol	requires	ensures	total	declaration_sha256
 src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af3146527a0ec3396a29ac7daf87047f
 src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
 src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
+src/aggregate/failure.rt	impl Failure::coded	0	3	1	7da8125e3ed50c5b7e6d06f3b1bf0660dfcc0d1ecde1c9f8bbda0243ce4d715b
+src/aggregate/group_index.rt	check_room	0	4	1	b73ef029e719b1c3702acc4213de53883719a216e8ced0f955bcae4511efc651
 src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
 src/aggregate/spill.rt	fits	0	2	1	76cb12fec7c76d71b8699c2ba266928178ab509d31c16ed0ba9bde930257d168
 src/aggregate/winner.rt	position	0	2	1	64c0fb583522e6a6093dca014258d0efc5ca80e7904888cce3009d59f62fdee8

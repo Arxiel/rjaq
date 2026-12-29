@@ -10,7 +10,12 @@ pub(crate) struct Failure {
 }
 
 impl Failure {
-    pub(crate) fn coded(status: i32, code: &'static str, message: String) -> Self {
+    #[total]
+    pub(crate) fn coded(status: i32, code: &'static str, message: String) -> Self
+        ensures status_kept { result.status ≡ status }
+        ensures message_kept { result.message ≡ message }
+        ensures code_kept { result.code ≡ Some code }
+    {
         Self { status, message, code: Some(code) }
     }
 }
