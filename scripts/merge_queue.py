@@ -201,9 +201,14 @@ def pull_state(base, selection, batch, workflow, queue=None):
     query += " ".join(f"pr{n}:pullRequest(number:{n}) {{ {FIELDS} }}" for n in expected)
     if queue:
         # Read all PR states alongside the member reviews. A closed PR also blocks creation.
-        query += f' pullRequests(headRefName:"{queue}", states:[OPEN,CLOSED,MERGED], first:2) '
+        branch, staged = queue
+        query += f' queueRef:ref(qualifiedName:"refs/heads/{branch}") {{ target {{oid}} }}'
+        query += f' pullRequests(headRefName:"{branch}", states:[OPEN,CLOSED,MERGED], first:2) '
         query += '{ totalCount pageInfo {hasNextPage} nodes { ' + FIELDS + ' } }'
     data = api("graphql", query=query + " } }")
+    if queue:
+        tip = data["queueRef"]
+        require(tip and tip["target"]["oid"] == staged, "missing or changed queue branch")
     ref = data["defaultBranchRef"]
     require(ref["name"] == "main" and ref["target"]["oid"] == base, "main moved, stage a new batch")
     observed = {}
@@ -422,8 +427,7 @@ def run(args):
         require(args.pr > 0, "invalid batch PR")
         batch = (args.pr, sha(args.head), branch)
     strict_main(api("rules/branches/main"))
-    queue = branch if recovery else None
-    ready, push, history = state(base, selection, batch, queue=queue)
+    ready, push, history = state(base, selection, batch, queue=recovery)
     print(f"Main push CI https://github.com/{REPO}/actions/runs/{push[0]} (attempt {push[1]})")
     with tempfile.TemporaryDirectory(prefix="rjaq-queue-") as tmp:
         fetch(tmp, base, selection, batch, recovery)
@@ -451,7 +455,7 @@ def run(args):
             if not recovery:
                 other_heads(tmp, base, selection, head, batch)
             strict_main(api("rules/branches/main"))
-            current, ci, recent = state(base, selection, batch, before_write=True, queue=queue,
+            current, ci, recent = state(base, selection, batch, before_write=True, queue=recovery,
                                         check_history=check_history if recovery else None)
             require((current, ci) == (ready, push), "main push, reviews, checks or closing issues changed")
             return bool(recovery and recent["nodes"])
