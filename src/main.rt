@@ -720,7 +720,7 @@ fn cli(opts: &Options, report: &mut Diagnostic) -> Result<i32, Failure> {
     let expr = cli_modules::load_located(opts, &mut vars, &mut location).map_err(|e| {
         if let Some(loc) = location {
             if let Some(path) = loc.module { report.file = Some(path); }
-            report.byte = Some(loc.byte);
+            report.byte = loc.byte;
         }
         if e.0 == 2 { report.category = "io"; }
         e
