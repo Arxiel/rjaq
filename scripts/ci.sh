@@ -14,6 +14,7 @@ case ${1:-} in
         python3 scripts/check-dialect.py
         python3 scripts/check-readmes.py
         python3 scripts/doc_lengths.py
+        python3 scripts/contract_coverage.py --check
         exit 0
         ;;
     core|verify|bench) ;;
@@ -172,6 +173,7 @@ if [[ $1 == verify ]]; then
     sha256sum < "$reference" | sed 's/  -$/  jaq/' | tee -a "$reports/build.txt"
     # Run the remaining suites on the same verdict-checked executable.
     python3 scripts/check-dialect.py
+    python3 scripts/contract_coverage.py --check
     source scripts/cli-suites.sh
     run_cli_suites after-upstream "$program" --reference "$reference"
     echo 'CLI tests passed' | tee -a "$reports/build.txt"

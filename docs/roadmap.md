@@ -39,11 +39,16 @@ The new row limit warrants a minor release. Maintainers still need to
 [0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302) proposes faster single-core field selection,
 then opt-in parallel processing that preserves output and error order. Serial processing would remain the default.
 
+## Formal verification
+
+[Track seven rules](https://github.com/Constantine3/rjaq/issues/547) for dates, JSON, regex, writes, diagnostics and indexing.
+Start with the [contract inventory](https://github.com/Constantine3/rjaq/issues/548) and [CI regression checks](https://github.com/Constantine3/rjaq/issues/549).
+For each rule, [show that Rattle accepts the production code and rejects a specific defect](development.md#review-rattle-contracts).
+
 ## Contributing, checks and releases
 
 Pick a task from the [open issues](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue+is%3Aopen)
-and follow the [contribution guide](../CONTRIBUTING.md). The latest commit
-must pass [`checks` and `core`](../.github/workflows/ci.yml).
+and follow the [contribution guide](../CONTRIBUTING.md). The latest commit must pass [`checks` and `core`](../.github/workflows/ci.yml).
 See [upstream test coverage and replay instructions](../tests/upstream/README.md).
 Follow the [code of conduct](../CODE_OF_CONDUCT.md) and
 [report security issues privately](../SECURITY.md).
@@ -58,8 +63,7 @@ The [archive](ai-benchmarks.md) keeps earlier measurements and their test condit
 
 ## Long-term · Stability and support before 1.0
 
-These goals can ship independently across 0.x releases. Open an issue
-when a specific change has a testable outcome.
+These goals can ship independently across 0.x releases. Open an issue when a change has a testable outcome.
 
 - Define stable flags, output formats, exit statuses, diagnostic fields and
   memory limits. Link each guarantee to a test or example. Identify extensions
@@ -72,8 +76,7 @@ when a specific change has a testable outcome.
 - Measure bootstrap and proof times separately. Revisit
   macOS and Linux ARM64 once a verified toolchain is available. Record
   build, proof, test and installation results before adding platform support.
-- Further ideas include incremental parsing for other input formats and
-  REPL editing and completion.
+- Further ideas include incremental parsing for other input formats and REPL editing and completion.
 
 ## Released milestones
 

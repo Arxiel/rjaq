@@ -1,0 +1,65 @@
+file	symbol	requires	ensures	total	declaration_sha256
+src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af3146527a0ec3396a29ac7daf87047f
+src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
+src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
+src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
+src/aggregate/spill.rt	fits	0	2	1	76cb12fec7c76d71b8699c2ba266928178ab509d31c16ed0ba9bde930257d168
+src/aggregate/winner.rt	position	0	2	1	64c0fb583522e6a6093dca014258d0efc5ca80e7904888cce3009d59f62fdee8
+src/bigint/block.rt	add	0	2	1	bb82f7c9505ee739f94a1de9cfbc10533afbe26a0c4edbebf2024e310adfa730
+src/bigint/block.rt	append	0	3	1	50893eeff2b5d1b5ee3960a053a33461017c96d8212abf91a3849e57f217190a
+src/bigint/block.rt	decode	0	3	1	b7375f823ba193a85826a080667784dd26d6ab1a97180e43281c4dbb0d872c2c
+src/bigint/block.rt	from_digit	0	1	1	fb0f54d84d3337e83e7aaef19abeb6333b9225a4946b4cda3ca57b4e17fe1a9c
+src/bigint/block.rt	from_number	0	2	1	e6e3e504ed8bd8ac3ab2b11df61d837fbd09b73ceb6b63dd78078e8b2da0f7b1
+src/bigint/block.rt	multiply	0	2	1	ed25c554c64d602454c4ff88f908950d60960e698b4ac5b0756277776aeaf067
+src/bigint/block.rt	number	0	2	1	8dc1cfd892c6e6551a8b2988a68e2d7853f4a0cd896031cbc7f78a0adb86a63c
+src/bigint/block.rt	parse_step	0	2	1	21328d7a4276d7d2e97feb484056fd026585de35e86159bc9d267783c199853d
+src/bigint/block.rt	subtract	0	2	1	812603a4b107038fc2621d1d82b32635d4d9ff869fe562a32db367e5da8ed8fe
+src/bigint/block.rt	zero	0	1	1	4a1c4d097d873743508fffea55837881aca7cce68b8f2a049380aac43e3e0c8d
+src/bigint/limb.rt	add	1	3	1	14f5e5a46f749a2f2af2fbc21367c638162601b0e367fa2e37f5a8b87de6182a
+src/bigint/limb.rt	append	1	3	1	b93ab747a94c789dcd27c49f7b8caa56216d8b2f9973928e66e4cb156328099c
+src/bigint/limb.rt	digit	0	4	1	225ad8d70f7a93b1b88f5e79fc70d3879ef8f090349838d8658a1e47eaaa743c
+src/bigint/limb.rt	multiply	1	3	1	11c4ca0a714b70a7c7afb62166be9fd2d89329841d0df6a74f40721c11313142
+src/bigint/limb.rt	split	0	5	1	0619dd49f20d626570ba95c5cdbde042ec4cc0b5407b5d1a194a988c356362e7
+src/bigint/limb.rt	subtract	1	3	1	1dd996a34e6258e263ecf84460a68d3f450c71c93c1f0f5ae90e39838fc41338
+src/builtins/calendar.rt	days	0	5	1	b31312b50afbfb3c0c87f6f51bd5a02eab36cf0859bf399bcf0cf83c6dcf0e45
+src/builtins/calendar.rt	split	0	5	1	70b1a5704e668f9789772ffaa0c437496516bfa61ad6801314067887523a7f98
+src/builtins/calendar.rt	start	0	2	1	33e5da480d3bad3ee967229201765c6b127ccdf2da0a8c1200e3341e82ee33c4
+src/builtins/encoding.rt	hex_pair	0	17	1	14528b2afdf4cd75012e3c5c29c599e87d1a6bccf4e64fbca5a9bef1e9e02239
+src/builtins/encoding.rt	letter	1	6	1	287f3ba9e5253531bff1ad4e47fef346a3be4434641e3813e57250d51f24a11f
+src/builtins/encoding.rt	octets	1	9	1	03736623f1f6faded9c4860bcb75dbb4be575fb920c52b0c4b2f90f22abe9cba
+src/builtins/encoding.rt	sextets	0	6	1	f3140d63ae9b1c4ab2acddef909927d3809994a1d6a15f9c6e902f87bded0fc6
+src/builtins/encoding.rt	value	0	11	1	8b3cb4096fe01025a713b46d6d9dfa078cece297aba19dde3a98904302c61c1d
+src/builtins/progress.rt	after	0	6	1	84ee00e45dc027da0d960dea6ef129bf7a3a5fdf81628b5636e0c9adcb754dd2
+src/builtins/regex.rt	word_edges	0	4	1	1a8fcf7b50c0b6b872c48d5d7df9e36dd4557232593fd10f8955e906410d6b0f
+src/builtins/time.rt	impl Date::ordinal	0	1	0	d5657052d2e70eb6a872020535080c864ca9458fc49746fea841f1d4a7f7c0e1
+src/builtins/time.rt	impl Date::weekday	0	1	0	77dbfb54a4fcc0cddbf92f6c20c5552c1a43c147e42635d063bf4f8a0192d567
+src/cli_formats/cbor/digits.rt	binary	0	4	1	e07600195595f27e601b9f61e6fa3dee8d175bcd763b8215e8f085e0baea12fb
+src/cli_formats/cbor/digits.rt	decimal	0	6	1	684f7e844d958bbbfccdbb096eee0f610e740c79ea7b3f1616d5a8dc3d539725
+src/cli_formats/cbor/width.rt	decode	0	7	1	629eb1bf1953b48eec272963354de45b7bd67b8c893ce65484a73169906cdde8
+src/cli_formats/cbor/width.rt	encode	0	7	1	c5d24cdf46433a94265b6d728949df5c228ad31156aa314dcb66a06ac793f2c2
+src/cli_formats/text/scalar_rules.rt	extend	0	6	1	85db660924b275afc8efb427591525dc2143827387c7197b312ace96c695dd77
+src/cli_formats/text/scalar_rules.rt	indent	0	7	1	a5d3753d7e617099c327f63b8cb4c6e08a2ee6540e5df18b5bafc9c4faff0387
+src/cursor.rt	advance	0	5	1	aa68805fa203465c01f5aca69194c4dee553a70c718e2b45c90ef80da874f621
+src/cursor.rt	deeper	0	3	1	af72955dc284abd94f20533ae3bff061485f5086b0795626c2a62ed2660a7e2a
+src/eval/fold.rt	stream_sum	0	2	1	ff6fbd86c5f4fa6d2a249df439ff7e2fb697573434eb8f1aa51438479283e16a
+src/eval/paths.rt	offset	0	1	0	2f55e4c0cdb2be57b23c4b694c47cb3cd572a92f9702df98bbd81eb7a01af3de
+src/index.rt	clamp	0	5	1	6cc0d84f44f75f85dc37a0f415c1c4c8b99d49e744b663c28c2275a0d1659aeb
+src/index.rt	increment	0	4	1	442c4b976d3ab3b132bebe336cb8c0a381b972e420c83b1dee4943300c11c262
+src/index.rt	offset	0	6	1	438754759e1ad05aba334916ff1a66839adf649d5d9bd9f8396f6882d76c317a
+src/planner/mode.rt	impl Mode::aggregate	0	4	1	9f3492e98865258efc72e8022418388036c7b1fc7d8dc0b6e93ea0c862ae7117
+src/planner/mode.rt	impl Mode::events	0	2	1	9632a19bc482cabcae4c764fe73cbc4571a01f82a7348b340772c1f134168eb8
+src/planner/mode.rt	impl Mode::group_decision	0	7	1	41e9c8a20ce5af1c8faa3b06ce3eebb8662e28c77e97a5ebc0410aabada0bca3
+src/planner/mode.rt	impl Mode::projection	0	2	1	9fad792141113826d1d49fa6beb1e15c4c569ca2011d8269ae2f5497aaaa7dba
+src/planner/mode.rt	impl Mode::rejected_limit	0	5	1	6a5e27ec6d5057d0e9aa81bb3315f56ff2bd8ae51682fbc083ad1d218f062e75
+src/planner/mode.rt	impl Mode::summary	0	2	1	d9a21ff812edb1e96e4b0e9c53f9e602c5352e327a334e8e39ceb2dc2333d9a7
+src/quota.rt	step	0	7	1	838ef7ba2e9bdb2a45cd60de63f46cea64a91cfa71c4e6fca11b2fffa9d4d035
+src/unicode.rt	compose	0	8	1	0f39d0c1af244fa681d7532062ff818c46880204ed2770f30b8c0107cf37b1e5
+src/unicode.rt	extend	0	6	1	6524d8a6902481f6308090236976e69d160603600d7c021e9d44c9b681623f84
+src/unicode.rt	hex_digit	0	8	1	519d1835b6175f8cd5fb6b61212b9e53450b0e5148e78c00576ded495dc30ab2
+src/unicode.rt	is_high	0	3	1	e5c6a8cac297b5d4d5e9aad5f59ecff5583e9c87be54f632c7c01a3c1f1f6e6c
+src/bigint/block.rt	impl std :: marker :: Model for Block::ghost Block				8576908626f342b23c6f9d566a5278244924f0a0620cf52a4206c100a39fda11
+src/bigint/block.rt	impl std :: marker :: Model for Block::ghost Value				1991138bc448547872d78388a55cdb5a9f7df56aaa5821b8501c7b662101b5a8
+src/bigint/block.rt	impl std :: marker :: Model for Digit::ghost Digit				440528bfbb5bef14d27ba528d466c9639d03946dde62f03deeeb7b69c707e003
+src/bigint/block.rt	impl std :: marker :: Model for Digit::ghost Value				1991138bc448547872d78388a55cdb5a9f7df56aaa5821b8501c7b662101b5a8
+src/bigint/block.rt	struct Block::ghost bounded				4108928744d899effae6096cbee0fee8740a4d58ae2444d6dec3371c41df4415
+src/bigint/block.rt	struct Digit::ghost decimal				01c067b13695bc0a90e8306dc0a941201a4ff6d9e1c4e1dff6cbec73feae523f

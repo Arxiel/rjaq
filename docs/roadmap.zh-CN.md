@@ -37,6 +37,12 @@
 [0.20.0 · 按序处理 JSONL · #302](https://github.com/Constantine3/rjaq/issues/302) 提议先加快单核字段提取，
 再提供可选的多核并行处理。并行处理须保持输出和错误的顺序，默认仍采用串行处理。
 
+## 形式化验证
+
+[跟踪七项规则](https://github.com/Constantine3/rjaq/issues/547)，涉及日期、JSON、正则表达式、写入、诊断与索引。
+先完成[合约统计](https://github.com/Constantine3/rjaq/issues/548)和 [CI 防退化检查](https://github.com/Constantine3/rjaq/issues/549)。
+每项规则均须[验证 Rattle 能通过生产代码的证明，并拒绝一个具体的错误实现](development.zh-CN.md#审查-rattle-合约)。
+
 ## 贡献、检查与发布
 
 从[开放的议题](https://github.com/Constantine3/rjaq/issues?q=is%3Aissue+is%3Aopen)中选择任务，

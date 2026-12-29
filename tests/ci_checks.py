@@ -1055,7 +1055,8 @@ def main():
     subprocess.run([sys.executable, ROOT / "tests/build_comparison_checks.py"], check=True)
     check_floating_answers()
     for suite in ("stable_checks", "stable_evidence_checks", "stable_report_checks",
-                  "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks"):
+                  "benchmark_history_checks", "benchmark_sections_checks", "doc_lengths_checks",
+                  "contract_checks"):
         subprocess.run([sys.executable, ROOT / f"tests/{suite}.py"], check=True)
     subprocess.run([sys.executable, ROOT / "tests/verify_checks.py"], check=True)
     with tempfile.TemporaryDirectory(prefix="rjaq-checks-") as tmp:
@@ -1073,6 +1074,14 @@ def main():
             return log
 
         log = check(0, "Benchmark charts are up to date")
+        if "Rattle production contracts" not in log:
+            raise AssertionError("ci.sh check skipped the contract inventory")
+        cursor = work / "src/cursor.rt"
+        original = cursor.read_text(encoding="utf-8")
+        # A tautology leaves the source totals and the clause name unchanged.
+        cursor.write_text(original.replace("result ≤ end", "result ≤ result", 1), encoding="utf-8")
+        check(1, "Rattle contract mismatch")
+        cursor.write_text(original, encoding="utf-8")
         if "Documentation length by locale" not in log:
             raise AssertionError("ci.sh check skipped the length report")
         register = work / "scripts/doc-pages.json"

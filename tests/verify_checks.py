@@ -86,7 +86,8 @@ driver.expected_suites = lambda **options: {'jaq/tests/repl.exp': (1, 1)}
 raise SystemExit(driver.main())
 """)
         self.cli = "cli flags agent_cli streaming spill repl codecs roundtrip integers builtins semantics unicode".split()
-        for name in [*self.cli, "builtin_differential", "filters", "differential", "../scripts/check-dialect"]:
+        for name in [*self.cli, "builtin_differential", "filters", "differential", "../scripts/check-dialect",
+                     "../scripts/contract_coverage"]:
             (tests / (name + ".py")).write_text("""
 import json, os, sys
 from pathlib import Path
@@ -114,6 +115,7 @@ if name == os.environ['FAIL']:
         for reference in ("", self.explicit):
             with self.subTest(reference=reference):
                 calls = self.dispatch("./scripts/ci.sh", "verify", reference=reference)
+                self.assertEqual([args for name, *args in calls if name == "contract_coverage"], [["--check"]])
                 filters = [args for name, *args in calls if name == "filters"]
                 self.assertEqual(len(filters), 1, filters)
                 args, = filters
@@ -131,7 +133,7 @@ if name == os.environ['FAIL']:
         calls = self.dispatch("./scripts/ci.sh", "verify", fail="inventory")
         self.assertFalse(any(name == "filters" for name, *_ in calls))
         self.assertNotIn("CLI tests passed", (self.work / "reports/build.txt").read_text())
-        for failure in ("filters", "builtin_differential"):
+        for failure in ("contract_coverage", "filters", "builtin_differential"):
             calls = self.dispatch("./scripts/ci.sh", "verify", fail=failure)
             self.assertEqual(calls[-1][0], failure)
             self.assertNotIn("CLI tests passed", (self.work / "reports/build.txt").read_text())

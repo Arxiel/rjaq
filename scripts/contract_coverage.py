@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+import difflib
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+BASELINE = ROOT / "scripts/contract-baseline.tsv"
 
 # Group balanced delimiters so a clause, function body or macro is one item.
 # Preserve literal tokens in declarations, but never scan their contents as code.
@@ -87,10 +89,16 @@ def declaration(items, start):
     raise ValueError(f"incomplete {items[start]} declaration")
 
 
+def digest(tokens):
+    declaration = json.dumps(tokens, ensure_ascii=False)
+    return hashlib.sha256(declaration.encode()).hexdigest()
+
+
 def inventory(root):
     """Follow module edges from main.rt, carrying the test scope into child files."""
     modules = {}
     functions = {}
+    ghosts = {}
 
     def module(path, test):
         file = path.relative_to(root).as_posix()
@@ -137,7 +145,7 @@ def inventory(root):
                 continue
             conditional = "cfg" in attrs or "test" in attrs
             if conditional and word[0] != "{" and word not in (
-                    "const", "static", "struct", "enum", "use", "impl", "fn", "mod", "trait"):
+                    "const", "static", "struct", "enum", "use", "impl", "fn", "mod", "trait", "ghost"):
                 raise ValueError(f"unsupported test-only item {word}")
             excluded = test or conditional
             attributes, attrs = attrs, []
@@ -147,9 +155,23 @@ def inventory(root):
                 i = end + 1
             elif word == "macro_rules" and items[i + 1] == "!":
                 i += 4  # macro_rules ! name { ... }
-            elif word == "!" and i + 1 < len(items) and isinstance(items[i + 1], tuple):
-                i += 2  # macro invocation
-            elif word in ("fn", "mod", "impl", "trait"):
+            elif (isinstance(word, str) and word.isidentifier() and i + 2 < len(items)
+                  and word not in ("if", "while", "return", "match", "let", "else")
+                  and items[i + 1] == "!" and isinstance(items[i + 2], tuple)):
+                i += 3  # macro invocation
+            elif word == "ghost" and i + 2 < len(items) and items[i + 2] in (":", "="):
+                # A weaker field invariant or a changed Model can alter an
+                # unchanged postcondition. Track these separately from functions.
+                if items[i + 3][0] != "{":
+                    raise ValueError("unsupported ghost definition")
+                if not excluded:
+                    symbol = "::".join((*scope, "ghost " + items[i + 1]))
+                    key = (file, symbol)
+                    if key in ghosts:
+                        raise ValueError(f"ambiguous definition {symbol}")
+                    ghosts[key] = dict(file=file, symbol=symbol, sha256=digest(items[i:i + 4]))
+                i += 4
+            elif word in ("fn", "mod", "impl", "trait", "struct", "enum"):
                 if word == "fn" and items[i + 1][0] == "(":
                     i += 2  # function pointer type
                     continue
@@ -160,7 +182,7 @@ def inventory(root):
                     child = directory / (name + ".rt")
                     module(child if child.exists() else directory / name / "mod.rt", excluded)
                 elif body != ";":
-                    if word in ("impl", "trait"):
+                    if word in ("impl", "trait", "struct", "enum"):
                         name = scope_name(items[i:end])
                     nested = (*scope, name)
                     if word == "fn" and not excluded:
@@ -173,8 +195,7 @@ def inventory(root):
                                    ensures=counts["ensures"], total=total)
                         if counts or total:
                             effects = sorted(EFFECTS.intersection(attributes))
-                            header = json.dumps([effects, items[i:end]], ensure_ascii=False)
-                            row["sha256"] = hashlib.sha256(header.encode()).hexdigest()
+                            row["sha256"] = digest([effects, items[i:end]])
                         functions[key] = row
                         modules[file].append(row)
                     if word != "fn" or not excluded:
@@ -193,7 +214,7 @@ def inventory(root):
     all_rows = [functions[k] for k in sorted(functions)]
     return dict(schema=1, production=summary(all_rows),
                 modules={k: summary(modules[k]) for k in sorted(modules)},
-                functions=all_rows)
+                functions=all_rows, ghosts=[ghosts[k] for k in sorted(ghosts)])
 
 
 def summary(rows):
@@ -204,14 +225,46 @@ def summary(rows):
     return counts
 
 
+def baseline(report):
+    # No line numbers or body hashes. Require review for edits to the guarantee
+    # even when a different clause or method would bring the totals back up.
+    lines = ["file\tsymbol\trequires\tensures\ttotal\tdeclaration_sha256\n"]
+    for r in report["functions"]:
+        if "sha256" in r:
+            lines.append(f"{r['file']}\t{r['function']}\t{r['requires']}\t{r['ensures']}\t"
+                         f"{int(r['total'])}\t{r['sha256']}\n")
+    for r in report["ghosts"]:
+        lines.append(f"{r['file']}\t{r['symbol']}\t\t\t\t{r['sha256']}\n")
+    return "".join(lines)
+
+
+def check(report, path):
+    actual = baseline(report)
+    expected = path.read_bytes().decode("utf-8")
+    if expected != actual:
+        diff = difflib.unified_diff(expected.splitlines(keepends=True), actual.splitlines(keepends=True),
+                                    fromfile=path.name, tofile="current declarations", n=0)
+        sys.stderr.writelines(diff)
+        raise ValueError("Rattle contract mismatch. Restore lost guarantees or review the "
+                         "baseline diff (docs/development.md).")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="include per-module and per-function data")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--json", action="store_true", help="include per-module and per-function data")
+    mode.add_argument("--baseline", action="store_true", help="print a proposed baseline for review")
+    mode.add_argument("--check", action="store_true", help="check the reviewed declarations")
     args = parser.parse_args()
     try:
         report = inventory(ROOT)
+        if args.check:
+            check(report, BASELINE)
     except (OSError, ValueError, IndexError) as error:
         sys.exit(f"Contract inventory failed: {error}")
+    if args.baseline:
+        sys.stdout.write(baseline(report))
+        return
     if args.json:
         print(json.dumps(report, indent=2))
         return
@@ -222,6 +275,7 @@ def main():
     print(f"  ensures   {stats['with_ensures']}/{count} functions ({share}), {stats['ensures']} clauses")
     print(f"  requires  {stats['with_requires']}/{count} functions, {stats['requires']} clauses")
     print(f"  #[total]  {stats['total']}/{count} functions")
+    print(f"  ghost     {len(report['ghosts'])} named fields and model definitions")
     print("Counts describe explicit declarations only. Proof obligations are checked separately.")
 
 

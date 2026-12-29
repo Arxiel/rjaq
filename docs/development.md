@@ -124,6 +124,49 @@ At [9684458](https://github.com/Constantine3/rjaq/commit/9684458d1b9a8b1daf2d033
 annotations and 218 `ensures` clauses across `src/`. Each operation can
 generate additional proof obligations.
 
+### Review Rattle contracts
+
+Count production functions with explicit `ensures`, `requires` and `#[total]`.
+The share with postconditions measures declarations. It says nothing about
+how much behavior they specify or how many automatic checks Rattle performs.
+The offline inventory follows modules from `src/main.rt` and counts written
+function bodies, including nested functions and default methods. It excludes
+tests and their helpers, declarations without bodies and macro expansions.
+
+```sh
+python3 scripts/contract_coverage.py
+python3 scripts/contract_coverage.py --json
+python3 scripts/contract_coverage.py --check
+```
+
+The JSON report includes files and qualified function names. Both `checks`
+and release verification compare declarations with the reviewed baseline.
+A change to a signature, clause or termination claim can fail the check
+even if the totals stay constant. The baseline also covers named `ghost`
+fields and model definitions. Pure formatting and function body edits do
+not require a new baseline. `core` checks the proofs and runs the tests.
+
+For a deliberate contract change, generate a proposal. `diff` exits with
+status 1 when the files differ.
+
+```sh
+mkdir -p out
+python3 scripts/contract_coverage.py --baseline > out/contracts.tsv
+diff -u scripts/contract-baseline.tsv out/contracts.tsv
+```
+
+Read the source diff for every changed row. Identify the caller that relies
+on the guarantee and check for narrower inputs or weaker results. A matching
+digest cannot establish that a formula is useful. For each [tracked rule](https://github.com/Constantine3/rjaq/issues/547),
+prove the production code, cover boundary cases in a regression test and
+show that a faulty copy fails the intended proof obligation. Include the
+evidence in the PR. Only copy the reviewed proposal after checking the diff.
+
+```sh
+cp out/contracts.tsv scripts/contract-baseline.tsv
+python3 scripts/contract_coverage.py --check
+```
+
 ### Examples of checked contracts
 
 | Module | Contract coverage |
