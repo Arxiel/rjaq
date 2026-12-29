@@ -3,6 +3,7 @@ src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af314652
 src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
 src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
 src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
+src/aggregate/spill.rt	can_index_count	0	2	1	cc04f4eac1f3de67f77de9b8af03947c2ebd6064189a31df2e62ee81bfb304cd
 src/aggregate/spill.rt	fits	0	2	1	76cb12fec7c76d71b8699c2ba266928178ab509d31c16ed0ba9bde930257d168
 src/aggregate/winner.rt	position	0	2	1	64c0fb583522e6a6093dca014258d0efc5ca80e7904888cce3009d59f62fdee8
 src/bigint/block.rt	add	0	2	1	bb82f7c9505ee739f94a1de9cfbc10533afbe26a0c4edbebf2024e310adfa730
