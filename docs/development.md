@@ -371,8 +371,19 @@ and `prlimit`. Set `BEFORE` and `AFTER` to trusted executables. Supply the
 full source commit for each in `OLD_SHA` and `NEW_SHA`, even if both print
 the same version. Set `OLD_HASH` and `NEW_HASH` to the corresponding
 executable SHA-256 digests from the release or verified build. The runner
-checks both files before the version probes and again after the last case.
+checks both digests before the version probes and after the last case.
 Use a new output file for every run.
+
+Before hashing, the runner records each resolved file's device, inode,
+size, modification time and status change time. It compares both files
+with these records before and after each digest, version probe, warm-up
+and measured call. The checks run outside the timer. A detected change
+stops the run without publishing a report and identifies the side and
+phase. Restoring the original bytes can still leave a different change
+time. These checks cannot detect a temporary swap that leaves no observable
+metadata difference, such as moving a parent directory aside and restoring
+it between checks. Keep the programs in a stable directory dedicated to
+the comparison.
 
 ```sh
 python3 scripts/compare_builds.py run \

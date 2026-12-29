@@ -26,6 +26,7 @@ src/builtins/calendar.rt	split	0	5	1	70b1a5704e668f9789772ffaa0c437496516bfa61ad
 src/builtins/calendar.rt	start	0	5	1	4001f742d35a6995aa5925dc8a0546fe0f5d0f947d0540e7b9dd2beba1ddf3b0
 src/builtins/encoding.rt	hex_pair	0	17	1	14528b2afdf4cd75012e3c5c29c599e87d1a6bccf4e64fbca5a9bef1e9e02239
 src/builtins/encoding.rt	letter	1	6	1	287f3ba9e5253531bff1ad4e47fef346a3be4434641e3813e57250d51f24a11f
+src/builtins/encoding.rt	nonzero_padding	0	1	1	ddc5b5118c8167db9603ef26932e5807a139172b83d746c676152bd573cb3bbc
 src/builtins/encoding.rt	octets	1	9	1	03736623f1f6faded9c4860bcb75dbb4be575fb920c52b0c4b2f90f22abe9cba
 src/builtins/encoding.rt	sextets	0	6	1	f3140d63ae9b1c4ab2acddef909927d3809994a1d6a15f9c6e902f87bded0fc6
 src/builtins/encoding.rt	value	0	11	1	8b3cb4096fe01025a713b46d6d9dfa078cece297aba19dde3a98904302c61c1d
