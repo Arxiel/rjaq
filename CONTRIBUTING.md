@@ -173,6 +173,19 @@ For a focused check, run `python3 tests/agent_cli.py ./bazel-bin/rjaq`.
 Use `./scripts/test.sh` for broader coverage. The [development guide](docs/development.md#tests)
 explains how to compare results with jq and jaq.
 
+To cite extra CLI tests in a PR review, reserve a clean checkout and its
+build output directory for one run. Record the commit and tree with
+`git rev-parse HEAD 'HEAD^{tree}'`. For a test merge also record the base
+and PR head. Wait for `core` to pass, then confirm the same commit, tree
+and clean checkout. A missing, interrupted or different run cannot support
+the review. Two stale files can pass `cmp`.
+
+Run `cmp bazel-bin/rjaq bazel-bin/rjaq.verdict`. On success, copy the CLI
+bytes to a fresh directory for this run and record the copy's SHA-256.
+Run the extra tests against that copy. Check its digest before and after
+testing and discard the results if it changes. Cite the commit, tree,
+digest, command and outcome. Different trees can produce identical bytes.
+
 ### Replay the long-log checks
 
 Hosted `core` reuses the proof-checked CLI. To run just its 61 long-log
