@@ -340,39 +340,62 @@ sys.exit({status})""", "0.17.0")
             self.assertEqual(row["before_errors"], [])
             self.assertTrue(row["after_errors"])
 
-    def test_blank_messages_and_private_prose(self):
-        def diag(name, message):
+    def message_program(self, name, case, message, *, legacy=False, escaped=False):
+        if case == "invalid_filter":
             event = dict(kind="diagnostic", category="compile", code="invalid_filter",
                          byte=2, status=3, message=message, future="secret")
-            return self.program(name, f"""if sys.argv[1:] == ['--check', '-n', 'true']:
-    sys.exit()
-print({json.dumps(event, ensure_ascii=False)!r}, file=sys.stderr)
-sys.exit(3)""", "0.17.0")
-
-        def seq(name, message):
-            line = json.dumps([message, [1]], ensure_ascii=False).encode("utf-8")
+            payload = (json.dumps(event, ensure_ascii=escaped) + "\n").encode()
+            body = f"sys.stderr.buffer.write({payload!r})\nsys.exit(3)"
+        else:
+            self.assertEqual(case, "stream-errors")
+            line = json.dumps([message, [1]], ensure_ascii=escaped).encode()
             payload = b"\x1e[[0],1]\n\x1e" + line + b"\n\x1e[[],2]\n"
-            return self.program(name, f"""if sys.argv[1:] == ['--check', '-n', 'true']:
-    sys.exit()
-sys.stdout.buffer.write({payload!r})""", "0.17.0")
+            body = f"sys.stdout.buffer.write({payload!r})"
+        if legacy:
+            return self.legacy_program(name, body), payload
+        check = "if sys.argv[1:] == ['--check', '-n', 'true']: sys.exit()\n"
+        return self.program(name, check + body, "0.17.0"), payload
 
-        good_diag = diag("good-diag", "secret compile failure")
-        intl_diag = diag("intl-diag", " \tエラー: 無効なフィルタ\u3000 ")
-        self.assertEqual(self.check(good_diag, intl_diag, "invalid_filter", 0)[0]["outcome"], "pass")
-        blank_diag = diag("blank-diag", " \t\u3000")
-        row, replay = self.check(good_diag, blank_diag, "invalid_filter", 1)
-        self.assertEqual(row["before_errors"], [])
-        self.assertEqual(row["after_errors"], ["stderr[1].message"])
-        self.assertIn(b"secret compile failure", bytes.fromhex(replay["before"]["stderr_hex"]))
+    def test_blank_messages_and_private_prose(self):
+        for case, stream, field, translated in [
+            ("invalid_filter", "stderr", "stderr[1].message", " \tエラー: 無効なフィルタ\u3000 "),
+            ("stream-errors", "stdout", "stdout[2].message", " \t错误：无效输入\u3000 "),
+        ]:
+            good, raw = self.message_program("good", case, "secret failure")
+            intl, _ = self.message_program("intl", case, translated)
+            self.assertEqual(self.check(good, intl, case, 0)[0]["outcome"], "pass")
+            blank, _ = self.message_program("blank", case, " \t\u3000")
+            row, replay = self.check(good, blank, case, 1)
+            self.assertEqual(row["before_errors"], [])
+            self.assertEqual(row["after_errors"], [field])
+            self.assertEqual(bytes.fromhex(replay["before"][stream + "_hex"]), raw)
 
-        good_seq = seq("good-seq", "secret parse failure")
-        intl_seq = seq("intl-seq", " \t错误：无效输入\u3000 ")
-        self.assertEqual(self.check(good_seq, intl_seq, "stream-errors", 0)[0]["outcome"], "pass")
-        blank_seq = seq("blank-seq", " \t\u3000")
-        row, replay = self.check(good_seq, blank_seq, "stream-errors", 1)
-        self.assertEqual(row["before_errors"], [])
-        self.assertEqual(row["after_errors"], ["stdout[2].message"])
-        self.assertIn(b"secret parse failure", bytes.fromhex(replay["before"]["stdout_hex"]))
+    def test_decoded_message_surrogates(self):
+        for case, stream, field in [("invalid_filter", "stderr", "stderr[1].message"),
+                                    ("stream-errors", "stdout", "stdout[2].message")]:
+            # Exercise legacy and agent validation on opposite sides of each replay.
+            for text, escaped in [("🚀", True), ("🚀", False), ("输入错误", False), (r"\ud800", False)]:
+                with self.subTest(case=case, text=text, escaped=escaped):
+                    before, _ = self.message_program("before", case, text, legacy=True, escaped=escaped)
+                    after, _ = self.message_program("after", case, text, escaped=escaped)
+                    self.assertEqual(self.check(before, after, case, 0)[0]["outcome"], "pass")
+
+            for shape, bad in [("high", "\ud800"), ("low", "\udc00"),
+                               ("embedded", "secret\ud800text"), ("reversed", "\udc00\ud800")]:
+                for affected in ("before", "after", "both"):
+                    with self.subTest(case=case, shape=shape, affected=affected):
+                        left = affected in ("before", "both")
+                        right = affected in ("after", "both")
+                        before, first = self.message_program("before", case, bad if left else "secret",
+                                                             legacy=True, escaped=True)
+                        after, second = self.message_program("after", case, bad if right else "secret",
+                                                             escaped=True)
+                        row, replay = self.check(before, after, case, 1)
+                        self.assertEqual(row["before_errors"], [field] if left else [])
+                        self.assertEqual(row["after_errors"], [field] if right else [])
+                        self.assertNotIn(json.dumps(bad), json.dumps(row))
+                        self.assertEqual(bytes.fromhex(replay["before"][stream + "_hex"]), first)
+                        self.assertEqual(bytes.fromhex(replay["after"][stream + "_hex"]), second)
 
     def test_transitions_only_match_exact_files_case_and_versions(self):
         def build(version, data):
