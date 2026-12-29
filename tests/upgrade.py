@@ -305,6 +305,9 @@ def compare(case, programs, builds, out, timeout, allow_known):
         replay = dict(args=case.args, stdin_hex=case.data.hex(), initial_hex=file_bytes(case.initial),
                       before=snapshot(actual[0]), after=snapshot(actual[1]),
                       expected_before=snapshot(expected[0]), expected_after=snapshot(expected[1]))
+        if case.unread_stdin:
+            replay["before"]["stdin_unread"] = actual[0].stdin_unread
+            replay["after"]["stdin_unread"] = actual[1].stdin_unread
         if case.initial_modes:
             replay.update(initial_modes=case.initial_modes, readback_args=case.readback)
         write_json(out / (case.name + ".json"), replay)
