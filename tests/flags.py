@@ -699,6 +699,16 @@ class Flags(unittest.TestCase):
             self.assertEqual(source.read_bytes(), block)
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
+    def test_yaml_quotes_legacy_merge_and_value_scalars(self):
+        data = b'{"<<":{"n":1},"=":"=","merge":"<<x","equal":"a=b"}'
+        block = b'---\n"<<":\n  n: 1\n"=": "="\nmerge: <<x\nequal: a=b\n...\n'
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["-c", "--to", "yaml", "."], data,
+                   b'---\n{"<<": {n: 1}, "=": "=", merge: <<x, equal: a=b}\n...\n')
+        self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+        self.check(["-j", "toyaml"], b'["<<","=","<<x","a=b"]',
+                   b'["<<", "=", <<x, a=b]')
+
     def test_yaml_root_punctuation(self):
         # A root string stays outside flow collections even with -c or toyaml.
         for text in (b"Sure?", b"?x", b":x", b"a?b"):

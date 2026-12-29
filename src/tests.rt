@@ -409,6 +409,19 @@ fn yaml_preserves_string_keys_and_values() {
 
 #[test]
 #[unconfined]
+fn yaml_quotes_legacy_merge_and_value_scalars() {
+    let data = r#"{"<<":{"n":1},"=":"=","merge":"<<x","equal":"a=b"}"#;
+    check(
+        "toyaml",
+        data,
+        &[r#""{\"<<\": {n: 1}, \"=\": \"=\", merge: <<x, equal: a=b}""#],
+    );
+    check("toyaml | fromyaml", data, &[data]);
+    check("toyaml | fromyaml", r#"["<<","=","<<x","a=b"]"#, &[r#"["<<","=","<<x","a=b"]"#]);
+}
+
+#[test]
+#[unconfined]
 fn toml_preserves_empty_keys() {
     for data in [
         r#"{"":1}"#,

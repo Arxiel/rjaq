@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- YAML output now quotes the exact string scalars `<<` and `=` so readers that
+  resolve legacy merge or value tags preserve them as strings. Longer strings
+  such as `<<x` and `a=b` remain plain.
 - XML file output now rejects repeated or misplaced DOCTYPE nodes before replacing
   or creating a destination. Standard output and `toxml` still allow fragments.
 - With `--max-group-bytes` and `--raw-output0`, a NUL in a staged string
