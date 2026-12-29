@@ -433,27 +433,46 @@ fn flush_text(out: &mut String, text: &mut String) {
     }
 }
 
-// Like write, flatten arrays at the document level. Stop at elements:
-// their children cannot be roots of the same document. XML S is the only
-// character data permitted outside the document element. References and
-// CDATA are not part of S, even when they represent whitespace.
-pub(crate) fn document_level(v: &Value, count: &mut usize) -> bool {
+// Only element children can contain more nodes. Attribute values and
+// strings such as a comment containing "<?xml" are not declarations.
+fn contains_declaration(v: &Value) -> bool {
+    match v {
+        Value::Array(items) => items.iter().any(contains_declaration),
+        Value::Object(fields) => get(fields, "xmldecl").is_some()
+            || get(fields, "c").is_some_and(contains_declaration),
+        _ => false,
+    }
+}
+
+// Like write, flatten arrays at the document level. Empty arrays and empty
+// strings do not use up the position for a leading declaration.
+pub(crate) fn document_level(v: &Value, count: &mut usize, started: &mut bool) -> Result<(), &'static str> {
+    const DECL: &str = "XML declaration must be at the beginning of the file";
+    const TEXT: &str = "cannot write character data outside the XML root element";
     match v {
         Value::Array(items) => {
             for item in items.iter() {
-                if !document_level(item, count) { return false; }
+                document_level(item, count, started)?;
                 if *count > 1 { break; }
             }
-            true
         }
-        Value::Object(fields) if get(fields, "t").is_some() => {
-            *count = count.saturating_add(1);
-            true
+        Value::Object(fields) => {
+            if get(fields, "t").is_some() {
+                *count = count.saturating_add(1);
+                if get(fields, "c").is_some_and(contains_declaration) { return Err(DECL); }
+            } else if *started && get(fields, "xmldecl").is_some() {
+                return Err(DECL);
+            } else if get(fields, "cdata").is_some() {
+                return Err(TEXT);
+            }
+            *started = true;
         }
-        Value::Object(fields) => !matches!(fields.as_slice(), [(tag, _)] if tag == "cdata"),
-        Value::Str(text) => text.chars().all(space),
-        _ => false,
+        // Only literal XML S is allowed outside the root, even when a
+        // reference or CDATA would represent whitespace.
+        Value::Str(text) if text.chars().all(space) => *started |= !text.is_empty(),
+        _ => return Err(TEXT),
     }
+    Ok(())
 }
 
 fn write(out: &mut String, pending: &mut String, v: &Value) -> Result<(), String> {
