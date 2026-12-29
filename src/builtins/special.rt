@@ -200,6 +200,18 @@ fn gamma_real(x: Real, log: bool) -> Real {
             return if log { result.ln() } else { result };
         }
     }
+    if log {
+        // For subnormal x, log|Gamma(1+x)| is negligible. Reflection
+        // would lose significant bits when rounding pi*x.
+        if x.abs() < Real::new(f64::MIN_POSITIVE) {
+            return -x.abs().ln();
+        }
+        // ln(x) < 1024 for every finite positive f64. Where x*ln(x)
+        // could overflow, the smaller Stirling terms are below one ulp.
+        if x > Real::new(f64::MAX) / 1024.0 {
+            return x * (x.ln() - 1.0);
+        }
+    }
     let (magnitude, sign): (Real, Real) = if x >= 0.5 {
         (log_gamma_positive(x), 1.0)
     } else {
