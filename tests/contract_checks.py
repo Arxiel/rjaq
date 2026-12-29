@@ -224,6 +224,12 @@ class CoverageChange(unittest.TestCase):
                     delta.compare(ratio(*old), ratio(*new))
         self.assertIn("66/1109 (5.95%) -> 66/1110 (5.95%)", log.getvalue())
 
+    def test_required_comparison(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        checks = workflow.split("\n  checks:\n", 1)[1].split("\n  core:\n", 1)[0]
+        self.assertIn("          fetch-depth: 2\n", checks)
+        self.assertIn("          ./scripts/ci.sh check\n          python3 scripts/contract_delta.py --ci\n", checks)
+
     def test_event_identity(self):
         a, b, c, d = (x * 40 for x in "abcd")
         pr = {"pull_request": {"base": {"sha": a}, "head": {"sha": b}}}
