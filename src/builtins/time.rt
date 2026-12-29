@@ -828,7 +828,7 @@ fn parse(input: &str, fmt: &str) -> Result<Date, String> {
         return Err(invalid());
     }
     if let Some(zone) = zone {
-        if zone.is_empty() || zone_info(zone, date.epoch()?.div_euclid(SECOND)).is_none() {
+        if zone.is_empty() || zone_info(zone, date.epoch()?.div_euclid(SECOND), false).is_none() {
             return Err(invalid());
         }
     }
@@ -968,19 +968,29 @@ impl Cursor<'_> {
     }
 }
 
-fn recurring_zone(rules: &[u8], t: i64) -> Option<(i64, String)> {
-    let year = Date::at(t.checked_mul(SECOND)?).ok()?.year;
-    let mut cur = Cursor { s: rules, pos: 0 };
+type Zone = (i64, String);
+
+fn rule_zones(cur: &mut Cursor<'_>) -> Option<(Zone, Option<Zone>)> {
     let standard = cur.abbreviation()?;
     let offset = cur.hms()?.checked_neg()?;
     if cur.peek().is_none() {
-        return Some((offset, standard));
+        return Some(((offset, standard), None));
     }
     let daylight = cur.abbreviation()?;
     let summer = if cur.peek() == Some(b',') {
         offset.checked_add(3600)?
     } else {
         cur.hms()?.checked_neg()?
+    };
+    Some(((offset, standard), Some((summer, daylight))))
+}
+
+fn recurring_zone(rules: &[u8], t: i64) -> Option<Zone> {
+    let year = Date::at(t.checked_mul(SECOND)?).ok()?.year;
+    let mut cur = Cursor { s: rules, pos: 0 };
+    let ((offset, standard), dst) = rule_zones(&mut cur)?;
+    let Some((summer, daylight)) = dst else {
+        return Some((offset, standard));
     };
     let begin = cur.transition(year, offset)?;
     let end = cur.transition(year, summer)?;
@@ -999,8 +1009,82 @@ fn recurring_zone(rules: &[u8], t: i64) -> Option<(i64, String)> {
     }
 }
 
+#[derive(Clone, Copy, Drop)]
+struct ZoneTable<'a> {
+    data: &'a [u8],
+    width: usize,
+    start: usize,
+    count: usize,
+    types: usize,
+    records: usize,
+    kinds: usize,
+    rule: Option<&'a [u8]>,
+}
+
+fn zone_at(table: ZoneTable<'_>, t: i64) -> Option<Zone> {
+    let ZoneTable { data, width, start, count, types, records, kinds, rule } = table;
+    if let Some(rule) = rule {
+        let last = i64::from_be_bytes(data.get(types.checked_sub(8)?..types)?.try_into().ok()?);
+        if t > last && let Some(info) = recurring_zone(rule, t) {
+            return Some(info);
+        }
+    }
+    let mut index = 0;
+    for i in 0..count {
+        let p = start.checked_add(i.checked_mul(width)?)?;
+        let when = if width == 4 {
+            word(data, p)?
+        } else {
+            i64::from_be_bytes(data.get(p..p.checked_add(8)?)?.try_into().ok()?)
+        };
+        if when > t {
+            break;
+        }
+        index = *data.get(types.checked_add(i)?)? as usize;
+    }
+    let record = records.checked_add(index.checked_mul(6)?)?;
+    let names = records.checked_add(kinds.checked_mul(6)?)?;
+    let name_start = names.checked_add(*data.get(record.checked_add(5)?)? as usize)?;
+    let end = data.get(name_start..)?.iter().position(|b| *b == 0)?;
+    let abbr = std::str::from_utf8(data.get(name_start..name_start.checked_add(end)?)?).ok()?;
+    Some((word(data, record)?, abbr.to_string()))
+}
+
+// An offset is possible only when the zone at (wall - offset) uses
+// that very offset. Multiple types with the same offset give one instant.
+fn local_zone(table: ZoneTable<'_>, wall: i64) -> Option<Zone> {
+    let mut offsets = Vec::new();
+    for i in 0..table.kinds {
+        let record = table.records.checked_add(i.checked_mul(6)?)?;
+        offsets.push(word(table.data, record)?);
+    }
+    // A future rule can specify offsets absent from the transition table.
+    if let Some(rule) = table.rule {
+        let mut cur = Cursor { s: rule, pos: 0 };
+        if let Some((standard, daylight)) = rule_zones(&mut cur) {
+            offsets.push(standard.0);
+            if let Some(zone) = daylight {
+                offsets.push(zone.0);
+            }
+        }
+    }
+    offsets.sort_unstable();
+    offsets.dedup();
+    let mut found = None;
+    for offset in offsets {
+        let zone = zone_at(table, wall.checked_sub(offset)?)?;
+        if zone.0 == offset {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(zone);
+        }
+    }
+    found
+}
+
 #[unconfined]
-fn zone_info(zone: &str, t: i64) -> Option<(i64, String)> {
+fn zone_info(zone: &str, t: i64, civil: bool) -> Option<Zone> {
     let path = match zone {
         "UTC" | "Etc/UTC" | "GMT" => {
             return Some((0, if zone == "GMT" { "GMT" } else { "UTC" }.to_string()))
@@ -1030,38 +1114,19 @@ fn zone_info(zone: &str, t: i64) -> Option<(i64, String)> {
     let count = usize::try_from(word(&data, base.checked_add(32)?)?).ok()?;
     let start = base.checked_add(44)?;
     let types = start.checked_add(count.checked_mul(width)?)?;
-    if width == 8 && count > 0 {
-        let end = types;
-        let last = i64::from_be_bytes(data.get(end.checked_sub(8)?..end)?.try_into().ok()?);
-        if t > last {
-            if let Some(rule) = data.rsplit(|c| *c == b'\n').nth(1) {
-                if let Some(info) = recurring_zone(rule, t) {
-                    return Some(info);
-                }
-            }
-        }
-    }
-    let mut index = 0;
-    for i in 0..count {
-        let p = start.checked_add(i.checked_mul(width)?)?;
-        let when = if width == 4 {
-            word(&data, p)?
-        } else {
-            i64::from_be_bytes(data.get(p..p.checked_add(8)?)?.try_into().ok()?)
-        };
-        if when > t {
-            break;
-        }
-        index = *data.get(types.checked_add(i)?)? as usize;
-    }
     let records = types.checked_add(count)?;
-    let record = records.checked_add(index.checked_mul(6)?)?;
     let kinds = usize::try_from(word(&data, base.checked_add(36)?)?).ok()?;
-    let names = records.checked_add(kinds.checked_mul(6)?)?;
-    let name_start = names.checked_add(*data.get(record.checked_add(5)?)? as usize)?;
-    let end = data.get(name_start..)?.iter().position(|b| *b == 0)?;
-    let abbr = std::str::from_utf8(data.get(name_start..name_start.checked_add(end)?)?).ok()?;
-    Some((word(&data, record)?, abbr.to_string()))
+    let rule = if width == 8 && count > 0 {
+        data.rsplit(|c| *c == b'\n').nth(1)
+    } else {
+        None
+    };
+    let table = ZoneTable { data: &data, width, start, count, types, records, kinds, rule };
+    if civil && let Some(info) = local_zone(table, t) {
+        return Some(info);
+    }
+    // Keep the previous lookup for gaps and repeated local times.
+    zone_at(table, t)
 }
 
 #[unconfined]
@@ -1098,7 +1163,8 @@ pub(super) fn apply(name: &str, args: &[Value], v: &Value) -> ResultValue {
                 "UTC".to_string()
             };
             let (offset, abbr) =
-                zone_info(&zone, us.div_euclid(SECOND)).unwrap_or((0, "UTC".to_string()));
+                zone_info(&zone, us.div_euclid(SECOND), local && as_array)
+                    .unwrap_or((0, "UTC".to_string()));
             let date = match civil {
                 Some(date) => date,
                 None => Date::at(us.checked_add(micros_of(offset)?).ok_or_else(invalid)?)?,
