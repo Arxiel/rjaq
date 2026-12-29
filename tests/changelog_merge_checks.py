@@ -23,13 +23,13 @@ THIRD = ("- Last item.\n", "- 最后一项。\n")
 HISTORY = ("\n## 2025-04-15\n\n- Archived.\n", "\n## 2025-04-15\n\n- 含有历史记录。\n")
 
 
-def snapshot(*entries, old=OLD, history=HISTORY, newline="\n"):
+def snapshot(*entries, old=OLD, history=HISTORY, newline="\n", headers=HEADERS):
     files = {}
     parts = []
     for i, name in enumerate((EN, ZH)):
-        text = HEADERS[i] + "".join(item[i] for item in entries) + old[i] + history[i]
+        text = headers[i] + "".join(item[i] for item in entries) + old[i] + history[i]
         files[name] = ("100644", text.replace("\n", newline).encode())
-        parts.append(doc_pairs.parse_sections(name, text))
+        parts.append(doc_pairs.parse_sections(name, text.replace("\r\n", "\n").replace("\r", "\n")))
     records = doc_reviews.records(zip(*parts, strict=True))
     # Non-default spacing and key order must survive composition byte for byte.
     data = json.dumps(records, ensure_ascii=False, sort_keys=True, indent=1)
@@ -129,6 +129,34 @@ class ChangelogMerge(unittest.TestCase):
         self.refuse(snapshot(OLD, SECOND, old=("", "")), "only prepend")
         self.refuse(snapshot(SECOND, history=("\n## Unreleased\n", "\n## 尚未发布\n")), "exactly one")
         self.refuse(edit(self.right, EN, b"## Unreleased", b"## Pending"), "exactly one")
+
+    def test_visible_heading_and_hidden_copy(self):
+        # The true heading ends in CR. The LF-only copy is inside a comment.
+        headers = tuple(h.rstrip("\n") + "\r\r<!--\n" + h.split("\n\n")[-2] + "\n\n"
+                        for h in HEADERS)
+        old = tuple("-->\n" + text for text in OLD)
+        base = snapshot(headers=headers, old=old)
+        left, right = (snapshot(item, headers=headers, old=old) for item in (FIRST, SECOND))
+        with self.assertRaisesRegex(ValueError, "bare CR"):
+            changelog_merge.propose([base], left, right)
+
+    def test_existing_section_must_be_supported_bullets(self):
+        entry = ("- Keep old.\n", "- 原文。\n")
+        for old in ((" - Keep old.\n", " - 原文。\n"), ("A paragraph.\n", "一段文字。\n")):
+            with self.subTest(old=old), self.assertRaisesRegex(ValueError, "bullet"):
+                changelog_merge.propose([snapshot(old=old)], snapshot(FIRST, old=old),
+                                        snapshot(entry, old=old))
+
+        duplicate = tuple(text * 2 for text in OLD)
+        with self.assertRaisesRegex(ValueError, "base: duplicate bullet"):
+            changelog_merge.propose([snapshot(old=duplicate)], snapshot(FIRST, old=duplicate),
+                                    snapshot(SECOND, old=duplicate))
+
+    def test_hidden_or_unclosed_additions(self):
+        for addition in ("- [ref]: docs/guide.md\n", "- [ref]:\n  docs/guide.md\n",
+                         "- <div>\n", "- New.\n  <script>\n"):
+            with self.subTest(addition=addition):
+                self.refuse(snapshot((addition, addition)), "bullet|wrapped prose")
 
     def test_pairing_duplicates_and_ambiguous_syntax(self):
         self.refuse(snapshot((SECOND[0], "")), "lists")

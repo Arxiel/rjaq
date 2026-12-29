@@ -20,7 +20,9 @@ REVIEW = "CHANGELOG.i18n.json"
 def read_pair(files, pairs):
     pages = {}
     for name in PAGES:
-        text = files[name][1].decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        text = files[name][1].decode("utf-8").replace("\r\n", "\n")
+        if "\r" in text:
+            raise ValueError(f"{name} has a bare CR, expected LF or CRLF")
         pages[name] = list(doc_pairs.parse_sections(name, text))
     sections = doc_pairs.check_pairs(pages, pairs)["CHANGELOG"]
     pending = []
@@ -86,7 +88,7 @@ def bullets(name, addition, newline):
         prefix, body = text[:2], text[2:]
         if (not body or body[0].isspace() or any(ord(c) < 32 for c in text) or text.splitlines() != [text]
                 or doc_pairs.ITEM.match(body) or doc_pairs.HEADING.match(body) or doc_pairs.FENCE.match(body)
-                or body.startswith(">") or "<!--" in body or re.fullmatch(r"[-=*_ ]+", body)):
+                or body.startswith(("<", ">")) or "<!--" in body or re.fullmatch(r"[-=*_ ]+", body)):
             raise ValueError(f"{name} expected a complete top-level bullet or wrapped prose")
         if prefix == "- ":
             items.append(text)
@@ -95,6 +97,8 @@ def bullets(name, addition, newline):
         else:
             raise ValueError(f"{name} expected a top-level '- ' bullet or two-space continuation")
         blank = False
+    if any(doc_pairs.DEFINITION.search(item[2:]) for item in items):
+        raise ValueError(f"{name} expected a visible bullet, found a reference definition")
     return items
 
 
@@ -119,8 +123,15 @@ def propose(merge_bases, accumulated, member):
     left = validate("accumulated", accumulated, pairs)
     right = validate("member", member, pairs)
     result = dict(base)
-    seen = {name: {" ".join(s.split()) for s in re.findall(r"(?m)^- .*(?:\n  .*)*", items[index].body)}
-            for name, items in pages.items()}
+    seen = {}
+    for name, parts in pages.items():
+        # Applying the same grammar to the suffix avoids overlooking indented
+        # items or turning an existing paragraph into a new continuation.
+        body = parts[index].body.strip("\n")
+        existing = bullets(name, (body + "\n").encode(), b"\n") if body else []
+        seen[name] = {" ".join(item.split()) for item in existing}
+        if len(seen[name]) != len(existing):
+            raise ValueError(f"base: duplicate bullet in {name}")
     for label, files, (parsed, _, review) in (("accumulated", accumulated, left), ("member", member, right)):
         if any(files[name][0] != base[name][0] for name in base):
             raise ValueError(f"{label}: changed file mode")
@@ -132,6 +143,11 @@ def propose(merge_bases, accumulated, member):
             try:
                 start, addition, newline = inserted(name, base[name][1], files[name][1])
                 items = bullets(name, addition, newline)
+                # The byte match must be at the start of the parsed pending body.
+                suffix = pages[name][index].body.removeprefix("\n")
+                expected = addition.decode("utf-8").replace("\r\n", "\n") + suffix
+                if parsed[name][index].body.removeprefix("\n") != expected:
+                    raise ValueError(f"{name} insertion outside the visible pending section")
             except ValueError as error:
                 raise ValueError(f"{label}: {error}") from error
             rows = []
