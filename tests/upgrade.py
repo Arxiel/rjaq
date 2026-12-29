@@ -65,9 +65,10 @@ def cases():
     inputs = {"a.json": b"1 2\n", "b.json": b"3\n"}
     yield Case("per-file", ["-cs", ".", *inputs], b"", Result(0, b"[1,2]\n[3]\n", files=inputs), inputs)
     original = {"keep.json": b"9\n"}
+    modes = {"keep.json": 0o640}
     yield Case("stage-failure", ["-c", "-o", "keep.json", "."], b"1\n[1,]\n",
                Result(5, stderr=b"Error: input starting at line 2: expected JSON value at byte 3\n",
-                      files=original), original)
+                      files=original, modes=modes), original, initial_modes=modes)
     yield Case("in-place-conflict", ["-c", "-i", "-o", "keep.json", ".", "keep.json"], b"",
                Result(2, stderr=b"Error: --output keep.json conflicts with --in-place input keep.json\n",
                       files=original), original, legacy=Result(0, files={"keep.json": b""}))

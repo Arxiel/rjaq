@@ -699,6 +699,16 @@ class Flags(unittest.TestCase):
             self.assertEqual(source.read_bytes(), block)
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
+    def test_yaml_quotes_legacy_merge_and_value_scalars(self):
+        data = b'{"<<":{"n":1},"=":"=","merge":"<<x","equal":"a=b"}'
+        block = b'---\n"<<":\n  n: 1\n"=": "="\nmerge: <<x\nequal: a=b\n...\n'
+        self.check(["--to", "yaml", "."], data, block)
+        self.check(["-c", "--to", "yaml", "."], data,
+                   b'---\n{"<<": {n: 1}, "=": "=", merge: <<x, equal: a=b}\n...\n')
+        self.check(["-c", "toyaml | fromyaml"], data, data + b"\n")
+        self.check(["-j", "toyaml"], b'["<<","=","<<x","a=b"]',
+                   b'["<<", "=", <<x, a=b]')
+
     def test_yaml_root_punctuation(self):
         # A root string stays outside flow collections even with -c or toyaml.
         for text in (b"Sure?", b"?x", b":x", b"a?b"):
@@ -3041,6 +3051,36 @@ class Flags(unittest.TestCase):
                     p = subprocess.run([self.program, *flags, "-nce", "0"], input=b"",
                                        stdout=sink, stderr=subprocess.PIPE, timeout=10)
                 self.assertEqual((p.returncode, p.stderr), (141, b""))
+
+    def test_halt_catches_a_range_error_but_discards_output_on_a_valid_halt(self):
+        job = b'"job"\n'
+        caught = job + b'"number too large to fit in target type"\n'
+        for code, stdout, saved in [
+            ("2147483648", caught, caught),
+            ("-2147483648", job, b"old\n"),
+        ]:
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                query = f".,(try halt({code}) catch .)"
+                self.check(["--json-errors", "-ce", query], job, stdout)
+                path = Path(tmp) / "output.json"
+                path.write_bytes(b"old\n")
+                self.check(["--json-errors", "-ce", "-o", path, query], job)
+                self.assertEqual(path.read_bytes(), saved)
+                self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    def test_uncaught_halt_range_errors(self):
+        for code, message in [
+            ("-2147483649", '"number too small to fit in target type"'),
+            ("2147483648", '"number too large to fit in target type"'),
+        ]:
+            event = dict(kind="diagnostic", file="<stdin>", category="evaluation",
+                         message=message, status=5)
+            diagnostic = json.dumps(event, separators=(",", ":")).encode() + b"\n"
+            for name, prefix in [("halt", b""), ("halt_error", b"job")]:
+                with self.subTest(code=code, name=name):
+                    p = subprocess.run([self.program, "--json-errors", "-ce", f"{name}({code})"],
+                                       input=b'"job"\n', capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", prefix + diagnostic))
 
     def test_halt_error_exit_codes(self):
         # Pin the observed status independently of the implementation's conversion.
