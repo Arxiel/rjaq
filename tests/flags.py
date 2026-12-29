@@ -1709,6 +1709,29 @@ class Flags(unittest.TestCase):
         self.check(["-j"], b'[] "ab" "cd" 0 {}', b'[]abcd0{}')
         self.check(["-r"], b'"ab" [1]', b'ab\n[\n  1\n]\n')
 
+    def test_tsv_and_logfmt_escape_bytes(self):
+        for fmt, key, data, expected in [
+            ("tsv", ".[0]", b'left\\"\\qright\n', b'left\\"\\qright\0'),
+            ("logfmt", ".a", b'a="left\\"\\qright"\n', b'left"\\qright\0'),
+            ("logfmt", ".a", b'a="left\\0right"\n', b'left\\0right\0'),
+        ]:
+            self.check(["--raw-output0", "--from", fmt, key], data, expected)
+            self.check(["--raw-output0", "-Rs", f"from{fmt} | {key}"], data, expected)
+
+        error = dict(kind="diagnostic", file="<stdin>", category="io",
+                     message="NUL in --raw-output0 string", status=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp, "out")
+            output.write_bytes(b"old\n")
+            for args in [["--from", "tsv", ".[0]"], ["-Rs", "fromtsv | .[0]"]]:
+                with self.subTest(args=args):
+                    cmd = [self.program, "--json-errors", "--raw-output0", "-o", output, *args]
+                    p = subprocess.run(cmd, input=b"left\\0right\n", capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), error)
+                    self.assertEqual(output.read_bytes(), b"old\n")
+                    self.assertEqual(list(Path(tmp).iterdir()), [output])
+
     def test_logfmt_line_and_quote_boundaries(self):
         data = (b"k=hello\tword other=aa\rzz\r\n"
                 b'k=prefix\\"xx"suffix ok=1\n'
