@@ -239,6 +239,13 @@ jq 1.8.2 的行为不同：对于有效输入，它取命令行中的第一个�
 2 退出，stdout 为空且 stderr 有错误，而 jq 打印 `[2,2]` 并以状态 0 退出。
 无效的较早 `--argjson x '{' --argjson x 2` 在 rjaq 上以状态 5 失败。
 
+## 读取环境变量
+
+在 Linux 上，如果环境变量的名称或值不是有效的 UTF-8，`$ENV` 和 `env`
+都会跳过该变量。例如，`RQCHECK` 的值无法解码时，
+`rjaq -nc '$ENV | [has("RQCHECK"), .RQCHECK]'` 会输出 `[false,null]`。
+rjaq 会保留有效名称中的 U+FFFD 字符，不会用它替换无效字节，也不会修改进程环境。
+
 ## 输出缓冲与诊断
 
 ```sh

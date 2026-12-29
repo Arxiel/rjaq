@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- On Linux, rjaq no longer aborts at startup if an environment variable
+  has an invalid UTF-8 name or value. `$ENV` and `env` skip just that variable.
 - With `--max-group-bytes` and `--raw-output0`, a NUL in a staged string
   no longer hides a grouped addition, field lookup or `--max-groups` error.
   These failures exit with status 5 without emitting the staged results.

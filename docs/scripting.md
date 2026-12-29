@@ -258,6 +258,14 @@ fail the command even when a later binding wins: `-nc --argjson x 2 --rawfile x 
 status 2 on rjaq, with empty stdout and an error on stderr, while jq prints
 `[2,2]` and exits with status 0. An invalid earlier `--argjson x '{' --argjson x 2` fails on rjaq with status 5.
 
+## Reading environment variables
+
+On Linux, `$ENV` and `env` omit a variable if its name or value is invalid
+UTF-8. If `RQCHECK` has an invalid value,
+`rjaq -nc '$ENV | [has("RQCHECK"), .RQCHECK]'` prints `[false,null]`.
+rjaq preserves a literal U+FFFD in a valid name. It does not substitute
+that character for malformed bytes or change the process environment.
+
 ## Output buffering and diagnostics
 
 ```sh

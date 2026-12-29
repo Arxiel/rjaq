@@ -70,6 +70,14 @@
   {
     "path": [
       "Upgrading scripts that use rjaq [1]",
+      "Reading environment variables [1]"
+    ],
+    "en": "142ec893f4db16b41f1e4c140268abc604f3ae2b48db7c2a12781910816674c1",
+    "zh-CN": "630c3758d9e4397b2fc9242484f0fed4e2a85d292bb0daa8b7128ee7e495116b"
+  },
+  {
+    "path": [
+      "Upgrading scripts that use rjaq [1]",
       "Output buffering and diagnostics [1]"
     ],
     "en": "e12bfb630cea6cdf9e147631f0dcc2b9e87773d9b8f33c0104421328473b416c",
