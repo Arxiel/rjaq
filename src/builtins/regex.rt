@@ -218,7 +218,11 @@ impl Parser {
                             if self.eat('}') {
                                 break;
                             }
-                            hex.push(self.read()?);
+                            let digit = self.read()?;
+                            if !digit.is_ascii_hexdigit() {
+                                return Err(error("invalid code point"));
+                            }
+                            hex.push(digit);
                         }
                     } else {
                         let size = match esc {
@@ -228,7 +232,11 @@ impl Parser {
                         };
                         for _ in 0..size {
                             self.space();
-                            hex.push(self.read()?);
+                            let digit = self.read()?;
+                            if !digit.is_ascii_hexdigit() {
+                                return Err(error("invalid code point"));
+                            }
+                            hex.push(digit);
                         }
                     }
                     u32::from_str_radix(&hex, 16)
