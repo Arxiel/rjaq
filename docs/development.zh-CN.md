@@ -103,6 +103,41 @@ cmp bazel-bin/rjaq_test_harness.verdict bazel-bin/rjaq_test_harness
 [方言检查](../scripts/check-dialect.py)统计出 `src/` 下有 62 个 `#[total]` 标注和 218 条 `ensures` 子句。
 具体操作还会产生额外的证明义务。
 
+### 审查 Rattle 合约
+
+分别统计显式声明 `ensures`、`requires` 和 `#[total]` 的生产函数。
+后置条件的声明占比无法说明这些条件约束了多少行为，也无法反映 Rattle 自动执行的检查数量。
+离线统计从 `src/main.rt` 开始遍历模块，统计直接写出的函数体，包括嵌套函数和默认方法。
+排除测试及其辅助代码、没有函数体的声明和宏展开生成的函数。
+
+```sh
+python3 scripts/contract_coverage.py
+python3 scripts/contract_coverage.py --json
+python3 scripts/contract_coverage.py --check
+```
+
+JSON 报告列出文件和函数的限定名称。`checks` 和发布验证都会把合约声明与已审查的基线逐项比对。
+即使总数不变，修改函数签名、条款或终止性声明也可能导致检查失败。
+基线还涵盖具名的 `ghost` 字段和模型定义。仅改排版或函数体无需更新基线。`core` 负责校验证明并运行测试。
+
+有意修改合约时，先生成候选基线。文件存在差异时，`diff` 的退出码为 1。
+
+```sh
+mkdir -p out
+python3 scripts/contract_coverage.py --baseline > out/contracts.tsv
+diff -u scripts/contract-baseline.tsv out/contracts.tsv
+```
+
+逐行对照源代码改动，找出依赖该保证的调用方，检查是否收窄了允许的输入或削弱了结果约束。
+摘要相符无法说明公式有用。对[专项跟踪的每项规则](https://github.com/Constantine3/rjaq/issues/547)，
+须让生产代码通过证明，用回归测试覆盖边界，并在副本中引入错误，验证目标证明义务确实失败。
+在 PR 中附上证据。核对差异后再复制已审查的候选基线。
+
+```sh
+cp out/contracts.tsv scripts/contract-baseline.tsv
+python3 scripts/contract_coverage.py --check
+```
+
 ### 已验证的合约示例
 
 | 模块 | 合约覆盖范围 |
