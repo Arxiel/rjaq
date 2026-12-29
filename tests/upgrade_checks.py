@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import discovery
-from upgrade import cases, cbor_edit_cases, compare, compare_discovery, differences, execute, probe_discovery, probe_preflight, Result
+from upgrade import cases, cbor_edit_cases, compare, compare_discovery, differences, execute, identity, probe_discovery, probe_preflight, Result
 
 
 class UpgradeChecks(unittest.TestCase):
@@ -440,6 +440,37 @@ sys.exit({status})""", "0.17.0")
                     self.assertNotEqual(p.returncode, 0)
                     self.assertIn(b"after", p.stderr)
                     self.assertIn(b"--check", p.stderr)
+                    self.assertFalse((out / "report.json").exists())
+
+    def test_version_probe_rejects_input_waits_and_leftovers(self):
+        clean = self.program("clean", "sys.exit(0 if '--check' in sys.argv else 4)")
+        self.assertEqual(identity(clean, 2)["version"], "0.16.0")
+        self.check(clean, clean, "exit-empty", 0)
+        faults = [
+            ("stdin", "os.read(0, 1)", "read stdin"),
+            ("timeout", "sys.stdin.buffer.read()", "timed out"),
+            ("files", "Path('secret').touch()", "left files"),
+        ]
+        for label, body, reason in faults:
+            bad = self.root / label
+            bad.write_text(f"#!{sys.executable}\nimport os, sys\nfrom pathlib import Path\n"
+                           "if sys.argv[1:] == ['--version']:\n"
+                           f"    {body}\n    print('rjaq 0.16.0')\n    sys.exit()\n"
+                           "sys.exit(0 if '--check' in sys.argv else 4)\n")
+            bad.chmod(0o755)
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, reason):
+                identity(bad, 0.5)
+            for left, right, side in ((bad, clean, "before"), (clean, bad, "after"), (bad, bad, "before")):
+                with self.subTest(label=label, left=left.name, right=right.name):
+                    out = self.root / f"probe {left.name} {right.name}"
+                    cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", left,
+                           "--after", right, "--agent-cli", "both", "--case", "exit-empty", "--output", out]
+                    p = subprocess.run(cmd, capture_output=True, timeout=15)
+                    self.assertEqual(p.returncode, 2)
+                    self.assertEqual(p.stdout, b"")
+                    self.assertTrue(p.stderr.endswith(f"{side}: rjaq --version {reason}\n".encode()), p.stderr)
+                    self.assertNotIn(os.fsencode(self.root), p.stderr)
+                    self.assertNotIn(b"secret", p.stderr)
                     self.assertFalse((out / "report.json").exists())
 
     def test_same_version_preflight_profiles(self):
