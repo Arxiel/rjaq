@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- On Linux, rjaq now reports invalid UTF-8 in a command-line argument
+  as a usage error. It exits with status 2 before `-o` or `-i` can create
+  or replace a file.
 - If reading a `.jq` dependency fails, `--json-errors` now identifies the
   resolved path of that dependency in `file`, including for nested imports.
 - `lgamma` now handles tiny nonzero inputs of either sign accurately and

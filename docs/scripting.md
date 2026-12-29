@@ -286,6 +286,13 @@ the temporary file for `-o`, rjaq 0.15.0 reports the destination in `file`
 exactly as supplied. The same applies to the single `usage` diagnostic
 when `-i` and `-o` conflict.
 
+On Linux, command-line arguments, including file names, must be valid UTF-8.
+rjaq checks them in order, so an earlier option error takes precedence.
+If an argument fails this check, rjaq exits with status 2 and empty stdout
+before `-o` or `-i` can create or replace a file. If rjaq has already parsed
+`--json-errors`, it writes one `usage` diagnostic to stderr. Otherwise it
+writes a plain text error.
+
 Some diagnostics also include a stable string `code`. If it is missing or
 unknown, use `category` and `status`. Avoid parsing `message`.
 
