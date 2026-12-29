@@ -1202,7 +1202,8 @@ class ReportChecks(unittest.TestCase):
         original = path.read_bytes()
         for i, data in enumerate(variants):
             with self.subTest(name=name, variant=i):
-                path.write_text(data)
+                raw = data.encode("utf-8") if isinstance(data, str) else data
+                path.write_bytes(raw)
                 # Match the damaged bytes so the manifest cannot mask a missed validation.
                 manifest = release.checksums({n: (self.root / n).read_bytes() for n in release.REPORTS})
                 for marker in (manifest, manifest + release.checksums(self.notices)):
@@ -1210,11 +1211,13 @@ class ReportChecks(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, path.name):
                         self.verify()
                     self.assertFalse(self.archive.exists())
+                    self.assertEqual(path.read_bytes(), raw)
                 self.archive.write_bytes(b"obsolete archive")
                 with self.assertRaisesRegex(ValueError, path.name):
                     self.verify(fresh=True)
                 self.assertEqual(self.marker.read_bytes(), b"")
                 self.assertFalse(self.archive.exists())
+                self.assertEqual(path.read_bytes(), raw)
         path.write_bytes(original)
 
     def test_text_report_framing(self):
@@ -1399,6 +1402,22 @@ class ReportChecks(unittest.TestCase):
                 self.verify(reports=extracted)
             self.assertFalse(self.archive.exists())
 
+    def test_upgrade_report_encoding(self):
+        text = self.upgrade.read_text(encoding="utf-8")
+        invalid = [text.encode("utf-8-sig"), text.encode()[:-1] + b"\xff}"]
+        for codec in ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"):
+            invalid.extend([text.encode(codec), ("\ufeff" + text).encode(codec)])
+        self.reject_text("upgrade.json", invalid)
+
+        for data in (text.encode(), b" \t\r\n" + text.encode() + b"\n"):
+            self.upgrade.write_bytes(data)
+            for fresh in (True, False):
+                with self.subTest(fresh=fresh, final_lf=data.endswith(b"\n")):
+                    self.assertEqual(self.verify(fresh=fresh), self.digest)
+                    self.assertEqual(self.upgrade.read_bytes(), data)
+                    with zipfile.ZipFile(self.archive) as bundle:
+                        self.assertEqual(bundle.read("upgrade.json"), data)
+
     def test_upgrade_inventory_and_results(self):
         self.verify(fresh=True)
         report = self.comparison
@@ -1451,6 +1470,7 @@ class ReportChecks(unittest.TestCase):
                     if row["id"] in changes:
                         row["outcome"], row["changed"] = changes[row["id"]]
                 check()
+                release.check_upgrade(json.dumps(report).encode(), "abc", "v" + new, self.digest)
                 next(r for r in report["cases"] if r["id"] in changes)["changed"] = []
                 with self.assertRaisesRegex(ValueError, "upgrade.json"):
                     check()
