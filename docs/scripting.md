@@ -320,9 +320,12 @@ locates errors in that module's header, including metadata and import aliases.
 For nested modules the location points to the file with the syntax error.
 An offset in `message` can be relative to the parsed body or metadata.
 
-If `import "data" as $cfg` resolves a JSON file but reading or parsing it
-fails, `file` gives the resolved data path. This diagnostic omits `byte`
-and keeps category `compile`, code `invalid_filter` and status 3.
+If rjaq cannot read a `.jq` dependency as text, `file` gives the resolved
+path of the failing dependency, even for nested imports. The same applies
+when reading or parsing a JSON file loaded with `import "data" as $cfg`
+fails. Both diagnostics omit `byte` and keep category `compile`, code
+`invalid_filter` and status 3. If reading the entry script itself fails,
+`file` keeps the path passed to `-f`. The category is `io` and the status is 2.
 
 For JSON records, `line` is the first line of the record,
 counted from 1, and the byte offset starts at the beginning of that line.
