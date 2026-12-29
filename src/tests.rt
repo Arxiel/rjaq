@@ -404,7 +404,7 @@ fn yaml_quotes_legacy_merge_and_value_scalars() {
     check(
         "toyaml",
         data,
-        &["---\n\"<<\":\n  n: 1\n\"=\": \"=\"\nmerge: <<x\nequal: a=b\n...\n"],
+        &[r#""{\"<<\": {n: 1}, \"=\": \"=\", merge: <<x, equal: a=b}""#],
     );
     check("toyaml | fromyaml", data, &[data]);
     check("toyaml | fromyaml", r#"["<<","=","<<x","a=b"]"#, &[r#"["<<","=","<<x","a=b"]"#]);
