@@ -608,6 +608,9 @@ class Flags(unittest.TestCase):
         self.check(["-Rsc", "fromyaml"], source, expected)
         self.check(read, b"[0x+1, 0o+7, 0b-1, 0b+1, -0x-1, -0xA, +0o7, 0b11]",
                    b'["0x+1","0o+7","0b-1","0b+1","-0x-1",-10,7,3]\n')
+        self.check(read, b"[+0xA, -0o7, +0b1, -0b1, +1, -1]", b"[10,-7,1,-1,1,-1]\n")
+        self.check(read, b"[0x, 0xG, 0o8, 0b2, 0x8000000000000000]",
+                   b'["0x","0xG","0o8","0b2","0x8000000000000000"]\n')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "keys.yaml"
             path.write_bytes(source)
@@ -616,19 +619,21 @@ class Flags(unittest.TestCase):
 
     def test_toml_sign_after_radix_prefix(self):
         read = ["--from", "toml", "-c", "."]
+        invalid = [b"0x", b"0xG", b"0o8", b"0b2", b"0x8000000000000000"]
         for prefix in (b"0x", b"0o", b"0b"):
             for sign in (b"+", b"-"):
-                source = b"id = " + prefix + sign + b"1\n"
-                with self.subTest(source=source):
-                    self.check(read, source, status=5)
-                    self.check(["-Rsc", "fromtoml"], source, status=5)
+                invalid.extend((prefix + sign + b"1", sign + prefix + b"1"))
         self.check(read, b"id = [0xA_B, 0o17, 0b11, +1, -1]", b'{"id":[171,15,3,1,-1]}\n')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
-            source = b"id = 0x-1\n"
-            path.write_bytes(source)
-            self.check(["--from", "toml", "--to", "toml", "-i", ".", str(path)], status=5)
-            self.assertEqual(path.read_bytes(), source)
+            for token in invalid:
+                with self.subTest(token=token):
+                    source = b"id = " + token + b"\n"
+                    self.check(read, source, status=5)
+                    self.check(["-Rsc", "fromtoml"], source, status=5)
+                    path.write_bytes(source)
+                    self.check(["--from", "toml", "--to", "toml", "-i", ".", str(path)], status=5)
+                    self.assertEqual(path.read_bytes(), source)
 
     def test_yaml_exponent_after_point(self):
         self.check(["--from", "yaml", "-c", "map(. + 0)"], b"[1.e2, -2.E+3, !!float +3.e-1]",
@@ -2953,10 +2958,42 @@ class Flags(unittest.TestCase):
             self.check(["-nc", "-L", directory, 'import "data" as $x; $x'],
                        expected=b'["\xff",2]\n')
 
+    def test_final_diagnostic_after_output(self):
+        for flags in ([], ["--json-errors"]):
+            for query, status, reason in [
+                ("halt(0)", 0, None),
+                ("halt(5)", 5, None),
+                ('error("note")', 5, '"note"'),
+                ('error("")', 5, '""'),
+            ]:
+                with self.subTest(flags=flags, query=query):
+                    p = subprocess.run([self.program, *flags, "-nce", "0," + query],
+                                       input=b"", capture_output=True, timeout=10)
+                    if reason is None:
+                        expected = b""
+                    elif flags:
+                        event = dict(kind="diagnostic", file="<stdin>", category="evaluation",
+                                     message=reason, status=5)
+                        expected = json.dumps(event, separators=(",", ":")).encode() + b"\n"
+                    else:
+                        expected = f"Error: {reason}\n".encode()
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (status, b"0\n", expected))
+
+    def test_closed_stdout_pipe_skips_final_diagnostic(self):
+        for flags in ([], ["--json-errors"]):
+            with self.subTest(flags=flags):
+                reader, writer = os.pipe()
+                os.close(reader)
+                with os.fdopen(writer, "wb") as sink:
+                    p = subprocess.run([self.program, *flags, "-nce", "0"], input=b"",
+                                       stdout=sink, stderr=subprocess.PIPE, timeout=10)
+                self.assertEqual((p.returncode, p.stderr), (141, b""))
+
     def test_halt_error_exit_codes(self):
         # Pin the observed status independently of the implementation's conversion.
         cases = [
-            ("0", 0, None), ("7", 7, None), ("255", 255, None),
+            ("0", 0, None), ("5", 5, None), ("7", 7, None),
+            ("141", 141, None), ("255", 255, None),
             ("256", 0, None), ("-256", 0, None), ("257", 1, None),
             ("512", 0, None), ("-512", 0, None),
             ("2147483648", 5, '"number too large to fit in target type"'),
