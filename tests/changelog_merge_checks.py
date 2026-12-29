@@ -158,6 +158,19 @@ class ChangelogMerge(unittest.TestCase):
             with self.subTest(addition=addition):
                 self.refuse(snapshot((addition, addition)), "bullet|wrapped prose")
 
+    def test_empty_markers_and_wrapped_comparisons(self):
+        for marker in ("#", "###", "###### ", "+", "1.", "2)", "123456789."):
+            for prefix in ("- ", "- Parent\n  "):
+                with self.subTest(marker=marker, prefix=prefix):
+                    text = prefix + marker + "\n"
+                    self.refuse(snapshot((text, text)), "bullet")
+
+        for comparison in ("< 64", "<64"):
+            entry = (f"- Lowered the limit to\n  {comparison} KiB after startup.\n",
+                     "- 启动后的上限降至低于 64 KiB。\n")
+            result, _ = changelog_merge.propose([self.base], self.left, snapshot(entry))
+            self.assertEqual(result, snapshot(entry, FIRST))
+
     def test_pairing_duplicates_and_ambiguous_syntax(self):
         self.refuse(snapshot((SECOND[0], "")), "lists")
         self.refuse(snapshot((SECOND[0], SECOND[1] + THIRD[1])), "lists")

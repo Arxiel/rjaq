@@ -88,7 +88,9 @@ def bullets(name, addition, newline):
         prefix, body = text[:2], text[2:]
         if (not body or body[0].isspace() or any(ord(c) < 32 for c in text) or text.splitlines() != [text]
                 or doc_pairs.ITEM.match(body) or doc_pairs.HEADING.match(body) or doc_pairs.FENCE.match(body)
-                or body.startswith(("<", ">")) or "<!--" in body or re.fullmatch(r"[-=*_ ]+", body)):
+                or re.fullmatch(r"(?:#{1,6}|\+|[0-9]{1,9}[.)]) *", body)
+                or body.startswith(">") or re.match(r"<(?![0-9 ])", body)
+                or "<!--" in body or re.fullmatch(r"[-=*_ ]+", body)):
             raise ValueError(f"{name} expected a complete top-level bullet or wrapped prose")
         if prefix == "- ":
             items.append(text)
