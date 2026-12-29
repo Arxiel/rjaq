@@ -389,6 +389,147 @@ array elements one at a time, each peaked at 2.28 MiB.
 git show v0.14.0:tests/stream_scale.py | taskset -c 20 python3 - /path/to/rjaq-0.14.0
 ```
 
+## Looking up time zone transitions
+
+On 2026-12-29 we compared two development builds, `e2ede51` → `6baae64`.
+Formatting 16,384 New York timestamps via `localtime` and `strflocaltime`
+around the spring clock change took 459.3 → 404.2 ms in the first run and 505.2 → 445.2 ms on repeat. This includes
+process startup and reading the zone file. Both builds already use the same
+rules for missing, repeated and unambiguous local times.
+
+Each candidate offset for a date array needs a lookup. The New York file
+had 237 transition entries. For the four `ny-6` instants, scanning from the
+start read 210 or 211 timestamps per lookup, including the first later
+one. Binary search read 8. [TZif stores these times in order](https://www.rfc-editor.org/rfc/rfc9636.html#section-3.2).
+At equality the type for the new interval applies. Before the first
+transition rjaq still uses type zero.
+
+[Builds, inputs and hashes](../benchmarks/zone-lookup-e2ede51-6baae64/builds.json) · [First run](../benchmarks/zone-lookup-e2ede51-6baae64/run1.jsonl) · [Repeat](../benchmarks/zone-lookup-e2ede51-6baae64/run2.jsonl)
+
+Each cell gives medians before → after. Wall and CPU times are in ms,
+peak RSS in KiB. Each process ran `-c 'strflocaltime("%s %z %Z")'`.
+Only `ny-pipe` prepended `localtime |`. The first six cases use local
+arrays for four seasons in 2024. Only `ny-8` includes weekday and day
+of year. The last six use New York time. They cover the same four epochs,
+the seconds around the March jump with and without the pipe, negative
+epochs and four dates in 2050 as arrays and epochs.
+
+| Case | Wall 1 | CPU 1 | RSS 1 | Wall 2 | CPU 2 | RSS 2 |
+|---|---:|---:|---:|---:|---:|---:|
+| `ny-6` | 336.55 → 315.01 | 212.34 → 185.86 | 2,846 → 2,848 | 403.92 → 350.82 | 257.64 → 209.53 | 2,846 → 2,844 |
+| `ny-8` | 343.97 → 323.07 | 218.39 → 190.62 | 2,850 → 2,848 | 385.88 → 341.75 | 244.98 → 205.75 | 2,848 → 2,848 |
+| `berlin` | 338.27 → 321.78 | 210.21 → 189.88 | 2,850 → 2,848 | 411.46 → 408.23 | 257.42 → 230.30 | 2,852 → 2,820 |
+| `lord-howe` | 349.84 → 328.41 | 218.25 → 195.28 | 2,848 → 2,816 | 372.71 → 356.16 | 233.62 → 214.58 | 2,846 → 2,850 |
+| `kolkata` | 334.33 → 349.34 | 205.28 → 215.30 | 2,852 → 2,850 | 367.41 → 371.21 | 226.37 → 225.72 | 2,852 → 2,848 |
+| `utc` | 157.18 → 161.43 | 75.08 → 77.94 | 2,784 → 2,782 | 166.11 → 170.15 | 79.61 → 81.58 | 2,780 → 2,780 |
+| `ny-epoch` | 317.97 → 319.22 | 186.39 → 183.42 | 2,782 → 2,780 | 360.70 → 346.68 | 206.61 → 199.59 | 2,780 → 2,780 |
+| `ny-edge` | 298.35 → 307.56 | 174.76 → 175.29 | 2,780 → 2,780 | 375.37 → 344.08 | 202.15 → 197.22 | 2,780 → 2,780 |
+| `ny-pipe` | 459.28 → 404.24 | 315.76 → 266.10 | 2,856 → 2,854 | 505.23 → 445.24 | 350.86 → 296.08 | 2,822 → 2,852 |
+| `negative` | 294.15 → 294.06 | 170.85 → 169.51 | 2,780 → 2,780 | 346.51 → 349.01 | 202.80 → 192.58 | 2,716 → 2,780 |
+| `future` | 346.03 → 351.94 | 209.42 → 218.94 | 2,844 → 2,846 | 376.36 → 411.30 | 233.94 → 251.73 | 2,844 → 2,786 |
+| `future-epoch` | 324.20 → 323.03 | 189.79 → 189.05 | 2,780 → 2,774 | 374.56 → 361.99 | 218.03 → 211.82 | 2,718 → 2,746 |
+
+For `ny-6` the wall medians changed by -6.4% / -13.2% across the two runs.
+Of 12 cases, 5 took longer in the first run and 4 on repeat. The largest
+increase was 9.3% for `future` in run 2.
+UTC returns immediately. For these Kolkata and 2050 dates, the rule after
+the last transition supplies the answer. All three controls bypass the
+changed loop. The shared host and differing control results limit what can
+be attributed to the lookup. The largest increase in median peak RSS was
+64 KiB. GNU time reported zero input and output blocks in all 528 runs.
+
+**Output checks**
+
+For timed cases, Python `zoneinfo` read the same TZif files. The original
+epoch and the corresponding local offset and abbreviation gave the expected
+string for each unambiguous input. All output bytes matched, stderr was
+empty and the exit status was zero.
+
+[Boundary checks](../benchmarks/zone-lookup-e2ede51-6baae64/boundaries.json) compared
+the two builds across 315 zones. Use the zone names in the file and read
+the full-width TZif table. Test one second before, at and after each of
+23,472 transitions, plus epochs `0` and `2524608000` per zone. The recorded
+query compares direct formatting and both local array lengths. All 71,046
+input rows produced identical output across builds. Both builds also
+rejected the initial marker `-2^59` and its two neighbors in each file with
+identical errors. These checks test preservation, including ambiguous times.
+
+**Tool survey on 2026-12-29**
+
+The [tool survey](../benchmarks/zone-lookup-e2ede51-6baae64/survey.json) records
+release and documentation links, identities, commands, decisions and
+captured results for 20 tools. The published rjaq binary matched the
+release and formula. Each of 23 commands received one copy of each case,
+then incomplete JSON and a string in place of a date. The probes were
+untimed. Valid matches require exit zero, empty stderr and the expected
+bytes after any listed conversion. Both development builds also rejected
+both invalid controls with exit 5 and empty stdout.
+
+| Invocation | Tools | Valid matches out of 12 per tool | Limits |
+|---|---|---:|---|
+| Same | jq, jaq, gojq, qj | 12 | Unambiguous inputs |
+| Same | Published rjaq | 11 | `ny-pipe` differs at and after the jump |
+| Same | sjq, tq | 4 | Only direct numeric input matches, also with tq's JSONL option |
+| Same | zq, qq, fq | 0 | Format, framing or query errors |
+| Adapted | qq, fq, qsv | 12 | Batch inputs. qq writes diagnostics to stdout |
+| Adapted | fx, jello, Miller, Polars | 12 | Native date conversion checks only the final value |
+| Adapted | yq | 6 | Numeric input and UTC match |
+| Adapted | DuckDB, SuperDB | 0 | Zone ID and offset format differ, or the cast returns error values |
+| Unavailable | jqp, dasel | 0 | Requires a terminal or rejects the function |
+
+**Reproduction**
+
+Build each revision using `RJAQ_PREBUILT=1 ./scripts/setup.sh` and run
+`cmp bazel-bin/rjaq bazel-bin/rjaq.verdict`. Put the binaries on `PATH` as
+`before` and `after` alongside GNU time. Run from the report checkout with
+the recorded zone files. The shared Linux x86-64 host used an AMD EPYC 7K83.
+Choose two available logical CPUs locally. Each run uses one at a time,
+with regular-file stdin and captured output. The code replays the recorded
+order. Exclude round zero, then take medians by run, case and build over ten
+pairs. Each build ran first in five pairs. CPU time sums child user and system
+time. Each line ends with elapsed and CPU nanoseconds, peak KiB and input
+and output block counts.
+
+```sh
+python3 - <<'PY'
+import hashlib, json, os, resource, subprocess, tempfile, time
+from pathlib import Path
+
+root = Path("docs/benchmarks/zone-lookup-e2ede51-6baae64")
+builds = json.loads((root / "builds.json").read_text())
+cases = {c["name"]: c for c in builds["cases"]}
+
+def stream(values):
+    return b"".join((json.dumps(v, separators=(",", ":")) + "\n").encode()
+                    for v in values) * 4096
+
+with tempfile.TemporaryDirectory() as d:
+    inp, stats = Path(d) / "stdin", Path(d) / "usage"
+    for run, cpu in [(1, 47), (2, 46)]:
+        os.sched_setaffinity(0, {cpu})
+        for line in (root / f"run{run}.jsonl").read_text().splitlines():
+            row = json.loads(line)
+            c = cases[row["case"]]
+            if row["order"] == 0:
+                inp.write_bytes(stream(c["inputs"]))
+            cmd = ["time", "-o", str(stats), "-f", "%M %I %O",
+                   row["binary"], "-c", c["query"]]
+            with inp.open("rb") as f:
+                a = resource.getrusage(resource.RUSAGE_CHILDREN)
+                start = time.perf_counter_ns()
+                p = subprocess.run(cmd, env=dict(os.environ, TZ=c["zone"], LC_ALL="C.UTF-8"),
+                                   stdin=f, capture_output=True, timeout=45)
+                elapsed = time.perf_counter_ns() - start
+                b = resource.getrusage(resource.RUSAGE_CHILDREN)
+            assert p.returncode == 0 and not p.stderr
+            assert p.stdout == stream(c["expected"])
+            assert hashlib.sha256(p.stdout).hexdigest() == row["stdout_sha256"]
+            cpu_ns = round(1e9 * (b.ru_utime + b.ru_stime - a.ru_utime - a.ru_stime))
+            print(run, row["round"], c["name"], row["binary"], elapsed, cpu_ns,
+                  stats.read_text().strip())
+PY
+```
+
 ## Checking for keys and indices
 
 On 2026-12-28, the development build at `41dbbf2` checked membership by

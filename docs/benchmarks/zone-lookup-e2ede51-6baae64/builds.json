@@ -1,0 +1,434 @@
+{
+  "date": "2026-12-29",
+  "builds": {
+    "before": {
+      "revision": "e2ede513a2dfe394c7709f09bfac1c076762965e",
+      "development": true,
+      "version_label": "rjaq 0.18.0",
+      "src_tree": "3cc103c0270ae0f7949457739980116d5f7ced94",
+      "binary_sha256": "8e6ee1ccf49a59213651c3580f57e39024205373f353ba2daadefddcdb46b8e5",
+      "build_id": "487de9d0be03372a",
+      "bad-json": [5, "", "Error: input starting at line 1: expected JSON value at byte 4\n"],
+      "bad-type": [5, "", "Error: cannot use \"not a date\" as number\n"]
+    },
+    "after": {
+      "revision": "6baae641d2292a1db6e12115f20cda8b0728561a",
+      "development": true,
+      "version_label": "rjaq 0.18.0",
+      "src_tree": "902b67882b3539fcdc714ac470e2da021afd4ea5",
+      "binary_sha256": "b90fc76b514bedf081a8ac68b5690c1f96b043ba36c4c6b685dcc32afd46ff52",
+      "build_id": "074e94e3d0163d51",
+      "bad-json": [5, "", "Error: input starting at line 1: expected JSON value at byte 4\n"],
+      "bad-type": [5, "", "Error: cannot use \"not a date\" as number\n"]
+    }
+  },
+  "setup": {
+    "command": "./scripts/setup.sh && cmp bazel-bin/rjaq bazel-bin/rjaq.verdict",
+    "rattle": {
+      "revision": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+      "binary_sha256": "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0",
+      "build_id": "a50cdbd38d0714417a14c265d3ae7b8b3b07f72a"
+    },
+    "mode": "Reuse pinned compiler. Separate Bazel output bases with 4 build jobs each.",
+    "bazel": {
+      "version": "bazel 9.3.1",
+      "binary_sha256": "7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c",
+      "build_id": "5dcccefdd31acf9ee1209773d60998efc59fb666"
+    },
+    "time": {
+      "version": "time (GNU Time) UNKNOWN",
+      "binary_sha256": "8f691f006f1e922e59889531a641409df3652f95095bf492191dfac1c61c57ab",
+      "build_id": "592002b55e3c551b1f95715e0b3fb81287ac31d7"
+    }
+  },
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "5.4.119-19.0009.40",
+    "python_libc": ["glibc", "2.39"],
+    "system_libc": "glibc 2.28",
+    "cli_linkage": "static PIE",
+    "cpu": "AMD EPYC 7K83 64-Core Processor",
+    "available_cpus": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    "shared": true,
+    "locale": "C.UTF-8",
+    "timezone_input": "TZ set to the zone in each case",
+    "tzdata": "# version 2024a-rearguard",
+    "zone1970_tab_sha256": "a8711bced3253ad76c2841fdaef2b21af4b236ee065f607f8ff6c05f1b31a0e8",
+    "python": {
+      "version": "3.13.5 (main, Jun 11 2025, 15:36:57) [GCC 11.4.0]",
+      "binary_sha256": "3160d2124c4bf6c414e9a88d70059ee883b6058c415fc25249e448c4edf789ea",
+      "build_id": "03d0ec05e708ea98d617d5a1684401553f8f458b"
+    }
+  },
+  "method": "One process at a time. Four compact JSON lines repeated 4096 times in a regular file on stdin. One paired warm-up at round 0, ten retained pairs per case. Random(seed).shuffle in place each round. Before first on even rounds. A fresh CLI and GNU time for each execution.",
+  "argv": ["time", "-o", "USAGE", "-f", "%M %I %O", "BINARY", "-c", "QUERY"],
+  "measurements": "elapsed_ns from perf_counter_ns around subprocess.run including GNU time and pipe capture. cpu_ns from delta of RUSAGE_CHILDREN user plus system. max_rss_kib, blocks_in, blocks_out from GNU time. Input preparation and comparison excluded. Each run is independent.",
+  "medians_fields": ["before", "after", "percent change computed before rounding"],
+  "oracle": "Python ZoneInfo.from_file using the hashed TZif bytes. Unambiguous local times from known UTC seconds. Concatenate the input epoch in decimal and the local numeric offset and abbreviation. Require exit zero, byte-exact compact JSON lines and empty stderr. Control tuples are [exit,stdout,stderr].",
+  "cases": [
+    {
+      "name": "ny-6",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 7, 0, 1],
+        [2024, 3, 15, 8, 0, 4],
+        [2024, 6, 15, 8, 0, 7],
+        [2024, 9, 15, 8, 0, 10]
+      ],
+      "expected": ["1705320001 -0500 EST", "1713182404 -0400 EDT", "1721044807 -0400 EDT", "1728993610 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 299008,
+      "stdin_sha256": "398e8f518a504af5dd3f8fefb10647234e652906ac049d1ef96a698b86654876",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "6e9015e663443cca8f64c716450a2417234c5a8518ea12b3214d7f42975c13e1",
+      "transitions_through_each_instant": [209, 210, 210, 210],
+      "binary_search_reads_for_each_instant": [8, 8, 8, 8]
+    },
+    {
+      "name": "ny-8",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "eight",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 7, 0, 1, 1, 14],
+        [2024, 3, 15, 8, 0, 4, 1, 105],
+        [2024, 6, 15, 8, 0, 7, 1, 196],
+        [2024, 9, 15, 8, 0, 10, 2, 288]
+      ],
+      "expected": ["1705320001 -0500 EST", "1713182404 -0400 EDT", "1721044807 -0400 EDT", "1728993610 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 393216,
+      "stdin_sha256": "7c4eeaf79187a2e1b1e948f505cf9fc6178dedc7411a1a029721b355b218229b",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "6e9015e663443cca8f64c716450a2417234c5a8518ea12b3214d7f42975c13e1"
+    },
+    {
+      "name": "berlin",
+      "zone": "Europe/Berlin",
+      "tzif_sha256": "7eb93dcba603d528fdf536160ef6911c16f834afcf88ce23a382b97ff28319d4",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 13, 0, 1],
+        [2024, 3, 15, 14, 0, 4],
+        [2024, 6, 15, 14, 0, 7],
+        [2024, 9, 15, 14, 0, 10]
+      ],
+      "expected": ["1705320001 +0100 CET", "1713182404 +0200 CEST", "1721044807 +0200 CEST", "1728993610 +0200 CEST"],
+      "transition_count": 146,
+      "last_transition": 2140045200,
+      "stdin_bytes": 315392,
+      "stdin_sha256": "301e3777bdc3d6edfc8785b8591c7e3612c12bc26c3419027eafb020126d3e79",
+      "stdout_bytes": 389120,
+      "stdout_sha256": "36a47ed7d90963127308326dd488798a7e3274e73a2a97e9e3ec64391a21e7af"
+    },
+    {
+      "name": "lord-howe",
+      "zone": "Australia/Lord_Howe",
+      "tzif_sha256": "09626975ee86238fd5f85bc275eafad83bc696709d78144cc0bd4ced75acaf2d",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 23, 0, 1],
+        [2024, 3, 15, 22, 30, 4],
+        [2024, 6, 15, 22, 30, 7],
+        [2024, 9, 15, 23, 0, 10]
+      ],
+      "expected": ["1705320001 +1100 +11", "1713182404 +1030 +1030", "1721044807 +1030 +1030", "1728993610 +1100 +11"],
+      "transition_count": 117,
+      "last_transition": 2147483647,
+      "stdin_bytes": 323584,
+      "stdin_sha256": "1290b0194eb68d7b74352e592e8377666818675c7df089ba4ffcd3a212f5952f",
+      "stdout_bytes": 393216,
+      "stdout_sha256": "c7500c1f24051054672c25ec1f060346ee0465bd4f7f058545dca5d61ec74a1b"
+    },
+    {
+      "name": "kolkata",
+      "zone": "Asia/Kolkata",
+      "tzif_sha256": "c71d7bc10d52c64f59eae8eac701c1b156bbec3fd9fe750970bed15e9b408fa5",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 17, 30, 1],
+        [2024, 3, 15, 17, 30, 4],
+        [2024, 6, 15, 17, 30, 7],
+        [2024, 9, 15, 17, 30, 10]
+      ],
+      "expected": ["1705320001 +0530 IST", "1713182404 +0530 IST", "1721044807 +0530 IST", "1728993610 +0530 IST"],
+      "transition_count": 8,
+      "last_transition": -764145000,
+      "stdin_bytes": 331776,
+      "stdin_sha256": "3a2dd7eeb4887f42744f6b23aee24851aab8d6caee3188bb8a298e1be6560554",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "a15de44e1b11c33242340cc555a03dfae8ad5054e66497c0ff3bcc1335c529d0"
+    },
+    {
+      "name": "utc",
+      "zone": "UTC",
+      "tzif_sha256": "3c71b358be81e13b1c24e199a119fd001dbcdb90edc7d44c2c7ae175321a0215",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2024, 0, 15, 12, 0, 1],
+        [2024, 3, 15, 12, 0, 4],
+        [2024, 6, 15, 12, 0, 7],
+        [2024, 9, 15, 12, 0, 10]
+      ],
+      "expected": ["1705320001 +0000 UTC", "1713182404 +0000 UTC", "1721044807 +0000 UTC", "1728993610 +0000 UTC"],
+      "transition_count": 1,
+      "last_transition": -576460752303423488,
+      "stdin_bytes": 315392,
+      "stdin_sha256": "b46c88ed366b0754d367a76035ccceab73cb5b3aa7dbb10473504137156ce4f4",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "6f0a587fac18e5298494442d05a904c680e7d0c3abebec26cbbc23c6d2f32c32"
+    },
+    {
+      "name": "ny-epoch",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "number",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [1705320001, 1713182404, 1721044807, 1728993610],
+      "expected": ["1705320001 -0500 EST", "1713182404 -0400 EDT", "1721044807 -0400 EDT", "1728993610 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 180224,
+      "stdin_sha256": "782c351bedaa29a82df2604a3adf705146893253d1c7ac23c8cdb5699ef23d2d",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "6e9015e663443cca8f64c716450a2417234c5a8518ea12b3214d7f42975c13e1"
+    },
+    {
+      "name": "ny-edge",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "number",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [1710053998, 1710053999, 1710054000, 1710054001],
+      "expected": ["1710053998 -0500 EST", "1710053999 -0500 EST", "1710054000 -0400 EDT", "1710054001 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 180224,
+      "stdin_sha256": "c3add29af7b404c7eb0afc4d1add595fd55fe3815bd55dfc09097b0845f622f7",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "057c3021f22c6931d5b16ad1141e80d8180f2db1cfb2075f5ed4276a8d6daaac"
+    },
+    {
+      "name": "ny-pipe",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "pipe",
+      "query": "localtime | strflocaltime(\"%s %z %Z\")",
+      "inputs": [1710053998, 1710053999, 1710054000, 1710054001],
+      "expected": ["1710053998 -0500 EST", "1710053999 -0500 EST", "1710054000 -0400 EDT", "1710054001 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 180224,
+      "stdin_sha256": "c3add29af7b404c7eb0afc4d1add595fd55fe3815bd55dfc09097b0845f622f7",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "057c3021f22c6931d5b16ad1141e80d8180f2db1cfb2075f5ed4276a8d6daaac"
+    },
+    {
+      "name": "negative",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "number",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [-86400, -3600, -2, -1],
+      "expected": ["-86400 -0500 EST", "-3600 -0500 EST", "-2 -0500 EST", "-1 -0500 EST"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 77824,
+      "stdin_sha256": "a6fe2a9a5b13369af70d2384ab428d5bbbd63d5973e2dc7ec7c38760572f926d",
+      "stdout_bytes": 274432,
+      "stdout_sha256": "56d845d34d10bd653c18ce80991633b522ed458e6673828e6e6b54e477f61e1a"
+    },
+    {
+      "name": "future",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "six",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [
+        [2050, 0, 15, 7, 0, 1],
+        [2050, 3, 15, 8, 0, 4],
+        [2050, 6, 15, 8, 0, 7],
+        [2050, 9, 15, 8, 0, 10]
+      ],
+      "expected": ["2525860801 -0500 EST", "2533636804 -0400 EDT", "2541499207 -0400 EDT", "2549448010 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 299008,
+      "stdin_sha256": "daa8e7a34d5307b930ae9aeaee987e21674f6dbc6afbbc95218a9801a061c904",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "fca44e143ca72b772bd0a2a2663cc3bef9797d4d9a695e23c67187497631bc63"
+    },
+    {
+      "name": "future-epoch",
+      "zone": "America/New_York",
+      "tzif_sha256": "d4c89ed6cfc2e2d334917da82e972a2d7f45e9c43a282a93b31edfd39bf90898",
+      "form": "number",
+      "query": "strflocaltime(\"%s %z %Z\")",
+      "inputs": [2525860801, 2533636804, 2541499207, 2549448010],
+      "expected": ["2525860801 -0500 EST", "2533636804 -0400 EDT", "2541499207 -0400 EDT", "2549448010 -0400 EDT"],
+      "transition_count": 237,
+      "last_transition": 2140668000,
+      "stdin_bytes": 180224,
+      "stdin_sha256": "837cc8f6ca3aa5bd83d7e97c789a64152911e2d9e3066272d6d935bc87eb8d61",
+      "stdout_bytes": 376832,
+      "stdout_sha256": "fca44e143ca72b772bd0a2a2663cc3bef9797d4d9a695e23c67187497631bc63"
+    }
+  ],
+  "runs": [
+    {
+      "cpu": 47,
+      "seed": 54001,
+      "warmup_round": 0,
+      "retained_rounds": [1, 10],
+      "samples_sha256": "da6acb63f2babbcb66fb3caadd150dc13eea69630b207ee9357718c5ad691402",
+      "n_including_warmups": 264,
+      "blocks_in": 0,
+      "blocks_out": 0,
+      "medians": {
+        "ny-6": {
+          "elapsed_ns": [336547407.5, 315013994.0, -6.4],
+          "cpu_ns": [212338500.0, 185858000.0, -12.47],
+          "max_rss_kib": [2846.0, 2848.0, 0.07]
+        },
+        "ny-8": {
+          "elapsed_ns": [343972683.0, 323072567.0, -6.08],
+          "cpu_ns": [218390500.0, 190616000.0, -12.72],
+          "max_rss_kib": [2850.0, 2848.0, -0.07]
+        },
+        "berlin": {
+          "elapsed_ns": [338274305.5, 321780302.5, -4.88],
+          "cpu_ns": [210205000.0, 189883500.0, -9.67],
+          "max_rss_kib": [2850.0, 2848.0, -0.07]
+        },
+        "lord-howe": {
+          "elapsed_ns": [349838747.0, 328407610.5, -6.13],
+          "cpu_ns": [218247000.0, 195279500.0, -10.52],
+          "max_rss_kib": [2848.0, 2816.0, -1.12]
+        },
+        "kolkata": {
+          "elapsed_ns": [334330006.0, 349335118.5, 4.49],
+          "cpu_ns": [205277500.0, 215299500.0, 4.88],
+          "max_rss_kib": [2852.0, 2850.0, -0.07]
+        },
+        "utc": {
+          "elapsed_ns": [157179803.0, 161428115.0, 2.7],
+          "cpu_ns": [75083500.0, 77940500.0, 3.81],
+          "max_rss_kib": [2784.0, 2782.0, -0.07]
+        },
+        "ny-epoch": {
+          "elapsed_ns": [317972511.0, 319215592.0, 0.39],
+          "cpu_ns": [186388000.0, 183420500.0, -1.59],
+          "max_rss_kib": [2782.0, 2780.0, -0.07]
+        },
+        "ny-edge": {
+          "elapsed_ns": [298345802.0, 307556025.5, 3.09],
+          "cpu_ns": [174759500.0, 175290000.0, 0.3],
+          "max_rss_kib": [2780.0, 2780.0, 0.0]
+        },
+        "ny-pipe": {
+          "elapsed_ns": [459279365.0, 404242265.0, -11.98],
+          "cpu_ns": [315760500.0, 266100500.0, -15.73],
+          "max_rss_kib": [2856.0, 2854.0, -0.07]
+        },
+        "negative": {
+          "elapsed_ns": [294151653.0, 294060641.5, -0.03],
+          "cpu_ns": [170851000.0, 169505500.0, -0.79],
+          "max_rss_kib": [2780.0, 2780.0, 0.0]
+        },
+        "future": {
+          "elapsed_ns": [346029167.0, 351940516.0, 1.71],
+          "cpu_ns": [209419000.0, 218943500.0, 4.55],
+          "max_rss_kib": [2844.0, 2846.0, 0.07]
+        },
+        "future-epoch": {
+          "elapsed_ns": [324197090.0, 323031248.5, -0.36],
+          "cpu_ns": [189785500.0, 189045500.0, -0.39],
+          "max_rss_kib": [2780.0, 2774.0, -0.22]
+        }
+      }
+    },
+    {
+      "cpu": 46,
+      "seed": 54002,
+      "warmup_round": 0,
+      "retained_rounds": [1, 10],
+      "samples_sha256": "802daa2fdd9910ee9515ea7d4326a758d78e1a515005ebd5bf66afe0da68305c",
+      "n_including_warmups": 264,
+      "blocks_in": 0,
+      "blocks_out": 0,
+      "medians": {
+        "ny-6": {
+          "elapsed_ns": [403919958.5, 350821442.5, -13.15],
+          "cpu_ns": [257637500.0, 209529000.0, -18.67],
+          "max_rss_kib": [2846.0, 2844.0, -0.07]
+        },
+        "ny-8": {
+          "elapsed_ns": [385883821.5, 341752322.0, -11.44],
+          "cpu_ns": [244982000.0, 205753000.0, -16.01],
+          "max_rss_kib": [2848.0, 2848.0, 0.0]
+        },
+        "berlin": {
+          "elapsed_ns": [411464643.5, 408230346.5, -0.79],
+          "cpu_ns": [257420500.0, 230295500.0, -10.54],
+          "max_rss_kib": [2852.0, 2820.0, -1.12]
+        },
+        "lord-howe": {
+          "elapsed_ns": [372706470.5, 356155555.0, -4.44],
+          "cpu_ns": [233620500.0, 214577000.0, -8.15],
+          "max_rss_kib": [2846.0, 2850.0, 0.14]
+        },
+        "kolkata": {
+          "elapsed_ns": [367405481.0, 371210232.5, 1.04],
+          "cpu_ns": [226370000.0, 225720500.0, -0.29],
+          "max_rss_kib": [2852.0, 2848.0, -0.14]
+        },
+        "utc": {
+          "elapsed_ns": [166114156.5, 170149141.0, 2.43],
+          "cpu_ns": [79613500.0, 81584000.0, 2.48],
+          "max_rss_kib": [2780.0, 2780.0, 0.0]
+        },
+        "ny-epoch": {
+          "elapsed_ns": [360702124.0, 346678565.0, -3.89],
+          "cpu_ns": [206607000.0, 199594000.0, -3.39],
+          "max_rss_kib": [2780.0, 2780.0, 0.0]
+        },
+        "ny-edge": {
+          "elapsed_ns": [375372977.5, 344076083.5, -8.34],
+          "cpu_ns": [202145500.0, 197217000.0, -2.44],
+          "max_rss_kib": [2780.0, 2780.0, 0.0]
+        },
+        "ny-pipe": {
+          "elapsed_ns": [505226795.0, 445239871.0, -11.87],
+          "cpu_ns": [350861500.0, 296079000.0, -15.61],
+          "max_rss_kib": [2822.0, 2852.0, 1.06]
+        },
+        "negative": {
+          "elapsed_ns": [346511591.0, 349010898.0, 0.72],
+          "cpu_ns": [202802500.0, 192580500.0, -5.04],
+          "max_rss_kib": [2716.0, 2780.0, 2.36]
+        },
+        "future": {
+          "elapsed_ns": [376357632.5, 411304041.5, 9.29],
+          "cpu_ns": [233938500.0, 251734500.0, 7.61],
+          "max_rss_kib": [2844.0, 2786.0, -2.04]
+        },
+        "future-epoch": {
+          "elapsed_ns": [374563562.5, 361994284.0, -3.36],
+          "cpu_ns": [218033000.0, 211816000.0, -2.85],
+          "max_rss_kib": [2718.0, 2746.0, 1.03]
+        }
+      }
+    }
+  ]
+}

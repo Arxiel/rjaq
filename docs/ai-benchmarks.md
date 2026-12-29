@@ -446,6 +446,10 @@ English table and copies the archived values to the Chinese tables. Run
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#single-1-gib-string)
 
+## Looking up time zone transitions
+
+[Planning, summaries and memory](benchmark-history/planning-and-memory.md#looking-up-time-zone-transitions)
+
 ## Checking for keys and indices
 
 [Planning, summaries and memory](benchmark-history/planning-and-memory.md#checking-for-keys-and-indices)
