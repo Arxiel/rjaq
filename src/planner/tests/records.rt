@@ -164,7 +164,7 @@ fn parsed_options_reach_the_record_classifier() {
         (vec!["input"], Err(Serial::Input)),
     ] {
         let mut opts = Options::default();
-        opts.parse_args(args.into_iter().map(|arg| arg.to_string())).unwrap();
+        opts.parse_args(args.into_iter().map(|arg| std::ffi::OsString::from(arg))).unwrap();
         let expr = crate::parser::parse(opts.filter.as_deref().unwrap()).unwrap();
         let format = opts.from.as_deref().unwrap_or("json");
         assert!(classify(&expr, format, &opts) == expected);

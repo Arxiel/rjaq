@@ -261,6 +261,20 @@ The local suites cover all Unicode scalars, malformed encodings, signed
 index limits, large integers, streaming order, lazy cancellation, format
 conversion, file replacement, regexes and time zones.
 
+To review a branch sync offline, call `compare(base, candidate)` in
+[the native test comparison](../scripts/native_loss.py). Supply two complete
+maps from repository-relative `src/**/*.rt` paths to file bytes. The helper
+follows modules from `src/main.rt` without executing either tree. It compares
+explicit `#[test]` functions and direct `check`, `assert!`, `assert_eq!` and
+`assert_ne!` calls, including repeated calls and literal arguments.
+A `loss` names a missing test or removed checks. For `review`, inspect both
+bodies and any suggested replacement. Changes to loop expressions or
+initializers can prompt review. Unsupported conditional attributes on
+items or statements raise `ValueError`. The comparison does not evaluate
+loop bounds, determine which branches or closures run, establish equivalent
+coverage or detect changes inside called helpers. Run
+`python3 tests/native_loss_checks.py` to exercise the offline cases.
+
 The [upstream test driver](../tests/upstream/README.md) runs the original
 Rust workspace as a control and exercises the Rattle executable through
 adapted integration tests, the REPL and the manual. It also checks all
@@ -371,8 +385,19 @@ and `prlimit`. Set `BEFORE` and `AFTER` to trusted executables. Supply the
 full source commit for each in `OLD_SHA` and `NEW_SHA`, even if both print
 the same version. Set `OLD_HASH` and `NEW_HASH` to the corresponding
 executable SHA-256 digests from the release or verified build. The runner
-checks both files before the version probes and again after the last case.
+checks both digests before the version probes and after the last case.
 Use a new output file for every run.
+
+Before hashing, the runner records each resolved file's device, inode,
+size, modification time and status change time. It compares both files
+with these records before and after each digest, version probe, warm-up
+and measured call. The checks run outside the timer. A detected change
+stops the run without publishing a report and identifies the side and
+phase. Restoring the original bytes can still leave a different change
+time. These checks cannot detect a temporary swap that leaves no observable
+metadata difference, such as moving a parent directory aside and restoring
+it between checks. Keep the programs in a stable directory dedicated to
+the comparison.
 
 ```sh
 python3 scripts/compare_builds.py run \

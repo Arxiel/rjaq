@@ -344,6 +344,8 @@ def direct_counts(root):
     assert measured(seven, counts, 2048, root=root)["spill_bytes"] > 0
     failed(run(seven, counts, "--max-group-bytes", "2048", "--no-spill"), 5, b"group buffer")
 
+    count_index_boundary(root, "group_by(.k)|map(length)")
+
     # A child sort also receives a first-stage budget. Leave room for
     # the outer run and half the child, but not the whole nested sort.
     same = b"1 " * 128
@@ -470,6 +472,7 @@ def conditional_counts(root):
         assert 0 < stats["peak_accumulator_bytes"] <= stats["peak_bytes"] <= 65536
         assert stats["spill_bytes"] == stats["merge_passes"] == stats["merge_write_bytes"] == 0
     q = "group_by(.k)|map({id:.[0].k,n:length,t:(map(select(.ok))|length)})"
+    count_index_boundary(root, q)
     truth = wire(dict(k="x", ok=x) for x in [None, False, True, 0, "", [], {}])
     truth += b'{"k":"x"}\n{"k":"bad","k":"x","ok":false,"ok":0}\n'
     assert run(truth * 256, q, "--max-group-bytes", "65536", "--no-spill") == (
@@ -514,6 +517,25 @@ def conditional_counts(root):
         rc, out, err = run(data, q, *flags, "--group-stats", *extra)
         assert rc == status and not out and json.loads(err)["code"] == code, err
     assert not list(root.iterdir())
+
+
+def count_index_boundary(root, query):
+    # The repeated keys still count in place at the limit. One new key
+    # drops the index, so all following rows must survive the spill.
+    for limit, last in [(2304, 7), (2816, 9)]:
+        for keys in (last, last + 1):
+            rows = wire(dict(k=i, ok=(i + j) % 3 == 0) for j in range(64) for i in reversed(range(keys)))
+            if keys == last:
+                stats = measured(rows, query, limit, "--json-errors", "--no-spill")
+                assert stats["spill_bytes"] == 0
+            else:
+                result = run(rows, query, "--max-group-bytes", str(limit), "--json-errors",
+                             "--group-stats", "--no-spill")
+                assert result[:2] == (5, b"") and json.loads(result[2])["code"] == "spill_disabled", result
+                stats = measured(rows, query, limit, "--json-errors", root=root)
+                assert stats["spill_bytes"] > 0
+            assert (stats["input_rows"], stats["group_count"], stats["output_rows"]) == (keys * 64, keys, 1)
+            assert not list(root.iterdir())
 
 
 def accounting(root):
