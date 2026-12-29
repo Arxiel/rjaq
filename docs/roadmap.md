@@ -17,28 +17,27 @@ and nested sums. It distinguishes read failures from malformed records.
 
 ## Next release
 
-[0.19.0 · Memory budgets for long logs · #267](https://github.com/Constantine3/rjaq/issues/267)
-targets lower memory and less temporary I/O when an agent summarizes a long trace.
-The [milestone](https://github.com/Constantine3/rjaq/milestone/8) has no release date.
+All 13 tasks in [0.19.0 · Memory budgets for long logs · #267](https://github.com/Constantine3/rjaq/issues/267)
+have passed verification on `main`. The [milestone](https://github.com/Constantine3/rjaq/milestone/8)
+has no release date. Source builds include the following changes.
 
-- Count repeated keys without spilling when the counts fit the grouping budget.
-  Sum array lengths without keeping the contents of every message.
-- Read one CSV or TSV column or count fields without buffering skipped columns.
-  Add an optional `--max-row-bytes` limit. The default stays unlimited.
-- Compare memory and spill across two builds, then replay the agreed limits in required CI.
-- Fix XML exports and in-place edits so adjacent text cannot form `]]>`.
-  Escape bare `&` in text and attributes while preserving existing references.
+- rjaq can count repeated keys in memory when the counts fit the grouping budget.
+- Supported queries sum array lengths without retaining every message.
+- rjaq can select one CSV or TSV column or count fields without buffering unrelated columns.
+  The new `--max-row-bytes` option limits a logical record. The default stays unlimited.
+- Required CI now [checks memory and spill](https://github.com/Constantine3/rjaq/pull/526) against the reviewed limits.
+- XML output escapes bare `&` while preserving references and prevents adjacent text from forming `]]>`.
+  [XML file edits](https://github.com/Constantine3/rjaq/pull/534) also reject misplaced declarations.
+- With `--from yaml-stream`, rjaq [reads complete YAML documents before EOF](https://github.com/Constantine3/rjaq/pull/527).
+- [Conditional counts](https://github.com/Constantine3/rjaq/pull/528) can share a grouping budget.
 
-The new row limit makes this a minor release. Freeze the candidate after the
-required work in the tracker passes on `main`. The proposals below can ship later.
+The new row limit warrants a minor release. Maintainers still need to
+[freeze and verify the candidate and approve publication](releasing.md#decide-when-to-ship).
 
 ## Proposals
 
-- Incremental YAML input and grouped conditional counts remain optional.
-- [0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302).
-  The proposal starts with faster single-core field selection. Opt-in
-  parallel processing would preserve output and error order. The default
-  would stay serial.
+[0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302) proposes faster single-core field selection,
+then opt-in parallel processing that preserves output and error order. Serial processing would remain the default.
 
 ## Contributing, checks and releases
 

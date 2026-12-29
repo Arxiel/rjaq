@@ -17,25 +17,25 @@
 ## 下一版本
 
 [0.19.0 · 长日志的内存预算 · #267](https://github.com/Constantine3/rjaq/issues/267)
-计划降低智能体汇总长轨迹时的内存占用和临时文件读写量。
-[里程碑](https://github.com/Constantine3/rjaq/milestone/8)暂未设定发布日期。
+的 13 项开发任务已在 `main` 通过验收。[里程碑](https://github.com/Constantine3/rjaq/milestone/8)
+暂未设定发布日期，可从源码构建体验以下变更。
 
-- 重复键计数能放进分组预算时，避免落盘。累加数组长度时，无需保留每条消息的内容。
+- 分组预算足够容纳计数时，可直接在内存中统计重复键。
+- 对支持的数组长度求和查询，无需保留每条消息的内容。
 - 读取 CSV 或 TSV 单列或统计列数时，不缓存跳过的列。
-  提供可选的 `--max-row-bytes` 单条记录上限，默认仍不限制。
-- 对比两个构建的内存占用和溢写量，再把审定的上限纳入必跑 CI。
-- 修复 XML 导出和原地编辑，防止相邻文本拼出 `]]>`。
-  转义文本和属性里单独出现的 `&`，保留已有引用。
+  新增的 `--max-row-bytes` 选项可限制单条逻辑记录的大小，默认仍不限制。
+- 必跑 CI 已按审定上限[检查内存占用和溢写量](https://github.com/Constantine3/rjaq/pull/526)。
+- XML 输出会转义单独出现的 `&`，保留已有引用，防止相邻文本拼出 `]]>`。
+  [编辑 XML 文件](https://github.com/Constantine3/rjaq/pull/534)时也会拒绝位置错误的声明。
+- 用 `--from yaml-stream` 可[在输入结束前读取完整的 YAML 文档](https://github.com/Constantine3/rjaq/pull/527)。
+- [按条件计数](https://github.com/Constantine3/rjaq/pull/528)可共用分组预算。
 
-新增单条记录上限，因此本次升次版本。跟踪单中的必做项在 `main` 通过验收后即可冻结候选。
-以下提案可以后续交付。
+新增单条记录上限，因此本次升次版本。后续仍需[冻结候选、验证并取得发布授权](releasing.zh-CN.md#判断何时发布)。
 
 ## 提案
 
-- 增量读取 YAML 和分组条件计数仍是可选项。
-- [0.20.0 · 按序处理 JSONL · #302](https://github.com/Constantine3/rjaq/issues/302)。
-  提议先加快单核字段提取，再提供可选的多核并行处理。
-  并行处理须保持输出和错误的顺序，默认仍采用串行处理。
+[0.20.0 · 按序处理 JSONL · #302](https://github.com/Constantine3/rjaq/issues/302) 提议先加快单核字段提取，
+再提供可选的多核并行处理。并行处理须保持输出和错误的顺序，默认仍采用串行处理。
 
 ## 贡献、检查与发布
 
