@@ -811,6 +811,14 @@ else:
                             record = release.installed_probe(self.prefix, stage, "v" + version, digest)
                             self.assertEqual(record["inventory"]["count"], 43 if prior else 44)
 
+    def test_stage_failure_permissions(self):
+        changed = "Path('keep.json').chmod(0o600)\n    sys.exit(5)"
+        digest = self.build(replace=("sys.exit(5)", changed))
+        for stage in ("direct", "fresh", "upgrade-before", "upgrade-after"):
+            with self.subTest(stage=stage):
+                with self.assertRaisesRegex(ValueError, f"^{stage} stage-failure: modes$"):
+                    release.installed_probe(self.prefix, stage, "v0.17.0", digest)
+
     def test_probe_failures(self):
         for old, new, message in [
             (r"a\0b\0", r"a\nb\n", "raw-nul: stdout"),

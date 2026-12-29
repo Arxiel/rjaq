@@ -40,7 +40,7 @@ assert 'PRIVATE_MARKER' not in os.environ
     sys.exit(2)
 """ + body, version)
 
-    def check(self, before, after, case, status, *, allow=False, profile=None, delta=False):
+    def check(self, before, after, case, status, *, allow=False, profile=None, delta=False, umask=-1):
         out = self.root / f"report {len(list(self.root.iterdir()))}"
         cmd = [sys.executable, Path(__file__).with_name("upgrade.py"), "--before", before,
                "--after", after, "--case", case, "--output", out]
@@ -48,7 +48,8 @@ assert 'PRIVATE_MARKER' not in os.environ
             cmd.append("--allow-known")
         if profile:
             cmd.extend(["--agent-cli", "both", "--discovery", profile])
-        p = subprocess.run(cmd, capture_output=True, timeout=15, env=dict(os.environ, PRIVATE_MARKER="secret"))
+        p = subprocess.run(cmd, capture_output=True, timeout=15, umask=umask,
+                           env=dict(os.environ, PRIVATE_MARKER="secret"))
         self.assertEqual(p.returncode, status, p.stderr)
         raw = (out / "report.json").read_text()
         self.assertNotIn(str(self.root), raw)
@@ -65,6 +66,9 @@ assert 'PRIVATE_MARKER' not in os.environ
                 self.assertIs(report[key]["discovery"], profile in (key, "both"))
                 self.assertIs(report[key]["agent_cli"], True)
                 self.assertEqual(report[key]["version"], "0.17.0")
+        if case == "stage-failure":
+            self.assertNotIn("keep.json", raw)
+            self.assertNotIn('"390a"', raw)
         row, = report["cases"]
         self.assertEqual(row["id"], case)
         replay = out / (case + ".json")
@@ -416,12 +420,52 @@ sys.exit({status})""", "0.17.0")
         self.check(old, build("0.15.1", b"[1,2]\n"), "dotfile", 1, allow=True)
         self.check(old, build("0.15.0", b"[1,2]"), "dotfile", 1, allow=True)
 
+    def test_stage_failure_permissions(self):
+        def program(name, effect):
+            body = r"""
+assert sys.argv[1:] == ["-c", "-o", "keep.json", "."]
+assert sys.stdin.buffer.read() == b"1\n[1,]\n"
+target = Path("keep.json")
+assert target.read_bytes() == b"9\n"
+print("Error: input starting at line 2: expected JSON value at byte 3", file=sys.stderr)
+"""
+            return self.legacy_program(name, body + effect + "\nsys.exit(5)")
+
+        good = program("preserved", "")
+        mode = program("permission change", "target.chmod(0o600)")
+        short = program("missing LF", "target.write_bytes(b'9')")
+        for mask in (0o022, 0o077):
+            for before, after, left, right in [
+                (good, good, [], []),
+                (mode, good, ["modes"], []),
+                (good, mode, [], ["modes"]),
+                (mode, mode, ["modes"], ["modes"]),
+                (good, short, [], ["files"]),
+            ]:
+                with self.subTest(mask=oct(mask), before=before.name, after=after.name):
+                    failed = bool(left or right)
+                    row, replay = self.check(before, after, "stage-failure", int(failed), umask=mask)
+                    self.assertEqual(row["outcome"], "fail" if failed else "pass")
+                    self.assertEqual(row["changed"], [] if left == right else left + right)
+                    self.assertEqual(row["before_errors"], left)
+                    self.assertEqual(row["after_errors"], right)
+                    if failed:
+                        self.assertEqual(replay.get("initial_modes"), {"keep.json": 0o640})
+                        for side, errors in (("before", left), ("after", right)):
+                            actual = replay[side]
+                            self.assertEqual(replay["expected_" + side]["modes"], {"keep.json": 0o640})
+                            mode_seen = 0o600 if "modes" in errors else 0o640
+                            content = "39" if "files" in errors else "390a"
+                            self.assertEqual(actual["modes"], {"keep.json": mode_seen})
+                            self.assertEqual(actual["files_hex"], {"keep.json": content})
+
     def test_stage_replay_and_timeout(self):
         bad = self.legacy_program("leaks temporary file", "Path('leftover').touch()")
         row, replay = self.check(bad, bad, "stage-failure", 1)
-        self.assertEqual(row["after_errors"], ["status", "stderr", "files"])
+        self.assertEqual(row["after_errors"], ["status", "stderr", "files", "modes"])
         self.assertEqual(replay["initial_hex"], {"keep.json": "390a"})
         self.assertIn("leftover", replay["after"]["files_hex"])
+        self.assertIn("leftover", replay["after"]["modes"])
         slow = self.program("slow", "time.sleep(10)")
         self.assertIsNone(execute(slow, next(cases()), 0.1).status)
 
