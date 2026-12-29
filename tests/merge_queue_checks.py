@@ -288,6 +288,27 @@ class Queue(unittest.TestCase):
             self.assertFalse(self.writes)
             self.assertEqual(self.git("show-ref"), refs)
 
+    def test_recover_pending_pr_during_confirmation(self):
+        self.interrupt_stage()
+        reads, refs = 0, None
+
+        def intercept(argv, **kwargs):
+            nonlocal reads, refs
+            if "graphql" in argv:
+                reads += 1
+                if reads == 2:
+                    # Another caller opened the PR after the initial lookup.
+                    self.install(90, self.printed, issues(41, 42))
+                    self.data["pr90"]["commits"]["nodes"][0]["commit"]["statusCheckRollup"] = dict(state="PENDING")
+                    refs = self.git("show-ref")
+            return self.transport(argv, **kwargs)
+
+        with patch.object(subprocess, "check_output", intercept):
+            self.execute("recover", apply=True)
+        self.assertIn("/pull/90 (CI: PENDING)", self.output.getvalue())
+        self.assertFalse(self.writes)
+        self.assertEqual(self.git("show-ref"), refs)
+
     def test_recover_after_losing_the_second_response(self):
         request = self.interrupt_stage()
         branches = self.git("show-ref", "--heads")
@@ -719,11 +740,17 @@ class Queue(unittest.TestCase):
         self.execute(apply=True)
         tree = self.git("rev-parse", self.batch + "^{tree}")
         wrong = self.git("rev-parse", self.a + "^{tree}")
-        for parent, candidate in [(self.a, tree), (self.base, wrong)]:
-            merge = self.git("commit-tree", candidate, "-p", parent, "-p", self.batch, "-m", "Wrong merge")
+        other = self.git("commit-tree", tree, "-p", self.batch, "-m", "Same tree")
+        for base, head, candidate in [(self.a, self.batch, tree), (self.base, self.batch, wrong),
+                                      (self.base, other, tree)]:
+            merge = self.git("commit-tree", candidate, "-p", base, "-p", head, "-m", "Wrong merge")
             self.git("update-ref", "refs/pull/90/merge", merge)
+            refs = self.git("show-ref")
+            with self.assertRaisesRegex(SystemExit, "test merge"):
+                self.execute("land")
             with self.assertRaisesRegex(ValueError, "test merge"):
                 self.execute("land", apply=True)
+            self.assertEqual(self.git("show-ref"), refs)
         self.assertEqual(len(self.writes), 1)
 
     def test_integration_requires_strict_rules_and_exact_history(self):
