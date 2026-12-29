@@ -66,6 +66,7 @@ def main():
 
         checks = list(cases())
         compare("alias case count", 16, len(checks))
+        compare("distinct alias invocations", 16, len({args for args, _ in checks}))
         for args, expected in checks:
             result = subprocess.run([program, *args], cwd=root, input=b"", capture_output=True, timeout=10)
             compare(args, expected, Result(result.returncode, result.stdout, result.stderr))
