@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import discovery
-from upgrade import cases, cbor_edit_cases, compare, compare_discovery, differences, execute, probe_discovery, probe_preflight, Result
+from upgrade import cases, cbor_edit_cases, compare, compare_discovery, differences, execute, identity, probe_discovery, probe_preflight, Result
 
 
 class UpgradeChecks(unittest.TestCase):
@@ -415,6 +415,24 @@ sys.stdout.buffer.write({payload!r})""", "0.17.0")
                     self.assertIn(b"after", p.stderr)
                     self.assertIn(b"--check", p.stderr)
                     self.assertFalse((out / "report.json").exists())
+
+    def test_version_probe_rejects_input_waits_and_leftovers(self):
+        clean = self.program("clean", "")
+        self.assertEqual(identity(clean, 2)["version"], "0.16.0")
+        faults = [
+            ("stdin", "os.read(0, 1)"),
+            ("timeout", "sys.stdin.buffer.read()"),
+            ("files", "Path('leftover').touch()"),
+        ]
+        for label, body in faults:
+            with self.subTest(label=label):
+                bad = self.root / label
+                bad.write_text(f"#!{sys.executable}\nimport os, sys\nfrom pathlib import Path\n{body}\n"
+                               "if sys.argv[1:] == ['--version']:\n"
+                               "    print('rjaq 0.16.0')\n")
+                bad.chmod(0o755)
+                with self.assertRaises(ValueError):
+                    identity(bad, 0.2)
 
     def test_same_version_preflight_profiles(self):
         old = self.legacy_program("old", """print('{"kind":"diagnostic","category":"usage","message":"unknown","status":2}', file=sys.stderr)
