@@ -1269,9 +1269,9 @@ class Flags(unittest.TestCase):
         doctype = '{doctype:{name:"r"}}'
         queries = [
             f'., {doctype}',
-            f'[{doctype}, {doctype}, .]',
+            f'[{doctype}, [[{doctype}]], .]',
             f'{{t:"r", c:[{doctype}]}}',
-            f'[{doctype}, .]',
+            f'{doctype}, {doctype}, .',
         ]
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp, "in.xml")
@@ -1292,6 +1292,14 @@ class Flags(unittest.TestCase):
                         self.assertEqual(source.read_bytes(), original)
                         self.assertEqual(existing.read_bytes(), b"keep\n")
                         self.assertFalse(new.exists())
+                        self.assertEqual(set(Path(tmp).iterdir()), {source, existing})
+
+            # One leading DOCTYPE is valid for each independent destination.
+            other = Path(tmp, "other.xml")
+            other.write_bytes(original)
+            self.check(["--to", "xml", "-i", f'[{doctype}, .]', source, other])
+            for path in (source, other):
+                self.assertEqual(path.read_bytes(), b"<!DOCTYPE r><r/>\n")
 
     def test_xml_special_node_boundaries(self):
         import xml.parsers.expat
