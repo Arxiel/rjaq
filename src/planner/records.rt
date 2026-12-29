@@ -30,22 +30,72 @@ pub(crate) enum Serial {
     Unsupported,
 }
 
+// The proof takes normalized facts as given. Some combinations, such as
+// group stats without a group byte limit, are unreachable through the CLI.
+#[total]
+fn mode_rejection(
+    projection: bool, stream_errors: bool, row_limit: bool, tests: bool, many_files: bool,
+    in_place: bool, named: bool, unbuffered: bool, group_stats: bool, non_json: bool,
+    exit_status: bool,
+) -> Option<Serial>
+    ensures block_projection { projection ≡ false → result ≡ Some types.planner-records-Serial.InputMode }
+    ensures block_stream_errors { stream_errors ≡ true → result ≡ Some types.planner-records-Serial.InputMode }
+    ensures block_row_limit { row_limit ≡ true → result ≡ Some types.planner-records-Serial.InputMode }
+    ensures block_tests { tests ≡ true → result ≡ Some types.planner-records-Serial.InputMode }
+    ensures block_files { many_files ≡ true → result ≡ Some types.planner-records-Serial.InputMode }
+    ensures block_in_place {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        in_place ≡ true → result ≡ Some types.planner-records-Serial.OutputMode
+    }
+    ensures block_named {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        named ≡ true → result ≡ Some types.planner-records-Serial.OutputMode
+    }
+    ensures block_unbuffered {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        unbuffered ≡ true → result ≡ Some types.planner-records-Serial.OutputMode
+    }
+    ensures block_stats {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        group_stats ≡ true → result ≡ Some types.planner-records-Serial.OutputMode
+    }
+    ensures block_format {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        non_json ≡ true → result ≡ Some types.planner-records-Serial.OutputMode
+    }
+    ensures block_exit_status {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        in_place ≡ false → named ≡ false → unbuffered ≡ false → group_stats ≡ false → non_json ≡ false →
+        exit_status ≡ true → result ≡ Some types.planner-records-Serial.ExitStatus
+    }
+    ensures admit {
+        projection ≡ true → stream_errors ≡ false → row_limit ≡ false → tests ≡ false → many_files ≡ false →
+        in_place ≡ false → named ≡ false → unbuffered ≡ false → group_stats ≡ false → non_json ≡ false →
+        exit_status ≡ false → result ≡ None
+    }
+{
+    if !projection || stream_errors || row_limit || tests || many_files {
+        return Some(Serial::InputMode);
+    }
+    if in_place || named || unbuffered || group_stats || non_json {
+        return Some(Serial::OutputMode);
+    }
+    // -e depends on the last emitted value, even across empty records.
+    if exit_status { return Some(Serial::ExitStatus); }
+    None
+}
+
 // Call after module resolution and validation, with the inferred input format.
 // These are eligibility facts only. Preflight and ordinary execution do not
 // need to compute them until there is a worker request.
 pub(crate) fn classify(expr: &Expr, format: &str, opts: &Options) -> Result<Local, Serial> {
-    if !Mode::new(format, opts).projection() || opts.stream_errors || opts.max_row_bytes.is_some()
-        || opts.tests || opts.files.len() > 1
-    {
-        return Err(Serial::InputMode);
+    if let Some(reason) = mode_rejection(
+        Mode::new(format, opts).projection(), opts.stream_errors, opts.max_row_bytes.is_some(),
+        opts.tests, opts.files.len() > 1, opts.in_place, opts.output.is_some(), opts.unbuffered,
+        opts.group_stats, !matches!(opts.to.as_deref(), None | Some("json")), opts.exit_status,
+    ) {
+        return Err(reason);
     }
-    if opts.in_place || opts.output.is_some() || opts.unbuffered || opts.group_stats
-        || !matches!(opts.to.as_deref(), None | Some("json"))
-    {
-        return Err(Serial::OutputMode);
-    }
-    // -e depends on the last emitted value, even across empty records.
-    if opts.exit_status { return Err(Serial::ExitStatus); }
     if object_path(expr).is_some() { return Ok(Local::FieldPath); }
     inspect(expr, &mut Vec::new())?;
     Ok(Local::Pure)
