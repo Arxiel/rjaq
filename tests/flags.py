@@ -2925,10 +2925,42 @@ class Flags(unittest.TestCase):
             self.check(["-nc", "-L", directory, 'import "data" as $x; $x'],
                        expected=b'["\xff",2]\n')
 
+    def test_final_diagnostic_after_output(self):
+        for flags in ([], ["--json-errors"]):
+            for query, status, reason in [
+                ("halt(0)", 0, None),
+                ("halt(5)", 5, None),
+                ('error("note")', 5, '"note"'),
+                ('error("")', 5, '""'),
+            ]:
+                with self.subTest(flags=flags, query=query):
+                    p = subprocess.run([self.program, *flags, "-nce", "0," + query],
+                                       input=b"", capture_output=True, timeout=10)
+                    if reason is None:
+                        expected = b""
+                    elif flags:
+                        event = dict(kind="diagnostic", file="<stdin>", category="evaluation",
+                                     message=reason, status=5)
+                        expected = json.dumps(event, separators=(",", ":")).encode() + b"\n"
+                    else:
+                        expected = f"Error: {reason}\n".encode()
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (status, b"0\n", expected))
+
+    def test_closed_stdout_pipe_skips_final_diagnostic(self):
+        for flags in ([], ["--json-errors"]):
+            with self.subTest(flags=flags):
+                reader, writer = os.pipe()
+                os.close(reader)
+                with os.fdopen(writer, "wb") as sink:
+                    p = subprocess.run([self.program, *flags, "-nce", "0"], input=b"",
+                                       stdout=sink, stderr=subprocess.PIPE, timeout=10)
+                self.assertEqual((p.returncode, p.stderr), (141, b""))
+
     def test_halt_error_exit_codes(self):
         # Pin the observed status independently of the implementation's conversion.
         cases = [
-            ("0", 0, None), ("7", 7, None), ("255", 255, None),
+            ("0", 0, None), ("5", 5, None), ("7", 7, None),
+            ("141", 141, None), ("255", 255, None),
             ("256", 0, None), ("-256", 0, None), ("257", 1, None),
             ("512", 0, None), ("-512", 0, None),
             ("2147483648", 5, '"number too large to fit in target type"'),

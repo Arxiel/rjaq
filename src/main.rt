@@ -773,7 +773,7 @@ fn main() {
     match result {
         Ok(code) => std::process::exit(code),
         Err((code, reason)) => {
-            if code != 141 && !reason.is_empty() {
+            if diagnostics::should_append(code, reason.is_empty()) {
                 if opts.json_errors {
                     eprintln!("{}", report.render(code, &reason));
                 } else {
