@@ -158,11 +158,17 @@ fn bind_from(
     }
 }
 
+ghost { from RattleIntegers.Integer use negsuc };
+
 // The x86_64 target can represent every i64 magnitude in usize, including
-// 2^63. Take the unsigned magnitude without negating i64::MIN.
+// 2^63. The integer negsuc n has magnitude n + 1 without negating i64::MIN.
 #[total]
 pub(super) fn offset(len: usize, i: i64) -> Option<usize>
     ensures bound { (j : ℕ) → result ≡ Some j → j < len }
+    ensures nonnegative { (n : ℕ) → i ≡ pos n → n < len → result ≡ Some n }
+    ensures negative { (n : ℕ) → i ≡ negsuc n → n + 1 ≤ len → result ≡ Some (len - (n + 1)) }
+    ensures past_end { (n : ℕ) → i ≡ pos n → len ≤ n → result ≡ None }
+    ensures before_start { (n : ℕ) → i ≡ negsuc n → len < n + 1 → result ≡ None }
 {
     index::offset(len, i < 0, i.unsigned_abs() as usize)
 }
