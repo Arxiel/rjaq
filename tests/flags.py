@@ -608,6 +608,9 @@ class Flags(unittest.TestCase):
         self.check(["-Rsc", "fromyaml"], source, expected)
         self.check(read, b"[0x+1, 0o+7, 0b-1, 0b+1, -0x-1, -0xA, +0o7, 0b11]",
                    b'["0x+1","0o+7","0b-1","0b+1","-0x-1",-10,7,3]\n')
+        self.check(read, b"[+0xA, -0o7, +0b1, -0b1, +1, -1]", b"[10,-7,1,-1,1,-1]\n")
+        self.check(read, b"[0x, 0xG, 0o8, 0b2, 0x8000000000000000]",
+                   b'["0x","0xG","0o8","0b2","0x8000000000000000"]\n')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "keys.yaml"
             path.write_bytes(source)
@@ -616,19 +619,21 @@ class Flags(unittest.TestCase):
 
     def test_toml_sign_after_radix_prefix(self):
         read = ["--from", "toml", "-c", "."]
+        invalid = [b"0x", b"0xG", b"0o8", b"0b2", b"0x8000000000000000"]
         for prefix in (b"0x", b"0o", b"0b"):
             for sign in (b"+", b"-"):
-                source = b"id = " + prefix + sign + b"1\n"
-                with self.subTest(source=source):
-                    self.check(read, source, status=5)
-                    self.check(["-Rsc", "fromtoml"], source, status=5)
+                invalid.extend((prefix + sign + b"1", sign + prefix + b"1"))
         self.check(read, b"id = [0xA_B, 0o17, 0b11, +1, -1]", b'{"id":[171,15,3,1,-1]}\n')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.toml"
-            source = b"id = 0x-1\n"
-            path.write_bytes(source)
-            self.check(["--from", "toml", "--to", "toml", "-i", ".", str(path)], status=5)
-            self.assertEqual(path.read_bytes(), source)
+            for token in invalid:
+                with self.subTest(token=token):
+                    source = b"id = " + token + b"\n"
+                    self.check(read, source, status=5)
+                    self.check(["-Rsc", "fromtoml"], source, status=5)
+                    path.write_bytes(source)
+                    self.check(["--from", "toml", "--to", "toml", "-i", ".", str(path)], status=5)
+                    self.assertEqual(path.read_bytes(), source)
 
     def test_yaml_exponent_after_point(self):
         self.check(["--from", "yaml", "-c", "map(. + 0)"], b"[1.e2, -2.E+3, !!float +3.e-1]",
