@@ -57,6 +57,23 @@ class Flags(unittest.TestCase):
             self.check(["-c", query], data, expected)
             self.check(["-c", f". as $saved | {query} | ., $saved"], data, expected + data)
 
+    def test_slice_endpoints_and_reversed_assignment(self):
+        data = b"[0,1,2,3]\n"
+        self.check(["-c", ".[:2], .[2:], .[-3:-1], .[3:1], (.[3:1] = [9])"], data,
+                   b"[0,1]\n[2,3]\n[1,2]\n[]\n[0,1,2,9,3]\n")
+        self.check(["-c", ".[{}], (.[-1:-3] |= . + [9]), (.[9:-9] = [8])"], data,
+                   b"[0,1,2,3]\n[0,1,2,9,3]\n[0,1,2,3,8]\n")
+        self.check(["-c", ".[3:1], (.[3:1] = [9])"], b"[]\n", b"[]\n[9]\n")
+        self.check(["-c", ".[-18446744073709551615:18446744073709551615]"], data, data)
+
+    def test_slice_endpoints_on_raw_input_and_bytes(self):
+        # Raw input keeps the truncated final sequence together. Bytes use byte offsets.
+        data = b"a\xff\xc3\xa9\xe2\x82"
+        self.check(["-Rsj", ".[-1:]"], data, b"\xe2\x82")
+        self.check(["-Rsj", ".[1:3]"], data, b"\xff\xc3\xa9")
+        self.check(["-Rsc", ".[3:1]"], data, b'""\n')
+        self.check(["-j", ".[-1:]"], br'b"a\xff\xc3\xa9\xe2\x82"', b"\x82")
+
     def test_getpath_interleaves_paths_and_replacements(self):
         self.check(["-nc", '{} | [getpath([1,2][] | [input][]) |= input, [inputs]]'],
                    b'["a"] 2 ["b"] 4', b'[{"a":2,"b":4},[]]\n')
