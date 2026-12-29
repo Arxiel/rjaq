@@ -39,11 +39,15 @@ The new row limit warrants a minor release. Maintainers still need to
 [0.20.0 · Ordered JSONL processing · #302](https://github.com/Constantine3/rjaq/issues/302) proposes faster single-core field selection,
 then opt-in parallel processing that preserves output and error order. Serial processing would remain the default.
 
+[0.21.0 · Agent output limits · #564](https://github.com/Constantine3/rjaq/issues/564) proposes separate limits on results and encoded bytes.
+An empty string can produce one result and zero bytes, while a single large result can exhaust an agent's byte budget.
+
 ## Formal verification
 
-[Track seven rules](https://github.com/Constantine3/rjaq/issues/547) for dates, JSON, regex, writes, diagnostics and indexing.
-Start with the [contract inventory](https://github.com/Constantine3/rjaq/issues/548) and [CI regression checks](https://github.com/Constantine3/rjaq/issues/549).
-For each rule, [show that Rattle accepts the production code and rejects a specific defect](development.md#review-rattle-contracts).
+[PR #558](https://github.com/Constantine3/rjaq/pull/558) added a production contract inventory.
+Required checks and release verification compare declarations against a reviewed baseline.
+For each [tracked rule · #547](https://github.com/Constantine3/rjaq/issues/547),
+[prove the production code and show that Rattle rejects a specific defect](development.md#review-rattle-contracts).
 
 ## Contributing, checks and releases
 
