@@ -10,6 +10,8 @@
 
 ## 尚未发布
 
+- 输出 XML 时会校验声明字段：必须先给出 `1.x` 版本，之后只能依次给出可选的 UTF-8
+  `encoding` 以及值为 `yes` 或 `no` 的 `standalone`。无效声明会在替换文件前报错。
 - 设置 `--max-group-bytes` 后，rjaq 现在能为每组保留一个键，同时统计尝试次数和成功次数。
   [双键和公开 SWE 示例](docs/ai-benchmarks.zh-CN.md#受限分组预算下的条件计数)
   现在用 64 KiB 预算和 `--no-spill` 即可完成。不同键很多时仍可能需要磁盘空间。

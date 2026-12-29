@@ -1202,6 +1202,29 @@ class Flags(unittest.TestCase):
             decl = f'<?xml version="1.0"{attr}?>\n'.encode()
             self.check(["--from", "xml", "--to", "xml", edit], decl + root, decl + changed)
 
+    def test_xml_declaration_grammar_fails_before_file_replacement(self):
+        invalid = b'{"xmldecl":{"version":"1.0","foo":"bar"}}\n{"t":"r"}\n'
+        self.check(["--to", "xml"], invalid, status=2)
+        self.check(["-nc", invalid.splitlines()[0].decode() + " | toxml"], status=5)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "source.json")
+            old = Path(tmp, "old.xml")
+            new = Path(tmp, "new.xml")
+            for args in [
+                ["--to", "xml", "-o", old],
+                ["--to", "xml", "-o", new],
+                ["--to", "xml", "-i"],
+            ]:
+                with self.subTest(args=args):
+                    source.write_bytes(invalid)
+                    old.write_bytes(b"keep\n")
+                    new.unlink(missing_ok=True)
+                    self.check([*args, ".", source], status=2)
+                    self.assertEqual(source.read_bytes(), invalid)
+                    self.assertEqual(old.read_bytes(), b"keep\n")
+                    self.assertFalse(new.exists())
+
     def test_xml_declaration_and_special_nodes(self):
         for separator in (b" ", b"\t", b"\r", b"\n", b"\r\n"):
             self.check(["--from", "xml", "-c"], b"<?xml" + separator + b'version="1.0"?><r/>',

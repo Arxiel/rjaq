@@ -386,6 +386,46 @@ fn attributes(out: &mut String, attrs: &Value, element: bool) -> Result<(), Stri
     Ok(())
 }
 
+fn declaration_attributes(out: &mut String, attrs: &Value) -> Result<(), String> {
+    let fields = object(attrs)?;
+    let mut stage = 0;
+    for (key, value) in fields {
+        let raw = text(value)?;
+        // Preserve the general XML errors before applying declaration grammar.
+        check_name(key, "attribute")?;
+        if !raw.chars().all(|ch| xml_character(ch as u32)) {
+            return Err("invalid XML character".to_string());
+        }
+        match (stage, key.as_str()) {
+            (0, "version") => {
+                let digits = raw.strip_prefix("1.").unwrap_or("");
+                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err("invalid XML declaration version".to_string());
+                }
+                stage = 1;
+            }
+            (1, "encoding") => {
+                if !raw.eq_ignore_ascii_case("UTF-8") {
+                    return Err("XML declaration encoding must be UTF-8".to_string());
+                }
+                stage = 2;
+            }
+            (1 | 2, "standalone") => {
+                if !matches!(raw, "yes" | "no") {
+                    return Err("XML declaration standalone must be yes or no".to_string());
+                }
+                stage = 3;
+            }
+            (0, _) => return Err("XML declaration must start with version".to_string()),
+            _ => return Err(format!("unexpected XML declaration field {}", key)),
+        }
+    }
+    if stage == 0 {
+        return Err("XML declaration must start with version".to_string());
+    }
+    attributes(out, attrs, false)
+}
+
 fn flush_text(out: &mut String, text: &mut String) {
     if !text.is_empty() {
         character_data(out, text, true);
@@ -475,7 +515,7 @@ fn write(out: &mut String, pending: &mut String, v: &Value) -> Result<(), String
                     }
                     "xmldecl" => {
                         out.push_str("<?xml");
-                        attributes(out, val, false)?;
+                        declaration_attributes(out, val)?;
                         out.push_str("?>");
                     }
                     "pi" | "doctype" => {
