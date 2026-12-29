@@ -56,6 +56,7 @@ assert 'PRIVATE_MARKER' not in os.environ
         self.assertNotIn(b"secret", p.stdout + p.stderr)
         self.assertNotIn(os.fsencode(self.root), p.stdout + p.stderr)
         self.assertNotIn(b"secret".hex().encode(), raw.encode() + p.stdout + p.stderr)
+        self.assertNotIn("stdin_unread", raw)
         report = json.loads(raw)
         self.assertEqual(report["schema"], 3 if profile else 2)
         for key, exe in [("before", before), ("after", after)]:
@@ -257,6 +258,8 @@ sys.exit(2)
         self.assertEqual(row["changed"], ["status", "stdout"])
         self.assertEqual(row["before_errors"], [])
         self.assertEqual(replay["args"], ["-ce", "empty"])
+        for key in ("before", "after", "expected_before", "expected_after"):
+            self.assertNotIn("stdin_unread", replay[key])
         self.assertEqual(bytes.fromhex(replay["stdin_hex"]), b"1\n")
         self.assertEqual(replay["before"]["status"], 4)
         self.assertEqual(set(replay["before"]), {"status", "stdout_hex", "stderr_hex", "files_hex", "events"})
@@ -511,15 +514,31 @@ print({plan!r})""")
                 self.assertNotIn(b"secret", p.stderr)
                 self.assertFalse((out / "report.json").exists())
 
-            with self.subTest(probe="explain", case=label):
-                bad = build(f"explain-{label}", explain=operation)
-                row, replay = self.check(clean, bad, "explain", 1)
-                self.assertEqual(row["before_errors"], [])
-                self.assertEqual(row["after_errors"], [expected])
-                self.assertEqual(row["changed"], [expected])
+        one = build("one", explain="os.read(0, 1)")
+        full = build("full", explain="os.read(0, 2)")
+        file_only = build("file", explain="Path('secret').touch()")
+        errors = {clean: [], one: ["stdin"], full: ["stdin"], file_only: ["files"]}
+        for left, right, changed in [
+            (one, clean, ["stdin"]), (full, clean, ["stdin"]),
+            (clean, one, ["stdin"]), (clean, full, ["stdin"]),
+            (one, full, []), (clean, file_only, ["files"]),
+        ]:
+            with self.subTest(before=left.name, after=right.name):
+                row, replay = self.check(left, right, "explain", 1)
+                self.assertEqual(row, dict(id="explain", outcome="fail", changed=changed,
+                                           before_errors=errors[left], after_errors=errors[right],
+                                           timed_out=[False, False]))
                 self.assertEqual(bytes.fromhex(replay["stdin_hex"]), b"1\n")
-                if label == "files":
-                    self.assertIn("secret", replay["after"]["files_hex"])
+                for side, program in (("before", left), ("after", right)):
+                    unread = program in (clean, file_only)
+                    files = {"secret": ""} if program == file_only else {}
+                    self.assertNotIn("stdin_unread", replay["expected_" + side])
+                    actual = replay[side]
+                    self.assertIs(actual["stdin_unread"], unread)
+                    self.assertEqual(actual["status"], 0)
+                    self.assertEqual(bytes.fromhex(actual["stdout_hex"]), (plan + "\n").encode())
+                    self.assertEqual(actual["stderr_hex"], "")
+                    self.assertEqual(actual["files_hex"], files)
 
         slow_check = build("check-eof", check="sys.stdin.read()")
         result, errors = probe_preflight(slow_check, 0.1)
@@ -529,12 +548,18 @@ print({plan!r})""")
 
         explain_case = next(c for c in cases() if c.name == "explain")
         slow_explain = build("explain-eof", explain="sys.stdin.read()")
-        result = execute(slow_explain, explain_case, 0.1)
-        self.assertIsNone(result.status)
-        self.assertFalse(result.stdin_unread)
-        errors = differences(result, explain_case.expected, agent=True)
-        self.assertIn("stdin", errors)
-        self.assertIn("status", errors)
+        builds = [dict(version="0.16.0", agent_cli=True)] * 2
+        row = compare(explain_case, [clean, slow_explain], builds, self.root, 0.5, False)
+        self.assertEqual(row["timed_out"], [False, True])
+        self.assertEqual(row["changed"], ["stdin", "status"])
+        self.assertEqual(row["before_errors"], [])
+        self.assertEqual(row["after_errors"], ["stdin", "status", "stdout[1].count"])
+        replay = json.loads((self.root / "explain.json").read_text())
+        self.assertIs(replay["before"]["stdin_unread"], True)
+        self.assertIs(replay["after"]["stdin_unread"], False)
+        self.assertIsNone(replay["after"]["status"])
+        self.assertEqual(replay["after"]["stdout_hex"], "")
+        self.assertEqual(replay["after"]["stderr_hex"], "")
 
     def test_preflight_isolation_rejected_on_auto_and_unselected_sides(self):
         legacy = self.legacy_program("legacy-clean", "sys.exit(4)")
