@@ -13,7 +13,7 @@ import tempfile
 import silent_edits
 
 
-ORIGINAL = {"a.json": b"1\\n", "b.json": b"2\\n", "c.json": b"3\\n"}
+ORIGINAL = {"a.json": b"1\n", "b.json": b"2\n", "c.json": b"3\n"}
 MUTATION_CASES = (
     "normal-0/in-place/plain",
     "halt-1/both/json",
@@ -46,22 +46,39 @@ def reject(case, side, status, stdout, stderr, files, label, mutate):
     expected = dict(silent_edits.CASES[case].files)
     observed = dict(files)
     mutate(observed)
+    changed = [name for name in files.keys() | observed.keys() if files.get(name) != observed.get(name)]
+    if len(changed) != 1:
+        raise AssertionError(f"{case} ({side}) {label}: expected one changed file, got {changed}")
+    name = changed[0]
     try:
         silent_edits.check_case(case, side, status, stdout, stderr, observed)
     except AssertionError as error:
+        prefix = f"{case} ({side}): "
+        detail = str(error).removeprefix(prefix)
+        if detail == str(error) or (not detail.startswith(f"{name} expected ")
+                                    and detail not in (f"missing {name}", f"unexpected {name}")):
+            raise AssertionError(f"{case} ({side}) {label}: missing diagnostic for {name}") from error
         if dict(silent_edits.CASES[case].files) != expected:
             raise AssertionError(f"{case} ({side}) {label}: expected map was mutated") from error
+        silent_edits.check_case(case, side, status, stdout, stderr, files)
         return
-    raise AssertionError(f"{case} ({side}) accepted mutation: {label}")
+    raise AssertionError(f"{case} ({side}) accepted mutation for {name}: {label}")
 
 
 def mutations(case):
+    first = ("rollback first edit", lambda files: files.__setitem__("a.json", b"1\n"))
+    second = ("leaked halted output", lambda files: files.__setitem__("b.json", b"22\n"))
+    # Output-only leaves a.json intact. A normal in-place edit already wrote 22.
+    if case == "halt-4/output/json":
+        first = ("edited input with -o", lambda files: files.__setitem__("a.json", b""))
+    if case == "normal-0/in-place/plain":
+        second = ("rollback second edit", lambda files: files.__setitem__("b.json", b"2\n"))
     return [
-        ("rollback first edit", lambda files: files.__setitem__("a.json", b"1\\n")),
-        ("leaked halted output", lambda files: files.__setitem__("b.json", b"22\\n")),
-        ("changed third file", lambda files: files.__setitem__("c.json", b"changed\\n")),
-        ("wrong destination", lambda files: files.__setitem__("keep.json", b"wrong\\n")),
-        ("extra staging file", lambda files: files.__setitem__("rjaq.stage", b"unexpected\\n")),
+        first,
+        second,
+        ("changed third file", lambda files: files.__setitem__("c.json", b"changed\n")),
+        ("wrong destination", lambda files: files.__setitem__("keep.json", b"wrong\n")),
+        ("extra staging file", lambda files: files.__setitem__("rjaq.stage", b"unexpected\n")),
         ("missing third file", lambda files: files.pop("c.json", None)),
     ]
 
@@ -85,7 +102,9 @@ def main():
                     reject(case, side, result.returncode, result.stdout,
                            result.stderr, files, label, mutate)
                     count += 1
-    print(f"Passed {len(silent_edits.CASES)} positive cases and {count} negative controls.")
+    if count != 18 * len(programs):
+        raise AssertionError(f"expected 18 negative controls per build, got {count} total")
+    print(f"Passed {len(silent_edits.CASES) * len(programs)} positive cases and {count} negative controls.")
 
 
 if __name__ == "__main__":
