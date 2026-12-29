@@ -1,0 +1,1197 @@
+{
+  "date": "2026-12-29",
+  "scope": "Local date formatting on Linux x86-64. Untimed one-copy probes. All 12 valid cases and both invalid controls for each command.",
+  "selection": "Checked upstream release tags, pinned READMEs and Linux x86-64 artifacts. Checked Python packages on PyPI. stable means published rjaq. A null build_id means readelf reported no GNU build ID.",
+  "references": ["https://www.rfc-editor.org/rfc/rfc9636.html#section-3.2", "https://jqlang.org/manual/#dates", "https://docs.python.org/3/library/zoneinfo.html", "https://mikefarah.gitbook.io/yq/operators/datetime"],
+  "python": {
+    "version": "3.13.5 (main, Jun 11 2025, 15:36:57) [GCC 11.4.0]",
+    "binary_sha256": "3160d2124c4bf6c414e9a88d70059ee883b6058c415fc25249e448c4edf789ea",
+    "build_id": "03d0ec05e708ea98d617d5a1684401553f8f458b"
+  },
+  "glibc": {
+    "for_tools": ["jaq", "qj", "qsv", "tq"],
+    "invocation": "ld-linux-x86-64.so.2 --library-path LIBDIR PROGRAM ARGS... using the extracted lib64 directory",
+    "url": "https://dl.rockylinux.org/pub/rocky/10/BaseOS/x86_64/os/Packages/g/glibc-2.39-147.el10_3.3.x86_64.rpm",
+    "rpm_sha256": "ddd4d725302b0221b1e2604425301402ea6dcd0575a4ec2cbd17eed9faf818db",
+    "loader_sha256": "2cf84eee2bc13bf42d8f2618698b7c5456fc3594f437231f0b9300450a7f2188",
+    "libc_sha256": "c5d386eb9c9ad0cbb98b4aa80150ed492f772820c96d6d19738a3204a2c04420",
+    "qsv": "Append the extracted Debian library directories usr/lib/x86_64-linux-gnu and lib/x86_64-linux-gnu for qsv."
+  },
+  "cases": "Use the four inputs, query, zone and expected strings from each case in builds.json. The two additional controls use the number query with America/New_York and the literal stdin bytes below, regardless of adapter.",
+  "controls": {
+    "bad-json": "[1,\n",
+    "bad-type": "\"not a date\"\n"
+  },
+  "environment": {
+    "LC_ALL": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONNOUSERSITE": "1",
+    "QSV_NO_UPDATE": "1",
+    "QSV_NO_NEWS": "1",
+    "POLARS_MAX_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "NO_COLOR": "1",
+    "GOMAXPROCS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "RAYON_NUM_THREADS": "1"
+  },
+  "invocation": "Run one tool at a time with piped stdin, captured stdout and stderr, an empty home and TZ set per case. Use the given argv after the executable or prefix. Substitute @QUERY@ and @ZONE@ verbatim. Choose array for six or eight and number otherwise. Python wheels on PYTHONPATH. Limit each invocation to 12 s.",
+  "identical": ["stable", "jq", "jaq", "gojq", "qj", "sjq", "zq", "qq", "tq", "fq"],
+  "alternatives": "The remaining invocations are adapters or capability probes. The pipe case uses the original number for the native non-jq conversions. These check only the final value.",
+  "input": {
+    "stream": "Compact JSON and LF per value",
+    "array": "One compact JSON array of all four values and LF",
+    "record": "One compact {\"t\":value} and LF per value",
+    "yq": "Stream with local arrays converted to YYYY-MM-DD HH:MM:SS strings",
+    "iso": "Stream of ISO strings with T, no suffix for local arrays, UTC Z suffix for epoch numbers"
+  },
+  "output": {
+    "bytes": "Exact stdout",
+    "list": "JSON array",
+    "lines": "Lines as strings",
+    "out": "out field of each JSON line",
+    "csv": "CSV result column"
+  },
+  "fields": "cases = [case, zero-based sample index, status]. samples = [exit status, stdout, stderr]. Local paths replaced with placeholders.",
+  "statuses": "match requires status 0, empty stderr and exact expected compact JSON lines after any output conversion. different is a successful exit without a match. error is a nonzero exit on valid input. rejected records a positive exit, empty stdout and a diagnostic on a control, including command failures. other covers remaining controls.",
+  "tools": {
+    "stable": {
+      "tag": "v0.18.0",
+      "revision": "bf0685d72a3abd7cb81410386f0c590b37ab82e7",
+      "release": "https://github.com/Constantine3/rjaq/releases/tag/v0.18.0",
+      "documentation": "https://github.com/Constantine3/rjaq/blob/bf0685d72a3abd7cb81410386f0c590b37ab82e7/README.md",
+      "readme_sha256": "94bbbbdff85576a488ce0586f29b075f063f4ed6a3ef1fcbe6bc704eb28eabf5",
+      "release_asset": "https://github.com/Constantine3/rjaq/releases/download/v0.18.0/rjaq-linux-x86_64",
+      "artifact_sha256": "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
+      "binary_sha256": "dad6c64738190bf279803b1673313848530f46c7ecc42b9586bcff53badadac2",
+      "build_id": "71c6501a9729d86a",
+      "formula": "https://github.com/Constantine3/rjaq/blob/e2ede513a2dfe394c7709f09bfac1c076762965e/Formula/rjaq.rb",
+      "decision": "Keep the release as a control. The spring transition round trip differs on the first two seconds after the jump. Both development revisions include the civil-time correction."
+    },
+    "jq": {
+      "tag": "jq-1.8.2",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "release": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "documentation": "https://github.com/jqlang/jq/blob/34f7186b86743a083a589741b6cea95293524108/README.md",
+      "readme_sha256": "8d8885652b071a412749c366eb960dd54e76ab3232a98826a14e9a44083df716",
+      "release_asset": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "artifact_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "binary_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "build_id": "0ebe5e235d5742c8130152e28cb1d081554d06bb",
+      "decision": "Use the same filter as a check on epoch, offset and abbreviation for the unambiguous inputs."
+    },
+    "jaq": {
+      "tag": "v3.2.0",
+      "revision": "0ee33bbcf44aed00c91748071e5031e8a5410339",
+      "release": "https://github.com/01mf02/jaq/releases/tag/v3.2.0",
+      "documentation": "https://github.com/01mf02/jaq/blob/0ee33bbcf44aed00c91748071e5031e8a5410339/README.md",
+      "readme_sha256": "d103f04adcd9f2442fd8afa99ce05b58d15a28ae81258306cbe1710690933280",
+      "release_asset": "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-unknown-linux-gnu",
+      "artifact_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "binary_sha256": "6582748a780154f2db96856bf97a075bb38357769d3462c8ab8dfc514cb415e0",
+      "build_id": "da96222803acbecdde01dfef1ad952d2ef1c5e8e",
+      "decision": "Use the same filter to check the six and eight component forms as well as the transition boundary."
+    },
+    "gojq": {
+      "tag": "v0.12.21",
+      "revision": "d12562d5df5ce08fad7b6389861dd3fd9d50d5db",
+      "release": "https://github.com/itchyny/gojq/releases/tag/v0.12.21",
+      "documentation": "https://github.com/itchyny/gojq/blob/d12562d5df5ce08fad7b6389861dd3fd9d50d5db/README.md",
+      "readme_sha256": "719208306fcb1813787dd457868eee041b7190f17407095313fce200ed5b5f92",
+      "release_asset": "https://github.com/itchyny/gojq/releases/download/v0.12.21/gojq_v0.12.21_linux_amd64.tar.gz",
+      "artifact_sha256": "065ba52401a5fdc1f3e475ba392c55783c5752a4779c0a1e8359fc94a7b53e5f",
+      "binary_sha256": "072f38f0d3bd60972f85e2e464e796210a0fe0626418fcc678a29429c7e70c7e",
+      "build_id": "51c8137f7c123616424c61c83d847ed5f30cc059",
+      "decision": "Retain as a separate check on the numeric and local inputs. All valid cases agree."
+    },
+    "qj": {
+      "tag": "v0.3.0",
+      "revision": "67569d66af8cb337b6c33e65060cd0a55385eac2",
+      "release": "https://github.com/6/qj/releases/tag/v0.3.0",
+      "documentation": "https://github.com/6/qj/blob/67569d66af8cb337b6c33e65060cd0a55385eac2/README.md",
+      "readme_sha256": "eefd07160092a35156896eb2104d39263be7c01b7d3b37aff26aedddaf79b3a4",
+      "release_asset": "https://github.com/6/qj/releases/download/v0.3.0/qj-x86_64-unknown-linux-gnu.tar.gz",
+      "artifact_sha256": "7ffec1b2f77db24e9be83c0ee4f0fd2b63de1d848576b819694a3220fa03c549",
+      "binary_sha256": "e10e5a0aa6d8b8b099bc632423a74e82cc05e10126368a8f1bb315804ae15660",
+      "build_id": "7cd17250e025c0e5cf7302f8c01975eef48b2bcf",
+      "decision": "Retain as a check with the same query, including negative seconds and future dates."
+    },
+    "sjq": {
+      "tag": "v0.4.1",
+      "revision": "107f89c40a0b0439dc61b02fdbe211bd62bdc204",
+      "release": "https://github.com/simdjson/sjq/releases/tag/v0.4.1",
+      "documentation": "https://github.com/simdjson/sjq/blob/107f89c40a0b0439dc61b02fdbe211bd62bdc204/README.md",
+      "readme_sha256": "8286bdf3c0c087794b2cee72f2c040f4db30dbd6de16a0882ef4784a9205397d",
+      "release_asset": "https://github.com/simdjson/sjq/releases/download/v0.4.1/sjq-linux-x86_64.tar.gz",
+      "artifact_sha256": "60200bcf5fafda15e2a09cff6f9ef920043f4dd2072d87ef802dbbb6ba277f9b",
+      "binary_sha256": "21bd5a9c3a2ce485d67a0c5f15ffe8ba65354ec060f3b9d8b1e7a4c258a4c4f4",
+      "build_id": "20dd11db8f2a5f5ff27638e779ba0861ced6eb25",
+      "decision": "Use only the four direct number matches. Array and pipeline output lacks the expected local offset or abbreviation."
+    },
+    "zq": {
+      "tag": "v0.2.3",
+      "revision": "979276c6618148ecebce071527d2daf63f1af2f3",
+      "release": "https://github.com/Enriquefft/zq/releases/tag/v0.2.3",
+      "documentation": "https://github.com/Enriquefft/zq/blob/979276c6618148ecebce071527d2daf63f1af2f3/README.md",
+      "readme_sha256": "fdd95a7412cc1ce430f223f4baa1205f0f15dd83a1c8f048f2dd16ed381b25c5",
+      "release_asset": "https://github.com/Enriquefft/zq/releases/download/v0.2.3/zq-0.2.3-linux-amd64.tar.gz",
+      "artifact_sha256": "bbea720970c0efd00ab02fce11ae5f091337485c00623c2d278aa2c5e469133b",
+      "binary_sha256": "54e21236b6943e59c47b13f4b12eadd7fd4b5ae2ea83e49982a750829e0bff50",
+      "build_id": null,
+      "decision": "Exclude from comparisons. The format includes a literal %s in the output or the command fails."
+    },
+    "qq": {
+      "tag": "v0.6.0",
+      "revision": "76cb81f8ab5f38f5dd956082369a5abe416d53d5",
+      "release": "https://github.com/JFryy/qq/releases/tag/v0.6.0",
+      "documentation": "https://github.com/JFryy/qq/blob/76cb81f8ab5f38f5dd956082369a5abe416d53d5/README.md",
+      "readme_sha256": "9163262e5191a27cb93c5563e96b7d3d240f839cf638796dbe022ba46e3ba053",
+      "release_asset": "https://github.com/JFryy/qq/releases/download/v0.6.0/qq-v0.6.0-linux-amd64.tar.gz",
+      "artifact_sha256": "6581e85234e5faa45dae3772490ec25389d5ed3ae026327b8299423d89e761ef",
+      "binary_sha256": "788a065958bfaf0b7df079644562f22c6614c488ff4582751e35fe0adfbdadbf",
+      "build_id": "e76c68efeff8a886e39622aca27954f6aafdfdd8",
+      "decision": "Keep the single-array adapter for valid values only. The stream fails to parse and the bad inputs have stdout diagnostics."
+    },
+    "tq": {
+      "tag": "v0.5.0",
+      "revision": "214b39945989edcfc3b693b21c27bf6c5fd1f366",
+      "release": "https://github.com/commandzero/tq/releases/tag/v0.5.0",
+      "documentation": "https://github.com/commandzero/tq/blob/214b39945989edcfc3b693b21c27bf6c5fd1f366/README.md",
+      "readme_sha256": "cb823551ead8820b18644fdaa7f8c52b0647dc02993e5ba16c1179ac133af7fa",
+      "release_asset": "https://github.com/commandzero/tq/releases/download/v0.5.0/tq-v0.5.0-x86_64-unknown-linux-gnu.tar.gz",
+      "artifact_sha256": "8bdb804c03c49e8d66534b77a9e9b1c45d8bf52b4c5c9a16c0785511e8940421",
+      "binary_sha256": "8c8451aabb4df679893c6e29115406b1c9a9868003b30ec6b9b7e73439b3af1b",
+      "build_id": "b242f12932939eec35083fd5ddfe490eefe61639",
+      "decision": "Use the four direct number matches. The array and pipeline formats fail with both input modes."
+    },
+    "fq": {
+      "tag": "v0.18.0",
+      "revision": "6f01e5ba28957801ba6154458c0e89d1eb7e8941",
+      "release": "https://github.com/wader/fq/releases/tag/v0.18.0",
+      "documentation": "https://github.com/wader/fq/blob/6f01e5ba28957801ba6154458c0e89d1eb7e8941/README.md",
+      "readme_sha256": "e1c44ac55aa73319b4201a64241755164ae3c2139876e17595b24a1c87e6ef96",
+      "release_asset": "https://github.com/wader/fq/releases/download/v0.18.0/fq_0.18.0_linux_amd64.tar.gz",
+      "artifact_sha256": "07d9407c0cde116f6d9244b5d477a4570c917fef33d6e77c46ed58a38bf5e2b3",
+      "binary_sha256": "c62928ba3387b2b6b172231659fb76248b89f4591a007f479fc9794133ba0acd",
+      "build_id": "d3dc59f9c4abfacfc57a85211f7eff7cd5895662",
+      "decision": "Use its explicit outer array and iteration for a separate value check. The ordinary invocation reads the stream differently."
+    },
+    "jqp": {
+      "tag": "v0.9.0",
+      "revision": "79214e6ec436ded2eef3eb6cccc36cc0ad54ae0e",
+      "release": "https://github.com/noahgorstein/jqp/releases/tag/v0.9.0",
+      "documentation": "https://github.com/noahgorstein/jqp/blob/79214e6ec436ded2eef3eb6cccc36cc0ad54ae0e/README.md",
+      "readme_sha256": "91dfe64317279b3814101df4119d9ec6eef9f191c24ba66cabf7ea744af1573d",
+      "release_asset": "https://github.com/noahgorstein/jqp/releases/download/v0.9.0/jqp_Linux_x86_64.tar.gz",
+      "artifact_sha256": "6ce0b02ed9e885b418c153bb53a2ca7c080872374f31100f71198d1d8caa0e2c",
+      "binary_sha256": "c48d9c18f2c01a50842e6e26bf2aa1cf6c5becca3282f40360001144739dc9c0",
+      "build_id": "976e9f9a4c20780f1399713101be47ea379e302b",
+      "decision": "Exclude. The interactive command fails to open a terminal. Its failures do not test input validation."
+    },
+    "dasel": {
+      "tag": "v3.12.1",
+      "revision": "10a84d04b959afe5121bdbc172b3e50369370ac7",
+      "release": "https://github.com/TomWright/dasel/releases/tag/v3.12.1",
+      "documentation": "https://github.com/TomWright/dasel/blob/10a84d04b959afe5121bdbc172b3e50369370ac7/README.md",
+      "readme_sha256": "6d43ed183ec3a533a371deb3086f0b0a846a9e1443a51d261ca46d04d4699107",
+      "release_asset": "https://github.com/TomWright/dasel/releases/download/v3.12.1/dasel_linux_amd64.gz",
+      "artifact_sha256": "9b33eeb53ec486ce1b62f619ccacb610b97d5faf3328017b7f98b295f5015b98",
+      "binary_sha256": "faa0c23edcd91c400a9ce401a0b2ab0840a969b0c287fef6a79db498e0724001",
+      "build_id": "93d7b8d6d89d30db0ae7580e87ee2ebc47b45638",
+      "decision": "Exclude. The selector rejects strflocaltime as an unknown function, including on the control inputs."
+    },
+    "qsv": {
+      "tag": "30.0.0",
+      "revision": "00998d00c5793f3cc394c6d06f2ee77624e457a1",
+      "release": "https://github.com/dathere/qsv/releases/tag/30.0.0",
+      "documentation": "https://github.com/dathere/qsv/blob/00998d00c5793f3cc394c6d06f2ee77624e457a1/README.md",
+      "readme_sha256": "179f2181d9bb9445c00504b6f949c1bfd50f028498e1f86b44aa039de6f6c360",
+      "release_asset": "https://github.com/dathere/qsv/releases/download/30.0.0/qsv-30.0.0-x86_64-unknown-linux-gnu.zip",
+      "artifact_sha256": "a726a562d4e39452d01c5db43ec994fdeb4e71d3fe32a9404e18cdb96fa02866",
+      "binary_sha256": "5f4725d5315ca0c8ce9f5c98e2b3205d4259ac5e08d804e6e180a21485d5f40a",
+      "build_id": "dc78244509e64cf48b013862c5c3c1a1b0d8017f",
+      "extra_libraries": {
+        "bookworm-libffi8.deb": "6d9f6c25c30efccce6d4bceaa48ea86c329a3432abb360a141f76ac223a4c34a",
+        "bookworm-libssl3.deb": "89be24b41bff568ee6e7caf5680a3d808e80315ed92e407056ce0fa7a5bda025",
+        "bookworm-libgcc-s1.deb": "3016e62cb4b7cd8038822870601f5ed131befe942774d0f745622cc77d8a88f7",
+        "bookworm-libstdc++6.deb": "5cd3171216d4ab0fc911cfe9c35509bf2dd8f47761c43b7f6a4296701551a24d",
+        "bookworm-libwayland-client0.deb": "1f002d028b8b79eec9847c636d8886d10dfe8c884cc2bebe18086b1391c5a28d"
+      },
+      "decision": "Keep the jaq projection for a batch value check. It returns a CSV column."
+    },
+    "fx": {
+      "tag": "40.0.2",
+      "revision": "0cd57fae925d65f2f488b227d9c141316859e893",
+      "release": "https://github.com/antonmedv/fx/releases/tag/40.0.2",
+      "documentation": "https://github.com/antonmedv/fx/blob/0cd57fae925d65f2f488b227d9c141316859e893/README.md",
+      "readme_sha256": "1c4e1934539fda93b3b38c7a5b4a3d66a88ed227d113bf9053aac5fd420828bb",
+      "release_asset": "https://github.com/antonmedv/fx/releases/download/40.0.2/fx_linux_amd64",
+      "artifact_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "binary_sha256": "1bafc3685d531a2440cdf14d756d7aa396b1ed401eb51dda90148685e4eba9a8",
+      "build_id": "4f6e696e78ae091e8548190168ed4d27e14e5284",
+      "decision": "Keep the JavaScript Date transformation as a value check on these unambiguous instants only."
+    },
+    "jello": {
+      "tag": "v2.2.0",
+      "revision": "a698569c8ef94c3c7f8a815517fd8557163f5d3d",
+      "release": "https://github.com/kellyjonbrazil/jello/releases/tag/v2.2.0",
+      "documentation": "https://github.com/kellyjonbrazil/jello/blob/a698569c8ef94c3c7f8a815517fd8557163f5d3d/README.md",
+      "readme_sha256": "c3d1c522abbcbc9be014df959cd525ca994ae46bc01da74305640a7a9e89734e",
+      "wheels": [
+        {
+          "name": "jello-2.2.0-py3-none-any.whl",
+          "sha256": "7cb9bbe545ab0ad8e50932fdd749baf5f19fca4f0b538e625a2d9937f7059d1a",
+          "url": "https://files.pythonhosted.org/packages/0f/4b/cb62f10c699e63e761a57a85f893d11e502c455fa886a9039a6ed7345c37/jello-2.2.0-py3-none-any.whl"
+        },
+        {
+          "name": "pygments-2.21.1-py3-none-any.whl",
+          "sha256": "25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6",
+          "url": "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl"
+        }
+      ],
+      "prefix": ["python3", "-m", "jello"],
+      "decision": "Keep the Python datetime batch conversion as a value check. Month indexing and output framing need conversion."
+    },
+    "mlr": {
+      "tag": "v6.25.0",
+      "revision": "be73dcd88b96976f06c21e2a2cd9c0f74b653bd5",
+      "release": "https://github.com/johnkerl/miller/releases/tag/v6.25.0",
+      "documentation": "https://github.com/johnkerl/miller/blob/be73dcd88b96976f06c21e2a2cd9c0f74b653bd5/README.md",
+      "readme_sha256": "8b7f28c81a2020203c73dfd7c55d4437e6cb5c338c244ddda8350e25e1b1c765",
+      "release_asset": "https://github.com/johnkerl/miller/releases/download/v6.25.0/miller-6.25.0-linux-amd64.tar.gz",
+      "artifact_sha256": "9ae4cf8c3746cbd3c34f80c95dae6c2e28c8d40136cfa089b30a167c0d0d0b04",
+      "binary_sha256": "75a8c12c035d869ee0450e0e5571eabe5a41392144fd24beb977c4f9f24a91e0",
+      "build_id": "77928e845885e6b2e637ace320479c48be03618d",
+      "decision": "Use the record transformation as a local parsing control. It constructs a date string and adds an output field."
+    },
+    "polars": {
+      "tag": "py-2.2.0",
+      "revision": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+      "release": "https://pypi.org/project/polars/2.2.0/",
+      "documentation": "https://github.com/pola-rs/polars/blob/08b2814ce6386c0efe0fea512912353f42a8b7b6/README.md",
+      "readme_sha256": "8bab4356a6dbd707e456dae150901f26c376bd38ce5094c8237b881173ac5007",
+      "wheels": [
+        {
+          "name": "polars-2.2.0-py3-none-any.whl",
+          "sha256": "892770de126ceb0233e7dee9084c69bd49dd3c8939f90c4a53eb7b5dc735d60f",
+          "url": "https://files.pythonhosted.org/packages/03/bd/f7e92f928be51649fb5ab5b230a5a1ff86c43402836b8989d16c6491fe75/polars-2.2.0-py3-none-any.whl"
+        },
+        {
+          "name": "polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "sha256": "4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9",
+          "url": "https://files.pythonhosted.org/packages/ef/f8/45a4df9586584f0ed5e5f06b684e7b1e83fa1e38eb1b67efd73647c07f66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+        }
+      ],
+      "prefix": ["python3"],
+      "binary_sha256": "8291c1b91b0e6d641ce38ed6baacd42c5cfcf051b5a6af05bcdb016c5b331814",
+      "build_id": "46cee52ae609595b7a12b8c16a5ae99aeea365ee",
+      "decision": "Use the typed, single-threaded record conversion as a value check on the unambiguous dates."
+    },
+    "yq": {
+      "tag": "v4.55.1",
+      "revision": "c445872bc57a912fb752f753abb620fd249f8f09",
+      "release": "https://github.com/mikefarah/yq/releases/tag/v4.55.1",
+      "documentation": "https://github.com/mikefarah/yq/blob/c445872bc57a912fb752f753abb620fd249f8f09/README.md",
+      "readme_sha256": "bd661da640a3ce79e3121bd47b4314298dc99342af829dbaa3b726a23ea4c5e6",
+      "release_asset": "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64",
+      "artifact_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "binary_sha256": "6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9",
+      "build_id": "bd02392f2a6150fe022080f7bb4d48c79bc5f10d",
+      "decision": "Use the numeric cases and UTC control only. The string conversion assigns the wrong epoch for the other civil inputs."
+    },
+    "duckdb": {
+      "tag": "v2.0.1",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "release": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "documentation": "https://github.com/duckdb/duckdb/blob/8d78114e90a53823803660bf821f6073ac87da8c/README.md",
+      "readme_sha256": "907b44f4727089c4475a5f9342e76ed2cdb39cac5619feb4ed9c5c065f5cc559",
+      "release_asset": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-amd64.tar.gz",
+      "artifact_sha256": "b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca",
+      "binary_sha256": "47d96c334a04beb3b6b9d6571eb49b97af9f6ab2d4f96d4d8eb9a3f406962117",
+      "build_id": "272c506bd0e0d88ebb81aba170da5a21fadf920c",
+      "decision": "Keep the offset format and zone ID mismatch visible. Do not treat a zone ID as its abbreviation."
+    },
+    "super": {
+      "tag": "v0.6.0",
+      "revision": "b57661b49662d9ccc352f0d2940d082e905451ed",
+      "release": "https://github.com/superdb/super/releases/tag/v0.6.0",
+      "documentation": "https://github.com/superdb/super/blob/b57661b49662d9ccc352f0d2940d082e905451ed/README.md",
+      "readme_sha256": "430c81b4848de0a76b055dee802051cb8906962f250bec5f7bcc64fadbf07797",
+      "release_asset": "https://github.com/superdb/super/releases/download/v0.6.0/super-v0.6.0.linux-amd64.tar.gz",
+      "artifact_sha256": "67d0ffae51a095d0c85bf3cd70ea06cd5656b296463d319df4106c4291b63044",
+      "binary_sha256": "5f5f1b0d521e4573c50f25553c4a7058c19e2e7ceb4950751b934b52613278e7",
+      "build_id": "aa69901a779bbbf15831581e15cd2d11b974f75c",
+      "decision": "Exclude. The time cast returns error values even when the process exits successfully."
+    }
+  },
+  "observations": {
+    "stable": {
+      "tool": "stable",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710057600 -0500 EST\"\n\"1710057601 -0500 EST\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "Error: input starting at line 1: expected JSON value at byte 4\n"],
+        [5, "", "Error: cannot use \"not a date\" as number\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 6, "different"],
+        ["negative", 7, "match"],
+        ["future", 8, "match"],
+        ["future-epoch", 8, "match"],
+        ["bad-json", 9, "rejected"],
+        ["bad-type", 10, "rejected"]
+      ],
+      "counts": {
+        "match": 11,
+        "different": 1,
+        "rejected": 2
+      }
+    },
+    "jq": {
+      "tool": "jq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "jq: parse error: Unfinished JSON term at EOF at line 2, column 0\n"],
+        [5, "", "jq: error (at <stdin>:1): strflocaltime/1 requires parsed datetime inputs\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "jaq": {
+      "tool": "jaq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "Error: failed to parse: value expected\n"],
+        [5, "", "Error: cannot use \"not a date\" as number\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "gojq": {
+      "tool": "gojq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "gojq: invalid json: <stdin>\n    [1,\n       ^  unexpected EOF\n"],
+        [5, "", "gojq: strflocaltime(\"%s %z %Z\") cannot be applied to: string (\"not a date\")\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "qj": {
+      "tool": "qj",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "qj: parse error: Unfinished JSON term at EOF at line 2, column 0\n"],
+        [5, "", "qj: error (at <stdin>:1): strflocaltime/1 requires parsed datetime inputs\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "sjq": {
+      "tool": "sjq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705302001 +0000 \"\n\"1713168004 +0000 \"\n\"1721030407 +0000 \"\n\"1728979210 +0000 \"\n", ""],
+        [0, "\"1705323601 +0000 \"\n\"1713189604 +0000 \"\n\"1721052007 +0000 \"\n\"1729000810 +0000 \"\n", ""],
+        [0, "\"1705359601 +0000 \"\n\"1713220204 +0000 \"\n\"1721082607 +0000 \"\n\"1729033210 +0000 \"\n", ""],
+        [0, "\"1705339801 +0000 \"\n\"1713202204 +0000 \"\n\"1721064607 +0000 \"\n\"1729013410 +0000 \"\n", ""],
+        [0, "\"1705320001 +0000 \"\n\"1713182404 +0000 \"\n\"1721044807 +0000 \"\n\"1728993610 +0000 \"\n", ""],
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"1710035998 +0000 \"\n\"1710035999 +0000 \"\n\"1710039600 +0000 \"\n\"1710039601 +0000 \"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525842801 +0000 \"\n\"2533622404 +0000 \"\n\"2541484807 +0000 \"\n\"2549433610 +0000 \"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "sjq: error (at <stdin>): invalid JSON at line 1, column 1: unclosed array\n"],
+        [5, "", "sjq: error (at <stdin>:1): strflocaltime/1 requires array of 6 numbers\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "different"],
+        ["ny-8", 0, "different"],
+        ["berlin", 1, "different"],
+        ["lord-howe", 2, "different"],
+        ["kolkata", 3, "different"],
+        ["utc", 4, "different"],
+        ["ny-epoch", 5, "match"],
+        ["ny-edge", 6, "match"],
+        ["ny-pipe", 7, "different"],
+        ["negative", 8, "match"],
+        ["future", 9, "different"],
+        ["future-epoch", 10, "match"],
+        ["bad-json", 11, "rejected"],
+        ["bad-type", 12, "rejected"]
+      ],
+      "counts": {
+        "different": 8,
+        "match": 4,
+        "rejected": 2
+      }
+    },
+    "zq": {
+      "tool": "zq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"%s +0000 UTC\"\n\"%s +0000 UTC\"\n\"%s +0000 UTC\"\n\"%s +0000 UTC\"\n", ""],
+        [4, "", "zq: type error at line 1, col 1\n  localtime | strflocaltime(\"%s %z %Z\")\n  ^\n  type error\nzq: type error at line 1, col 1\n  localtime | strflocaltime(\"%s %z %Z\")\n  ^\n  type error\nzq: type error at line 1, col 1\n  localtime | strflocaltime(\"%s %z %Z\")\n  ^\n  type error\nzq: type error at line 1, col 1\n  localtime | strflocaltime(\"%s %z %Z\")\n  ^\n  type error\n"],
+        [5, "", "zq: unexpected end of input at line 1, col 15\n  strflocaltime(\"%s %z %Z\")\n                ^\n  unexpected end of input\n"],
+        [4, "", "zq: user error at line 1, col 25\n  strflocaltime(\"%s %z %Z\")\n                          ^\n  user error\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "different"],
+        ["ny-8", 0, "different"],
+        ["berlin", 0, "different"],
+        ["lord-howe", 0, "different"],
+        ["kolkata", 0, "different"],
+        ["utc", 0, "different"],
+        ["ny-epoch", 0, "different"],
+        ["ny-edge", 0, "different"],
+        ["ny-pipe", 1, "error"],
+        ["negative", 0, "different"],
+        ["future", 0, "different"],
+        ["future-epoch", 0, "different"],
+        ["bad-json", 2, "rejected"],
+        ["bad-type", 3, "rejected"]
+      ],
+      "counts": {
+        "different": 11,
+        "error": 1,
+        "rejected": 2
+      }
+    },
+    "qq": {
+      "tool": "qq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [1, "error parsing input: invalid character after top-level value\n", ""],
+        [1, "error parsing input: invalid character '\u0000' looking for beginning of value\n", ""],
+        [1, "Error executing jq expression: strflocaltime(\"%s %z %Z\") cannot be applied to: string (\"not a date\")\n", ""]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 0, "error"],
+        ["berlin", 0, "error"],
+        ["lord-howe", 0, "error"],
+        ["kolkata", 0, "error"],
+        ["utc", 0, "error"],
+        ["ny-epoch", 0, "error"],
+        ["ny-edge", 0, "error"],
+        ["ny-pipe", 0, "error"],
+        ["negative", 0, "error"],
+        ["future", 0, "error"],
+        ["future-epoch", 0, "error"],
+        ["bad-json", 1, "other"],
+        ["bad-type", 2, "other"]
+      ],
+      "counts": {
+        "error": 12,
+        "other": 2
+      }
+    },
+    "tq": {
+      "tool": "tq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [5, "", "tq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\n"],
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "tq: input rejected by TOON, YAML, and JSON: TOON/JSON root array prefix exhausted the configured lookahead\n"],
+        [5, "", "tq: runtime error: strflocaltime cannot be applied to string\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 0, "error"],
+        ["berlin", 0, "error"],
+        ["lord-howe", 0, "error"],
+        ["kolkata", 0, "error"],
+        ["utc", 0, "error"],
+        ["ny-epoch", 1, "match"],
+        ["ny-edge", 2, "match"],
+        ["ny-pipe", 0, "error"],
+        ["negative", 3, "match"],
+        ["future", 0, "error"],
+        ["future-epoch", 4, "match"],
+        ["bad-json", 5, "rejected"],
+        ["bad-type", 6, "rejected"]
+      ],
+      "counts": {
+        "error": 8,
+        "match": 4,
+        "rejected": 2
+      }
+    },
+    "fq": {
+      "tool": "fq",
+      "argv": ["-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,7,0,1],[2024,3 ...: expected an array of 8 numbers\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,7,0,1,1,14],[2 ...: expected an array of 8 numbers\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,13,0,1],[2024, ...: expected an array of 8 numbers\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,23,0,1],[2024, ...: expected an array of 8 numbers\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,17,30,1],[2024 ...: expected an array of 8 numbers\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2024,0,15,12,0,1],[2024, ...: expected an array of 8 numbers\n"],
+        [0, "\"58474796471330400 -0400 EDT\"\n", ""],
+        [0, "\"58614942288718800 -0400 EDT\"\n", ""],
+        [5, "", "error: <stdin>: localtime cannot be applied to: array ([1710053998,1710053999,171 ...)\n"],
+        [0, "\"-2798155137838 -0456 LMT\"\n", ""],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to [[2050,0,15,7,0,1],[2050,3 ...: expected an array of 8 numbers\n"],
+        [0, "\"86599990683554400 -0400 EDT\"\n", ""],
+        [4, "", "error: <stdin>: probe: failed to decode: try fq -d FORMAT to force format, see fq -h formats for list\n"],
+        [5, "", "error: <stdin>: strflocaltime(\"%s %z %Z\") cannot be applied to: string (\"not a date\")\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 1, "error"],
+        ["berlin", 2, "error"],
+        ["lord-howe", 3, "error"],
+        ["kolkata", 4, "error"],
+        ["utc", 5, "error"],
+        ["ny-epoch", 6, "different"],
+        ["ny-edge", 7, "different"],
+        ["ny-pipe", 8, "error"],
+        ["negative", 9, "different"],
+        ["future", 10, "error"],
+        ["future-epoch", 11, "different"],
+        ["bad-json", 12, "rejected"],
+        ["bad-type", 13, "rejected"]
+      ],
+      "counts": {
+        "error": 8,
+        "different": 4,
+        "rejected": 2
+      }
+    },
+    "tq-jsonl": {
+      "tool": "tq",
+      "argv": ["-i", "jsonl", "-c", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [5, "", "tq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\ntq: runtime error: invalid strftime format\n"],
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [5, "", "tq: JsonLines input rejected: <stdin>:1: EOF while parsing a value at line 1 column 3\n"],
+        [5, "", "tq: runtime error: strflocaltime cannot be applied to string\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 0, "error"],
+        ["berlin", 0, "error"],
+        ["lord-howe", 0, "error"],
+        ["kolkata", 0, "error"],
+        ["utc", 0, "error"],
+        ["ny-epoch", 1, "match"],
+        ["ny-edge", 2, "match"],
+        ["ny-pipe", 0, "error"],
+        ["negative", 3, "match"],
+        ["future", 0, "error"],
+        ["future-epoch", 4, "match"],
+        ["bad-json", 5, "rejected"],
+        ["bad-type", 6, "rejected"]
+      ],
+      "counts": {
+        "error": 8,
+        "match": 4,
+        "rejected": 2
+      }
+    },
+    "qq-batch": {
+      "tool": "qq",
+      "argv": ["-c", "[.[] | @QUERY@]"],
+      "input": "array",
+      "output": "list",
+      "samples": [
+        [0, "[\"1705320001 -0500 EST\",\"1713182404 -0400 EDT\",\"1721044807 -0400 EDT\",\"1728993610 -0400 EDT\"]\n", ""],
+        [0, "[\"1705320001 +0100 CET\",\"1713182404 +0200 CEST\",\"1721044807 +0200 CEST\",\"1728993610 +0200 CEST\"]\n", ""],
+        [0, "[\"1705320001 +1100 +11\",\"1713182404 +1030 +1030\",\"1721044807 +1030 +1030\",\"1728993610 +1100 +11\"]\n", ""],
+        [0, "[\"1705320001 +0530 IST\",\"1713182404 +0530 IST\",\"1721044807 +0530 IST\",\"1728993610 +0530 IST\"]\n", ""],
+        [0, "[\"1705320001 +0000 UTC\",\"1713182404 +0000 UTC\",\"1721044807 +0000 UTC\",\"1728993610 +0000 UTC\"]\n", ""],
+        [0, "[\"1710053998 -0500 EST\",\"1710053999 -0500 EST\",\"1710054000 -0400 EDT\",\"1710054001 -0400 EDT\"]\n", ""],
+        [0, "[\"-86400 -0500 EST\",\"-3600 -0500 EST\",\"-2 -0500 EST\",\"-1 -0500 EST\"]\n", ""],
+        [0, "[\"2525860801 -0500 EST\",\"2533636804 -0400 EDT\",\"2541499207 -0400 EDT\",\"2549448010 -0400 EDT\"]\n", ""],
+        [1, "error parsing input: invalid character '\u0000' looking for beginning of value\n", ""],
+        [1, "Error executing jq expression: cannot iterate over: string (\"not a date\")\n", ""]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "other"],
+        ["bad-type", 9, "other"]
+      ],
+      "counts": {
+        "match": 12,
+        "other": 2
+      }
+    },
+    "fq-batch": {
+      "tool": "fq",
+      "argv": ["-c", "[.[] | @QUERY@]"],
+      "input": "array",
+      "output": "list",
+      "samples": [
+        [0, "[\"1705320001 -0500 EST\",\"1713182404 -0400 EDT\",\"1721044807 -0400 EDT\",\"1728993610 -0400 EDT\"]\n", ""],
+        [0, "[\"1705320001 +0100 CET\",\"1713182404 +0200 CEST\",\"1721044807 +0200 CEST\",\"1728993610 +0200 CEST\"]\n", ""],
+        [0, "[\"1705320001 +1100 +11\",\"1713182404 +1030 +1030\",\"1721044807 +1030 +1030\",\"1728993610 +1100 +11\"]\n", ""],
+        [0, "[\"1705320001 +0530 IST\",\"1713182404 +0530 IST\",\"1721044807 +0530 IST\",\"1728993610 +0530 IST\"]\n", ""],
+        [0, "[\"1705320001 +0000 UTC\",\"1713182404 +0000 UTC\",\"1721044807 +0000 UTC\",\"1728993610 +0000 UTC\"]\n", ""],
+        [0, "[\"1710053998 -0500 EST\",\"1710053999 -0500 EST\",\"1710054000 -0400 EDT\",\"1710054001 -0400 EDT\"]\n", ""],
+        [0, "[\"-86400 -0500 EST\",\"-3600 -0500 EST\",\"-2 -0500 EST\",\"-1 -0500 EST\"]\n", ""],
+        [0, "[\"2525860801 -0500 EST\",\"2533636804 -0400 EDT\",\"2541499207 -0400 EDT\",\"2549448010 -0400 EDT\"]\n", ""],
+        [4, "", "error: <stdin>: probe: failed to decode: try fq -d FORMAT to force format, see fq -h formats for list\n"],
+        [5, "", "error: <stdin>: cannot iterate over: string\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "qsv": {
+      "tool": "qsv",
+      "argv": ["json", "--jaq", "[.[] | {result: (@QUERY@)}]"],
+      "input": "array",
+      "output": "csv",
+      "samples": [
+        [0, "result\n1705320001 -0500 EST\n1713182404 -0400 EDT\n1721044807 -0400 EDT\n1728993610 -0400 EDT\n", ""],
+        [0, "result\n1705320001 +0100 CET\n1713182404 +0200 CEST\n1721044807 +0200 CEST\n1728993610 +0200 CEST\n", ""],
+        [0, "result\n1705320001 +1100 +11\n1713182404 +1030 +1030\n1721044807 +1030 +1030\n1728993610 +1100 +11\n", ""],
+        [0, "result\n1705320001 +0530 IST\n1713182404 +0530 IST\n1721044807 +0530 IST\n1728993610 +0530 IST\n", ""],
+        [0, "result\n1705320001 +0000 UTC\n1713182404 +0000 UTC\n1721044807 +0000 UTC\n1728993610 +0000 UTC\n", ""],
+        [0, "result\n1710053998 -0500 EST\n1710053999 -0500 EST\n1710054000 -0400 EDT\n1710054001 -0400 EDT\n", ""],
+        [0, "result\n-86400 -0500 EST\n-3600 -0500 EST\n-2 -0500 EST\n-1 -0500 EST\n", ""],
+        [0, "result\n2525860801 -0500 EST\n2533636804 -0400 EDT\n2541499207 -0400 EDT\n2549448010 -0400 EDT\n", ""],
+        [1, "", "Failed to parse JSON from stdin: EOF while parsing a value at line 2 column 0\n"],
+        [1, "", "jaq query returned no results: jaq filter runtime error: cannot use \"not a date\" as iterable (array or object)\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "jqp": {
+      "tool": "jqp",
+      "argv": ["@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [1, "", "Error: bubbletea: error opening TTY: bubbletea: could not open TTY: open /dev/tty: no such device or address\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 0, "error"],
+        ["berlin", 0, "error"],
+        ["lord-howe", 0, "error"],
+        ["kolkata", 0, "error"],
+        ["utc", 0, "error"],
+        ["ny-epoch", 0, "error"],
+        ["ny-edge", 0, "error"],
+        ["ny-pipe", 0, "error"],
+        ["negative", 0, "error"],
+        ["future", 0, "error"],
+        ["future-epoch", 0, "error"],
+        ["bad-json", 0, "rejected"],
+        ["bad-type", 0, "rejected"]
+      ],
+      "counts": {
+        "error": 12,
+        "rejected": 2
+      }
+    },
+    "dasel": {
+      "tool": "dasel",
+      "argv": ["-i", "json", "@QUERY@"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [1, "", "dasel: error: error executing selector: error evaluating expression ast.CallExpr: unknown function: \"strflocaltime\"\n"],
+        [1, "", "dasel: error: error parsing selector: failed to tokenize: unexpected token: | at position 10.\n"],
+        [1, "", "dasel: error: error reading input: could not decode array: EOF\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "error"],
+        ["ny-8", 0, "error"],
+        ["berlin", 0, "error"],
+        ["lord-howe", 0, "error"],
+        ["kolkata", 0, "error"],
+        ["utc", 0, "error"],
+        ["ny-epoch", 0, "error"],
+        ["ny-edge", 0, "error"],
+        ["ny-pipe", 1, "error"],
+        ["negative", 0, "error"],
+        ["future", 0, "error"],
+        ["future-epoch", 0, "error"],
+        ["bad-json", 2, "rejected"],
+        ["bad-type", 0, "rejected"]
+      ],
+      "counts": {
+        "error": 12,
+        "rejected": 2
+      }
+    },
+    "fx": {
+      "tool": "fx",
+      "argv": ["x => { const d=Array.isArray(x)?new Date(...x.slice(0,6)):new Date(x*1000); const z=d.toString().match(/GMT([+-]\\d{4}) \\(([^)]+)\\)$/); return JSON.stringify(Math.floor(d/1000)+\" \"+z[1]+\" \"+z[2]); }"],
+      "input": "stream",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1705320001 +0100 CET\"\n\"1713182404 +0200 CEST\"\n\"1721044807 +0200 CEST\"\n\"1728993610 +0200 CEST\"\n", ""],
+        [0, "\"1705320001 +1100 +11\"\n\"1713182404 +1030 +1030\"\n\"1721044807 +1030 +1030\"\n\"1728993610 +1100 +11\"\n", ""],
+        [0, "\"1705320001 +0530 IST\"\n\"1713182404 +0530 IST\"\n\"1721044807 +0530 IST\"\n\"1728993610 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [1, "", "Unexpected character '\\x00' on line 2.\n\n  \n  ^\n\n"],
+        [1, "", "\n  x => { const d=Array.isArray(x)?new Date(...x.slice(0,6)):new Date(x*1000); const z=d.toString().match(/GMT([+-]\\d{4}) \\(([^)]+)\\)$/); return JSON.stringify(Math.floor(d/1000)+\" \"+z[1]+\" \"+z[2]); }\n  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nTypeError: Cannot read property '1' of undefined\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "jello": {
+      "tool": "jello",
+      "argv": ["-c", "import datetime as dt\ndef show(x):\n    d=dt.datetime(x[0],x[1]+1,*x[2:6]) if isinstance(x,list) else dt.datetime.fromtimestamp(x)\n    d=d.astimezone()\n    return str(int(d.timestamp()))+\" \"+d.strftime(\"%z %Z\")\n[show(x) for x in _]"],
+      "input": "stream",
+      "output": "list",
+      "samples": [
+        [0, "[\"1705320001 -0500 EST\",\"1713182404 -0400 EDT\",\"1721044807 -0400 EDT\",\"1728993610 -0400 EDT\"]\n", ""],
+        [0, "[\"1705320001 +0100 CET\",\"1713182404 +0200 CEST\",\"1721044807 +0200 CEST\",\"1728993610 +0200 CEST\"]\n", ""],
+        [0, "[\"1705320001 +1100 +11\",\"1713182404 +1030 +1030\",\"1721044807 +1030 +1030\",\"1728993610 +1100 +11\"]\n", ""],
+        [0, "[\"1705320001 +0530 IST\",\"1713182404 +0530 IST\",\"1721044807 +0530 IST\",\"1728993610 +0530 IST\"]\n", ""],
+        [0, "[\"1705320001 +0000 UTC\",\"1713182404 +0000 UTC\",\"1721044807 +0000 UTC\",\"1728993610 +0000 UTC\"]\n", ""],
+        [0, "[\"1710053998 -0500 EST\",\"1710053999 -0500 EST\",\"1710054000 -0400 EDT\",\"1710054001 -0400 EDT\"]\n", ""],
+        [0, "[\"-86400 -0500 EST\",\"-3600 -0500 EST\",\"-2 -0500 EST\",\"-1 -0500 EST\"]\n", ""],
+        [0, "[\"2525860801 -0500 EST\",\"2533636804 -0400 EDT\",\"2541499207 -0400 EDT\",\"2549448010 -0400 EDT\"]\n", ""],
+        [1, "", "jello:  JSON Load Exception:  JSONDecodeError\n        Expecting value: line 2 column 1 (char 4)\n\n"],
+        [1, "", "jello:  Query Exception:  TypeError\n        Jello query, line 3\n              d=dt.datetime(x[0],x[1]+1,*x[2:6]) if isinstance(x,list) else\n            dt.datetime.fromtimestamp(x)\n        'str' object cannot be interpreted as an integer\n        query:  import datetime as dt\\ndef show(x):\\n\n            d=dt.datetime(x[0],x[1]+1,*x[2:6]) if i ...     return\n            str(int(d.timestamp()))+\" \"+d.strftime(\"%z %Z\")\\n[show(x) for x in\n            _]\n        data:  not a date\n\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "mlr": {
+      "tool": "mlr",
+      "argv": ["--ijson", "--ojsonl", "put", "t = is_array($t) ? strptime_local(string($t[1]).\"-\".string($t[2]+1).\"-\".string($t[3]).\" \".string($t[4]).\":\".string($t[5]).\":\".string($t[6]),\"%Y-%m-%d %H:%M:%S\") : $t; $out=strftime_local(t,\"%s %z %Z\")"],
+      "input": "record",
+      "output": "out",
+      "samples": [
+        [0, "{\"t\": [2024, 0, 15, 7, 0, 1], \"out\": \"1705320001 -0500 EST\"}\n{\"t\": [2024, 3, 15, 8, 0, 4], \"out\": \"1713182404 -0400 EDT\"}\n{\"t\": [2024, 6, 15, 8, 0, 7], \"out\": \"1721044807 -0400 EDT\"}\n{\"t\": [2024, 9, 15, 8, 0, 10], \"out\": \"1728993610 -0400 EDT\"}\n", ""],
+        [0, "{\"t\": [2024, 0, 15, 7, 0, 1, 1, 14], \"out\": \"1705320001 -0500 EST\"}\n{\"t\": [2024, 3, 15, 8, 0, 4, 1, 105], \"out\": \"1713182404 -0400 EDT\"}\n{\"t\": [2024, 6, 15, 8, 0, 7, 1, 196], \"out\": \"1721044807 -0400 EDT\"}\n{\"t\": [2024, 9, 15, 8, 0, 10, 2, 288], \"out\": \"1728993610 -0400 EDT\"}\n", ""],
+        [0, "{\"t\": [2024, 0, 15, 13, 0, 1], \"out\": \"1705320001 +0100 CET\"}\n{\"t\": [2024, 3, 15, 14, 0, 4], \"out\": \"1713182404 +0200 CEST\"}\n{\"t\": [2024, 6, 15, 14, 0, 7], \"out\": \"1721044807 +0200 CEST\"}\n{\"t\": [2024, 9, 15, 14, 0, 10], \"out\": \"1728993610 +0200 CEST\"}\n", ""],
+        [0, "{\"t\": [2024, 0, 15, 23, 0, 1], \"out\": \"1705320001 +1100 +11\"}\n{\"t\": [2024, 3, 15, 22, 30, 4], \"out\": \"1713182404 +1030 +1030\"}\n{\"t\": [2024, 6, 15, 22, 30, 7], \"out\": \"1721044807 +1030 +1030\"}\n{\"t\": [2024, 9, 15, 23, 0, 10], \"out\": \"1728993610 +1100 +11\"}\n", ""],
+        [0, "{\"t\": [2024, 0, 15, 17, 30, 1], \"out\": \"1705320001 +0530 IST\"}\n{\"t\": [2024, 3, 15, 17, 30, 4], \"out\": \"1713182404 +0530 IST\"}\n{\"t\": [2024, 6, 15, 17, 30, 7], \"out\": \"1721044807 +0530 IST\"}\n{\"t\": [2024, 9, 15, 17, 30, 10], \"out\": \"1728993610 +0530 IST\"}\n", ""],
+        [0, "{\"t\": [2024, 0, 15, 12, 0, 1], \"out\": \"1705320001 +0000 UTC\"}\n{\"t\": [2024, 3, 15, 12, 0, 4], \"out\": \"1713182404 +0000 UTC\"}\n{\"t\": [2024, 6, 15, 12, 0, 7], \"out\": \"1721044807 +0000 UTC\"}\n{\"t\": [2024, 9, 15, 12, 0, 10], \"out\": \"1728993610 +0000 UTC\"}\n", ""],
+        [0, "{\"t\": 1705320001, \"out\": \"1705320001 -0500 EST\"}\n{\"t\": 1713182404, \"out\": \"1713182404 -0400 EDT\"}\n{\"t\": 1721044807, \"out\": \"1721044807 -0400 EDT\"}\n{\"t\": 1728993610, \"out\": \"1728993610 -0400 EDT\"}\n", ""],
+        [0, "{\"t\": 1710053998, \"out\": \"1710053998 -0500 EST\"}\n{\"t\": 1710053999, \"out\": \"1710053999 -0500 EST\"}\n{\"t\": 1710054000, \"out\": \"1710054000 -0400 EDT\"}\n{\"t\": 1710054001, \"out\": \"1710054001 -0400 EDT\"}\n", ""],
+        [0, "{\"t\": -86400, \"out\": \"-86400 -0500 EST\"}\n{\"t\": -3600, \"out\": \"-3600 -0500 EST\"}\n{\"t\": -2, \"out\": \"-2 -0500 EST\"}\n{\"t\": -1, \"out\": \"-1 -0500 EST\"}\n", ""],
+        [0, "{\"t\": [2050, 0, 15, 7, 0, 1], \"out\": \"2525860801 -0500 EST\"}\n{\"t\": [2050, 3, 15, 8, 0, 4], \"out\": \"2533636804 -0400 EDT\"}\n{\"t\": [2050, 6, 15, 8, 0, 7], \"out\": \"2541499207 -0400 EDT\"}\n{\"t\": [2050, 9, 15, 8, 0, 10], \"out\": \"2549448010 -0400 EDT\"}\n", ""],
+        [0, "{\"t\": 2525860801, \"out\": \"2525860801 -0500 EST\"}\n{\"t\": 2533636804, \"out\": \"2533636804 -0400 EDT\"}\n{\"t\": 2541499207, \"out\": \"2541499207 -0400 EDT\"}\n{\"t\": 2549448010, \"out\": \"2549448010 -0400 EDT\"}\n", ""],
+        [1, "", "mlr: JSON parser: unexpected premature EOF\n"],
+        [1, "", "mlr: valid but unmillerable JSON. Expected map (JSON object); got string\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 1, "match"],
+        ["berlin", 2, "match"],
+        ["lord-howe", 3, "match"],
+        ["kolkata", 4, "match"],
+        ["utc", 5, "match"],
+        ["ny-epoch", 6, "match"],
+        ["ny-edge", 7, "match"],
+        ["ny-pipe", 7, "match"],
+        ["negative", 8, "match"],
+        ["future", 9, "match"],
+        ["future-epoch", 10, "match"],
+        ["bad-json", 11, "rejected"],
+        ["bad-type", 12, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "yq": {
+      "tool": "yq",
+      "argv": {
+        "number": ["-p=json", "-o=json", "-I=0", "from_unix | tz(strenv(TZ)) | (to_unix | tostring) + \" \" + format_datetime(\"-0700 MST\")"],
+        "array": ["-p=json", "-o=json", "-I=0", "with_dtf(\"2006-01-02 15:04:05\"; to_unix) | from_unix | tz(strenv(TZ)) | (to_unix | tostring) + \" \" + format_datetime(\"-0700 MST\")"]
+      },
+      "input": "yq",
+      "output": "bytes",
+      "samples": [
+        [0, "\"1705302001 -0500 EST\"\n\"1713168004 -0400 EDT\"\n\"1721030407 -0400 EDT\"\n\"1728979210 -0400 EDT\"\n", ""],
+        [0, "\"1705323601 +0100 CET\"\n\"1713189604 +0200 CEST\"\n\"1721052007 +0200 CEST\"\n\"1729000810 +0200 CEST\"\n", ""],
+        [0, "\"1705359601 +1100 +11\"\n\"1713220204 +1030 +1030\"\n\"1721082607 +1030 +1030\"\n\"1729033210 +1100 +11\"\n", ""],
+        [0, "\"1705339801 +0530 IST\"\n\"1713202204 +0530 IST\"\n\"1721064607 +0530 IST\"\n\"1729013410 +0530 IST\"\n", ""],
+        [0, "\"1705320001 +0000 UTC\"\n\"1713182404 +0000 UTC\"\n\"1721044807 +0000 UTC\"\n\"1728993610 +0000 UTC\"\n", ""],
+        [0, "\"1705320001 -0500 EST\"\n\"1713182404 -0400 EDT\"\n\"1721044807 -0400 EDT\"\n\"1728993610 -0400 EDT\"\n", ""],
+        [0, "\"1710053998 -0500 EST\"\n\"1710053999 -0500 EST\"\n\"1710054000 -0400 EDT\"\n\"1710054001 -0400 EDT\"\n", ""],
+        [0, "\"-86400 -0500 EST\"\n\"-3600 -0500 EST\"\n\"-2 -0500 EST\"\n\"-1 -0500 EST\"\n", ""],
+        [0, "\"2525842801 -0500 EST\"\n\"2533622404 -0400 EDT\"\n\"2541484807 -0400 EDT\"\n\"2549433610 -0400 EDT\"\n", ""],
+        [0, "\"2525860801 -0500 EST\"\n\"2533636804 -0400 EDT\"\n\"2541499207 -0400 EDT\"\n\"2549448010 -0400 EDT\"\n", ""],
+        [1, "", "Error: bad file '-': unexpected EOF\n"],
+        [1, "", "Error: from_unix only works on numbers, found !!str instead\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "different"],
+        ["ny-8", 0, "different"],
+        ["berlin", 1, "different"],
+        ["lord-howe", 2, "different"],
+        ["kolkata", 3, "different"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 5, "match"],
+        ["ny-edge", 6, "match"],
+        ["ny-pipe", 6, "match"],
+        ["negative", 7, "match"],
+        ["future", 8, "different"],
+        ["future-epoch", 9, "match"],
+        ["bad-json", 10, "rejected"],
+        ["bad-type", 11, "rejected"]
+      ],
+      "counts": {
+        "different": 6,
+        "match": 6,
+        "rejected": 2
+      }
+    },
+    "polars": {
+      "tool": "polars",
+      "argv": ["-c", "import os,sys,polars as p\ndf=p.read_ndjson(sys.stdin.buffer)\nx=p.col(\"t\")\nzone=os.environ[\"TZ\"]\nif isinstance(df.schema[\"t\"],p.List):\n    a=[x.list.get(i) for i in range(6)]\n    a[1]+=1\n    t=p.datetime(*a,time_zone=zone)\nelse:t=p.from_epoch(x,time_unit='s').dt.replace_time_zone('UTC').dt.convert_time_zone(zone)\nfor v in df.select(t.dt.strftime(\"%s %z %Z\")).to_series():print(v)"],
+      "input": "record",
+      "output": "lines",
+      "samples": [
+        [0, "1705320001 -0500 EST\n1713182404 -0400 EDT\n1721044807 -0400 EDT\n1728993610 -0400 EDT\n", ""],
+        [0, "1705320001 +0100 CET\n1713182404 +0200 CEST\n1721044807 +0200 CEST\n1728993610 +0200 CEST\n", ""],
+        [0, "1705320001 +1100 +11\n1713182404 +1030 +1030\n1721044807 +1030 +1030\n1728993610 +1100 +11\n", ""],
+        [0, "1705320001 +0530 IST\n1713182404 +0530 IST\n1721044807 +0530 IST\n1728993610 +0530 IST\n", ""],
+        [0, "1705320001 +0000 UTC\n1713182404 +0000 UTC\n1721044807 +0000 UTC\n1728993610 +0000 UTC\n", ""],
+        [0, "1710053998 -0500 EST\n1710053999 -0500 EST\n1710054000 -0400 EDT\n1710054001 -0400 EDT\n", ""],
+        [0, "-86400 -0500 EST\n-3600 -0500 EST\n-2 -0500 EST\n-1 -0500 EST\n", ""],
+        [0, "2525860801 -0500 EST\n2533636804 -0400 EDT\n2541499207 -0400 EDT\n2549448010 -0400 EDT\n", ""],
+        [1, "", "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    df=p.read_ndjson(sys.stdin.buffer)\n  File \"<tools>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n  File \"<tools>/polars/polars/io/ndjson.py\", line 185, in read_ndjson\n    )._collect_eager()\n      ~~~~~~~~~~~~~~^^\n  File \"<tools>/polars/polars/lazyframe/frame.py\", line 1954, in _collect_eager\n    return _eager_engine().collect(\n           ~~~~~~~~~~~~~~~~~~~~~~~^\n        self, optimizations=optimizations, background=False\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"<tools>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: Syntax at character 2 (',')\n"],
+        [1, "", "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n    df=p.read_ndjson(sys.stdin.buffer)\n  File \"<tools>/polars/polars/_utils/expired.py\", line 114, in wrapper\n    return function(*args, **kwargs)\n  File \"<tools>/polars/polars/io/ndjson.py\", line 185, in read_ndjson\n    )._collect_eager()\n      ~~~~~~~~~~~~~~^^\n  File \"<tools>/polars/polars/lazyframe/frame.py\", line 1954, in _collect_eager\n    return _eager_engine().collect(\n           ~~~~~~~~~~~~~~~~~~~~~~~^\n        self, optimizations=optimizations, background=False\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"<tools>/polars/polars/lazyframe/engine.py\", line 410, in collect\n    return wrap_df(ldf.collect(self.name, callback))\n                   ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\npolars.exceptions.ComputeError: NDJSON line expected to contain JSON object: str\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "match"],
+        ["ny-8", 0, "match"],
+        ["berlin", 1, "match"],
+        ["lord-howe", 2, "match"],
+        ["kolkata", 3, "match"],
+        ["utc", 4, "match"],
+        ["ny-epoch", 0, "match"],
+        ["ny-edge", 5, "match"],
+        ["ny-pipe", 5, "match"],
+        ["negative", 6, "match"],
+        ["future", 7, "match"],
+        ["future-epoch", 7, "match"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "match": 12,
+        "rejected": 2
+      }
+    },
+    "duckdb": {
+      "tool": "duckdb",
+      "argv": {
+        "number": ["-noheader", "-list", "-c", "SET autoinstall_known_extensions=false; SET threads=1; SET TimeZone='@ZONE@'; SELECT epoch(t)::BIGINT||' '||strftime(t,'%z %Z') FROM (SELECT to_timestamp(json::BIGINT) AS t FROM read_json_objects('/dev/stdin',format='newline_delimited'));"],
+        "array": ["-noheader", "-list", "-c", "SET autoinstall_known_extensions=false; SET threads=1; SET TimeZone='@ZONE@'; SELECT epoch(t)::BIGINT||' '||strftime(t,'%z %Z') FROM (SELECT make_timestamptz((json->>0)::BIGINT,(json->>1)::BIGINT+1,(json->>2)::BIGINT,(json->>3)::BIGINT,(json->>4)::BIGINT,(json->>5)::BIGINT) AS t FROM read_json_objects('/dev/stdin',format='newline_delimited'));"]
+      },
+      "input": "stream",
+      "output": "lines",
+      "samples": [
+        [0, "1705320001 -05 America/New_York\n1713182404 -04 America/New_York\n1721044807 -04 America/New_York\n1728993610 -04 America/New_York\n", ""],
+        [0, "1705320001 +01 Europe/Berlin\n1713182404 +02 Europe/Berlin\n1721044807 +02 Europe/Berlin\n1728993610 +02 Europe/Berlin\n", ""],
+        [0, "1705320001 +11 Australia/Lord_Howe\n1713182404 +10:30 Australia/Lord_Howe\n1721044807 +10:30 Australia/Lord_Howe\n1728993610 +11 Australia/Lord_Howe\n", ""],
+        [0, "1705320001 +05:30 Asia/Kolkata\n1713182404 +05:30 Asia/Kolkata\n1721044807 +05:30 Asia/Kolkata\n1728993610 +05:30 Asia/Kolkata\n", ""],
+        [0, "1705320001 +00 UTC\n1713182404 +00 UTC\n1721044807 +00 UTC\n1728993610 +00 UTC\n", ""],
+        [0, "1710053998 -05 America/New_York\n1710053999 -05 America/New_York\n1710054000 -04 America/New_York\n1710054001 -04 America/New_York\n", ""],
+        [0, "-86400 -05 America/New_York\n-3600 -05 America/New_York\n-2 -05 America/New_York\n-1 -05 America/New_York\n", ""],
+        [0, "2525860801 -05 America/New_York\n2533636804 -04 America/New_York\n2541499207 -04 America/New_York\n2549448010 -04 America/New_York\n", ""],
+        [1, "", "Invalid Input Error: Malformed JSON in file \"/dev/stdin\", at byte 4 in line 2: unexpected end of data. \nhint: -agent renders errors as JSON and results compactly for AI coding agents (duckdb -help lists all options)\n"],
+        [1, "", "Conversion Error: Failed to cast value to numerical: \"not a date\" when casting from source column json\nhint: -agent renders errors as JSON and results compactly for AI coding agents (duckdb -help lists all options)\n"]
+      ],
+      "cases": [
+        ["ny-6", 0, "different"],
+        ["ny-8", 0, "different"],
+        ["berlin", 1, "different"],
+        ["lord-howe", 2, "different"],
+        ["kolkata", 3, "different"],
+        ["utc", 4, "different"],
+        ["ny-epoch", 0, "different"],
+        ["ny-edge", 5, "different"],
+        ["ny-pipe", 5, "different"],
+        ["negative", 6, "different"],
+        ["future", 7, "different"],
+        ["future-epoch", 7, "different"],
+        ["bad-json", 8, "rejected"],
+        ["bad-type", 9, "rejected"]
+      ],
+      "counts": {
+        "different": 12,
+        "rejected": 2
+      }
+    },
+    "super": {
+      "tool": "super",
+      "argv": ["-i", "json", "-f", "json", "-c", "values strftime(\"%s %z %Z\", this::time)", "-"],
+      "input": "iso",
+      "output": "bytes",
+      "samples": [
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T07:00:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T08:00:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T08:00:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T08:00:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T13:00:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T14:00:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T14:00:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T14:00:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T23:00:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T22:30:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T22:30:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T23:00:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T17:30:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T17:30:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T17:30:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T17:30:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T12:00:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T12:00:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T12:00:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T12:00:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-01-15T12:00:01Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-04-15T12:00:04Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-07-15T12:00:07Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-10-15T12:00:10Z\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-03-10T06:59:58Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-03-10T06:59:59Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-03-10T07:00:00Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2024-03-10T07:00:01Z\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"1969-12-31T00:00:00Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"1969-12-31T23:00:00Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"1969-12-31T23:59:58Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"1969-12-31T23:59:59Z\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-01-15T07:00:01\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-04-15T08:00:04\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-07-15T08:00:07\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-10-15T08:00:10\"\n      }\n    }\n  }\n}\n", ""],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-01-15T12:00:01Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-04-15T12:00:04Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-07-15T12:00:07Z\"\n      }\n    }\n  }\n}\n{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"2050-10-15T12:00:10Z\"\n      }\n    }\n  }\n}\n", ""],
+        [1, "", "stdio:stdin: line 1: invalid JSON value\n"],
+        [0, "{\n  \"error\": {\n    \"message\": \"strftime: error value encountered\",\n    \"on\": {\n      \"error\": {\n        \"message\": \"cannot cast to time: type not yet implemented\",\n        \"on\": \"not a date\"\n      }\n    }\n  }\n}\n", ""]
+      ],
+      "cases": [
+        ["ny-6", 0, "different"],
+        ["ny-8", 0, "different"],
+        ["berlin", 1, "different"],
+        ["lord-howe", 2, "different"],
+        ["kolkata", 3, "different"],
+        ["utc", 4, "different"],
+        ["ny-epoch", 5, "different"],
+        ["ny-edge", 6, "different"],
+        ["ny-pipe", 6, "different"],
+        ["negative", 7, "different"],
+        ["future", 8, "different"],
+        ["future-epoch", 9, "different"],
+        ["bad-json", 10, "rejected"],
+        ["bad-type", 11, "other"]
+      ],
+      "counts": {
+        "different": 12,
+        "rejected": 1,
+        "other": 1
+      }
+    }
+  }
+}

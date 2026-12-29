@@ -329,6 +329,132 @@ taskset -c 20 python3 scripts/bench-ai.py --rjaq /path/to/rjaq-0.14.0 \
 git show v0.14.0:tests/stream_scale.py | taskset -c 20 python3 - /path/to/rjaq-0.14.0
 ```
 
+## 查找时区转换时刻
+
+2026-12-29 对比了两个开发构建，`e2ede51` → `6baae64`。
+在纽约春季调快时钟前后，将 16,384 个时间戳经 `localtime` 和 `strflocaltime`
+格式化，首轮耗时为 459.3 → 404.2 ms，复测为 505.2 → 445.2 ms。耗时包括进程启动和读取时区文件。
+对于不存在、重复或能唯一确定的当地时间，两个构建的处理规则一致。
+
+处理日期数组时，每个候选偏移量都要查一次表。纽约的时区文件有 237 条转换记录。
+对于 `ny-6` 的四个时刻，从头扫描每次要读取 210 或 211 个时间戳，其中包括首个更晚的时间戳。
+二分查找每次读取 8 个。[TZif 按时间顺序存储转换记录](https://www.rfc-editor.org/rfc/rfc9636.html#section-3.2)。
+恰好在转换时刻就使用新时段的类型。首次转换前仍然使用类型零。
+
+[构建、输入和摘要](../benchmarks/zone-lookup-e2ede51-6baae64/builds.json) · [首轮](../benchmarks/zone-lookup-e2ede51-6baae64/run1.jsonl) · [复测](../benchmarks/zone-lookup-e2ede51-6baae64/run2.jsonl)
+
+各单元格给出改动前 → 改动后的中位数。实际耗时与 CPU 时间以 ms 计，峰值 RSS 以 KiB 计。
+每个进程运行 `-c 'strflocaltime("%s %z %Z")'`，只有 `ny-pipe` 在前面加了 `localtime |`。
+前六项使用 2024 年四个季度的当地日期数组，只有 `ny-8` 包含星期和年内日序。
+后六项均使用纽约时区，分别覆盖相同的四个时间戳、三月调快时钟前后的几秒
+（直接格式化和经管道格式化）、负时间戳，以及 2050 年四个日期的数组和时间戳。
+
+| 用例 | 耗时 1 | CPU 1 | RSS 1 | 耗时 2 | CPU 2 | RSS 2 |
+|---|---:|---:|---:|---:|---:|---:|
+| `ny-6` | 336.55 → 315.01 | 212.34 → 185.86 | 2,846 → 2,848 | 403.92 → 350.82 | 257.64 → 209.53 | 2,846 → 2,844 |
+| `ny-8` | 343.97 → 323.07 | 218.39 → 190.62 | 2,850 → 2,848 | 385.88 → 341.75 | 244.98 → 205.75 | 2,848 → 2,848 |
+| `berlin` | 338.27 → 321.78 | 210.21 → 189.88 | 2,850 → 2,848 | 411.46 → 408.23 | 257.42 → 230.30 | 2,852 → 2,820 |
+| `lord-howe` | 349.84 → 328.41 | 218.25 → 195.28 | 2,848 → 2,816 | 372.71 → 356.16 | 233.62 → 214.58 | 2,846 → 2,850 |
+| `kolkata` | 334.33 → 349.34 | 205.28 → 215.30 | 2,852 → 2,850 | 367.41 → 371.21 | 226.37 → 225.72 | 2,852 → 2,848 |
+| `utc` | 157.18 → 161.43 | 75.08 → 77.94 | 2,784 → 2,782 | 166.11 → 170.15 | 79.61 → 81.58 | 2,780 → 2,780 |
+| `ny-epoch` | 317.97 → 319.22 | 186.39 → 183.42 | 2,782 → 2,780 | 360.70 → 346.68 | 206.61 → 199.59 | 2,780 → 2,780 |
+| `ny-edge` | 298.35 → 307.56 | 174.76 → 175.29 | 2,780 → 2,780 | 375.37 → 344.08 | 202.15 → 197.22 | 2,780 → 2,780 |
+| `ny-pipe` | 459.28 → 404.24 | 315.76 → 266.10 | 2,856 → 2,854 | 505.23 → 445.24 | 350.86 → 296.08 | 2,822 → 2,852 |
+| `negative` | 294.15 → 294.06 | 170.85 → 169.51 | 2,780 → 2,780 | 346.51 → 349.01 | 202.80 → 192.58 | 2,716 → 2,780 |
+| `future` | 346.03 → 351.94 | 209.42 → 218.94 | 2,844 → 2,846 | 376.36 → 411.30 | 233.94 → 251.73 | 2,844 → 2,786 |
+| `future-epoch` | 324.20 → 323.03 | 189.79 → 189.05 | 2,780 → 2,774 | 374.56 → 361.99 | 218.03 → 211.82 | 2,718 → 2,746 |
+
+`ny-6` 两轮的实际耗时中位数变化为 -6.4% / -13.1%。
+12 个用例中，首轮有 5 个变慢，复测有 4 个变慢。增幅最大的是第 2 轮的
+`future`，增加了 9.3%。
+UTC 直接返回结果。这里的加尔各答用例和 2050 年日期由末次转换后的规则决定。
+这三组对照都绕过了改动的循环。共享主机上的对照结果也有波动，无法把所有差异都归因于查表。
+峰值 RSS 的中位数最多增加 64 KiB。528 次运行中，GNU time 记录的输入和输出块数均为零。
+
+**输出检查**
+
+计时用例使用 Python `zoneinfo` 读取同一份 TZif 文件。对每个能唯一确定的时刻，
+用原始时间戳和对应的当地偏移量、时区缩写构造预期字符串。
+输出与预期逐字节相同，标准错误为空，退出码为零。
+
+[边界检查](../benchmarks/zone-lookup-e2ede51-6baae64/boundaries.json)对比了两个构建在 315 个时区的表现。
+用文件中列出的时区名，读取 TZif 的完整精度转换表。对 23,472 个转换时刻分别测试前一秒、
+该秒和后一秒，每个时区再测试时间戳 `0` 和 `2524608000`。
+记录的查询覆盖直接格式化和两种长度的当地日期数组。两个构建在 71,046 行输入上的输出一致。
+两个构建对每个文件开头的标记值 `-2^59` 和相邻的两秒都报相同的错误。
+这组检查验证原有行为是否保留，也涵盖有歧义的当地时间。
+
+**2026-12-29 工具调研**
+
+[工具调研](../benchmarks/zone-lookup-e2ede51-6baae64/survey.json)记录了 20 个工具的发布与文档链接、
+构建标识、命令、取舍和实际结果。已核对 rjaq 正式版二进制、发布产物和配方。
+23 种命令分别读取每个用例的四行输入各一份，再试不完整的 JSON 和用字符串代替日期的输入，均不计时。
+有效用例要求退出码为零、标准错误为空，按记录做必要的转换后输出字节与预期一致。
+两个开发构建也都拒绝了两种无效输入，退出码为 5，标准输出为空。
+
+| 调用方式 | 工具 | 各工具在 12 个有效用例中的匹配数 | 限制 |
+|---|---|---:|---|
+| 相同 | jq、jaq、gojq、qj | 12 | 输入均无歧义 |
+| 相同 | rjaq 正式版 | 11 | `ny-pipe` 在调快时钟的该秒及之后有差异 |
+| 相同 | sjq、tq | 4 | 只有直接传入数值时匹配，tq 指定 JSONL 也一样 |
+| 相同 | zq、qq、fq | 0 | 格式、输入分隔方式或查询出错 |
+| 适配 | qq、fq、qsv | 12 | 批量输入。qq 把诊断写到标准输出 |
+| 适配 | fx、jello、Miller、Polars | 12 | 原生日期转换仅核对最终值 |
+| 适配 | yq | 6 | 数值输入和 UTC 匹配 |
+| 适配 | DuckDB、SuperDB | 0 | 时区标识和偏移格式不同，或类型转换返回错误值 |
+| 不可用 | jqp、dasel | 0 | 需要终端或不支持该函数 |
+
+**复现**
+
+在两个提交上分别用 `RJAQ_PREBUILT=1 ./scripts/setup.sh` 构建，
+运行 `cmp bazel-bin/rjaq bazel-bin/rjaq.verdict`。
+把二进制分别命名为 `before` 和 `after`，确保二者和 GNU time 都在 `PATH` 中。
+从包含报告的工作树运行，使用记录的时区文件。共享的 Linux x86-64 主机使用 AMD EPYC 7K83。
+在本机选两个可用的逻辑 CPU，每轮只用一个，标准输入来自普通文件，捕获输出。
+代码按原记录顺序重放。去掉第零轮预热后，按首轮或复测、用例和构建取十对样本的中位数。
+每个构建在其中五对样本中先运行。CPU 时间为子进程的用户态与系统态时间之和。
+每行末尾依次为以纳秒计的实际耗时和 CPU 时间、以 KiB 计的峰值内存、输入和输出块数。
+
+```sh
+python3 - <<'PY'
+import hashlib, json, os, resource, subprocess, tempfile, time
+from pathlib import Path
+
+root = Path("docs/benchmarks/zone-lookup-e2ede51-6baae64")
+builds = json.loads((root / "builds.json").read_text())
+cases = {c["name"]: c for c in builds["cases"]}
+
+def stream(values):
+    return b"".join((json.dumps(v, separators=(",", ":")) + "\n").encode()
+                    for v in values) * 4096
+
+with tempfile.TemporaryDirectory() as d:
+    inp, stats = Path(d) / "stdin", Path(d) / "usage"
+    for run, cpu in [(1, 47), (2, 46)]:
+        os.sched_setaffinity(0, {cpu})
+        for line in (root / f"run{run}.jsonl").read_text().splitlines():
+            row = json.loads(line)
+            c = cases[row["case"]]
+            if row["order"] == 0:
+                inp.write_bytes(stream(c["inputs"]))
+            cmd = ["time", "-o", str(stats), "-f", "%M %I %O",
+                   row["binary"], "-c", c["query"]]
+            with inp.open("rb") as f:
+                a = resource.getrusage(resource.RUSAGE_CHILDREN)
+                start = time.perf_counter_ns()
+                p = subprocess.run(cmd, env=dict(os.environ, TZ=c["zone"], LC_ALL="C.UTF-8"),
+                                   stdin=f, capture_output=True, timeout=45)
+                elapsed = time.perf_counter_ns() - start
+                b = resource.getrusage(resource.RUSAGE_CHILDREN)
+            assert p.returncode == 0 and not p.stderr
+            assert p.stdout == stream(c["expected"])
+            assert hashlib.sha256(p.stdout).hexdigest() == row["stdout_sha256"]
+            cpu_ns = round(1e9 * (b.ru_utime + b.ru_stime - a.ru_utime - a.ru_stime))
+            print(run, row["round"], c["name"], row["binary"], elapsed, cpu_ns,
+                  stats.read_text().strip())
+PY
+```
+
 ## 检查键和下标是否存在
 
 2026-12-28 的测量中，开发构建 `41dbbf2` 检查对象字段、XJON 映射的键或数组下标时，

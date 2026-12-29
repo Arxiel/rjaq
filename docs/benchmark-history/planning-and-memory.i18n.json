@@ -91,6 +91,14 @@
   {
     "path": [
       "Planning, summaries and memory [1]",
+      "Looking up time zone transitions [1]"
+    ],
+    "en": "d3a80380b0a7235b70ca6f43cd4bf41c062a70e84076352c8f084729066e1d7c",
+    "zh-CN": "bfb568961f1fbeb10b4b843d8c557ce646da7c99544100b48af66a7f47337034"
+  },
+  {
+    "path": [
+      "Planning, summaries and memory [1]",
       "Checking for keys and indices [1]"
     ],
     "en": "35b0aab0c5d467cd241b8821309eb029a45fa8cda08dbc07965f1c92e5c098ea",

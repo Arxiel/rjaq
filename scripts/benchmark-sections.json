@@ -62,6 +62,7 @@
       "streaming-map-and-add": "流式执行-map-和-add",
       "error-order-and-fallback": "错误顺序与回退",
       "single-1-gib-string": "单个-1-gib-字符串",
+      "looking-up-time-zone-transitions": "查找时区转换时刻",
       "checking-for-keys-and-indices": "检查键和下标是否存在",
       "memory-and-compatibility-limits": "内存与兼容性限制"
     },
@@ -427,6 +428,14 @@
     ],
     "reproduce-the-column-measurements": [3],
     "single-1-gib-string": [2, "@v0.14.0/tests/stream_scale.py"],
+    "looking-up-time-zone-transitions": [
+      2,
+      "docs/benchmarks/zone-lookup-e2ede51-6baae64/builds.json",
+      "docs/benchmarks/zone-lookup-e2ede51-6baae64/run1.jsonl",
+      "docs/benchmarks/zone-lookup-e2ede51-6baae64/run2.jsonl",
+      "docs/benchmarks/zone-lookup-e2ede51-6baae64/boundaries.json",
+      "docs/benchmarks/zone-lookup-e2ede51-6baae64/survey.json"
+    ],
     "checking-for-keys-and-indices": [
       2,
       "docs/benchmarks/membership-76dead6-41dbbf2-builds.json",
@@ -548,6 +557,7 @@
       "#skipping-wide-csv-and-tsv-fields",
       "#summing-array-lengths-in-wide-records",
       "#counting-repeated-keys-under-a-grouping-budget",
+      "#looking-up-time-zone-transitions",
       "#checking-for-keys-and-indices",
       "#filtered-sums-over-nested-fields",
       "#streaming-slurped-add-with-a-default",
