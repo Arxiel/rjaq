@@ -94,9 +94,7 @@
     },
     "docs/ai-benchmarks.md": {
       "measuring-rjaq-on-ai-logs": "用-ai-日志测量-rjaq-性能",
-      "reproduce-the-comparison": "复现对比",
       "measurement-log": "测量记录",
-      "public-data": "公开数据",
       "stable-releases": "历史稳定版"
     },
     "docs/benchmark-history/event-paths.md": {
@@ -138,6 +136,10 @@
     },
     "docs/benchmark-history/yaml-stream.md": {
       "reading-yaml-before-eof": "在输入结束前读取-yaml"
+    },
+    "docs/benchmark-history/reproduction.md": {
+      "reproduce-the-comparison": "复现对比",
+      "public-data": "公开数据"
     }
   },
   "sections": {
@@ -600,6 +602,11 @@
       "docs/benchmarks/general-0de13da.jsonl",
       "docs/benchmarks/equivalent-dbb7fb1.jsonl"
     ],
+    "docs/grouping.md": [
+      "#streaming-summaries-and-repeated-grouping",
+      "#trace-count-and-trace-size",
+      "#disk-spill"
+    ],
     "docs/guide.md": [
       "#",
       "@v0.14.0/docs/guide.md",
@@ -607,9 +614,6 @@
       "#indexed-paths-with-defaults",
       "#summing-optional-counters",
       "#summing-nested-counters",
-      "#streaming-summaries-and-repeated-grouping",
-      "#trace-count-and-trace-size",
-      "#disk-spill",
       "#nested-fields-in-select"
     ],
     "docs/release-ci.md": ["#choosing-comparison-tools"],
