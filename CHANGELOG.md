@@ -71,6 +71,9 @@ where you can download the binaries and checksums. Dates are in UTC.
   order, including dates in a valid week 53. A full calendar year also
   disambiguates the century of a two-digit ISO year.
 
+- When an inline filter or a filter passed to `-f` has a syntax error in its
+  header, `--json-errors` now reports the zero-based UTF-8 `byte` offset
+  from the start of the filter.
 - `has` and `in` avoid copying matched object fields, map values and array
   items. A 64 MiB hit saved about 64 MiB of peak memory. Some small hits,
   misses and general controls ran slower. See the
