@@ -1,10 +1,18 @@
 file	symbol	requires	ensures	total	declaration_sha256
+src/aggregate.rt	impl Field::identity	0	1	1	0a9fc89e2450379b0357db50889b343360eaf2833f479b3a06439ff41b353368
+src/aggregate.rt	impl Plan::configure_groups	0	2	1	b83702b5a43fcc38fbccfc710b042b2650ff3fdbd553b303064be26fc742fe5a
+src/aggregate.rt	impl Plan::sums_array_lengths	0	2	1	a790e6cb05ea2006454ae7d923dede2a5d315d59ddf119d70b0358b0b07de771
 src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af3146527a0ec3396a29ac7daf87047f
 src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
 src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
 src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
+src/aggregate/groups.rt	impl Grouping::array_result	0	1	1	b33c68c96bbbe7a6bac7b09adb76f33191f22bdacc4cad7ba8255b098fff5a29
+src/aggregate/groups.rt	impl Grouping::counts_rows	0	2	1	bd799a34235fed21f099759a3e6fab82a8eced4180919652268add8e7069bea7
+src/aggregate/groups.rt	impl Grouping::direct_count	0	2	1	23e065a32a9af15d20557ba08a5e2e03cbc0ac73314ac91bd4793bcc0faf8299
+src/aggregate/groups.rt	impl Grouping::summary_flag	0	3	1	7894721d53cd854834a25257ed25b5bfcf86728f8ea279e14d11cbb3dcb6d48e
 src/aggregate/spill.rt	can_index_count	0	2	1	cc04f4eac1f3de67f77de9b8af03947c2ebd6064189a31df2e62ee81bfb304cd
 src/aggregate/spill.rt	fits	0	2	1	76cb12fec7c76d71b8699c2ba266928178ab509d31c16ed0ba9bde930257d168
+src/aggregate/summary.rt	impl Node::has_folds	0	1	0	d1735b6ab4a7087a79453f6054e8758dd3c3252b003ebf6a076f93f668b1c1dd
 src/aggregate/winner.rt	position	0	2	1	64c0fb583522e6a6093dca014258d0efc5ca80e7904888cce3009d59f62fdee8
 src/bigint/block.rt	add	0	2	1	bb82f7c9505ee739f94a1de9cfbc10533afbe26a0c4edbebf2024e310adfa730
 src/bigint/block.rt	append	0	3	1	50893eeff2b5d1b5ee3960a053a33461017c96d8212abf91a3849e57f217190a
@@ -85,6 +93,21 @@ src/unicode.rt	compose	0	8	1	0f39d0c1af244fa681d7532062ff818c46880204ed2770f30b8
 src/unicode.rt	extend	0	6	1	6524d8a6902481f6308090236976e69d160603600d7c021e9d44c9b681623f84
 src/unicode.rt	hex_digit	0	8	1	519d1835b6175f8cd5fb6b61212b9e53450b0e5148e78c00576ded495dc30ab2
 src/unicode.rt	is_high	0	3	1	e5c6a8cac297b5d4d5e9aad5f59ecff5583e9c87be54f632c7c01a3c1f1f6e6c
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Add				3015e52085b817fc1693dce441caf5fb7bd88efabb542e536b75473bf1d40adb
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost AddOrZero				8bf3dd06a13fc25a1ccad3a2240be2d971ed964234fc33dc7791925c701af0e3
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Best				c530fbfa0d5b35e96b91f4145ae9a6ca3402faabe1a8cf245c92bedb900149ab
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Count				c6ad15f3b0b4ce646715a5e2f71239f6674ffca2efbcbaa9994060d8bb7498f7
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Groups				970d42b2039a6ed838090de17c6032858d19b82958c83a4bd98fe094372c27b6
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Maximum				fe2f8a1115326db6f64aa7422c7b0b96116f495993cda9303f54bdffe2138d22
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Nth				1f5d47abe9c32ea9e59ea048ada64dc4f6851120257f376fe07c18c7becceb53
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Reduce				602525625f33a25bf353332df2918b237330c202f945955503d724c38f8cbd18
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Sum				36bb629b46e5009a72e699eac2e606e9bc25d2165b85b96489c5922feb0a624c
+src/aggregate.rt	impl std :: marker :: Model for Kind::ghost Value				8975310ff8d23aa15ca95170c2c3a68cf5f8b314a442aa434341e34042dcf695
+src/aggregate/summary.rt	impl std :: marker :: Model for Node::ghost Branch				b385b0d17ee066f30e6bc4ed3e50ad3693a0512629ade35ab0d1310293dcc040
+src/aggregate/summary.rt	impl std :: marker :: Model for Node::ghost Folds				b60135629b432a61df8a267c4e55941ef06e8351cae27dee9e263bd230dbca80
+src/aggregate/summary.rt	impl std :: marker :: Model for Node::ghost Indexed				ea02aa5156584bebbdba46499b29b1d57e8f7041d5411fcb8d997d6bcad672f7
+src/aggregate/summary.rt	impl std :: marker :: Model for Node::ghost Value				d69a88c04b979b4416a094ac0460a6e94011173caee92484a4c145623fa42a59
+src/aggregate/summary.rt	impl std :: marker :: Model for Node::ghost Whole				771ec48c3a98357cc6c9a7d80b74cac1a7d3d6762d63aa5b783f59d022b4cedd
 src/bigint/block.rt	impl std :: marker :: Model for Block::ghost Block				8576908626f342b23c6f9d566a5278244924f0a0620cf52a4206c100a39fda11
 src/bigint/block.rt	impl std :: marker :: Model for Block::ghost Value				1991138bc448547872d78388a55cdb5a9f7df56aaa5821b8501c7b662101b5a8
 src/bigint/block.rt	impl std :: marker :: Model for Digit::ghost Digit				440528bfbb5bef14d27ba528d466c9639d03946dde62f03deeeb7b69c707e003
