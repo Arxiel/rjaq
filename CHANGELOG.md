@@ -10,9 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
-- `lgamma` now handles tiny nonzero inputs of either sign accurately and
-  keeps large finite results near the overflow boundary. This prevents
-  `select(lgamma | isfinite)` from dropping those rows.
+- YAML output now quotes the exact string scalars `<<` and `=` so readers that
+  resolve legacy merge or value tags preserve them as strings. Longer strings
+  such as `<<x` and `a=b` remain plain.
 - Regular expressions now reject a leading plus in hexadecimal escapes
   such as `\x{+41}`. A failed substitution exits with status 5 and leaves
   the current `-i` or `-o` destination unchanged or absent.
