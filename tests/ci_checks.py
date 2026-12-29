@@ -1141,6 +1141,7 @@ def main():
         check_standalone_suites(work)
         check_compiler_mismatch(work)
         subprocess.run([sys.executable, ROOT / "tests/native_checks.py"], check=True)
+        subprocess.run([sys.executable, ROOT / "tests/native_loss_checks.py"], check=True)
         check_differential_failure(work)
         check_limit_replays(work)
         check_planner_failure(work)
