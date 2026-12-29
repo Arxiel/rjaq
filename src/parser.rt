@@ -135,10 +135,10 @@ fn word(b: u8) -> bool
     ensures after_underscore { 95 < b → b < 97 → result ≡ false }
     ensures after_lower { 122 < b → result ≡ false }
 {
-    (b'A' ≤ b && b ≤ b'Z')
-        || (b'a' ≤ b && b ≤ b'z')
-        || (b'0' ≤ b && b ≤ b'9')
-        || b == b'_'
+    (65 ≤ b && b ≤ 90)
+        || (97 ≤ b && b ≤ 122)
+        || (48 ≤ b && b ≤ 57)
+        || b == 95
 }
 
 #[test]
