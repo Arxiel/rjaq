@@ -16,7 +16,8 @@ type Names = Vec<(String, usize, String)>;
 pub(crate) struct Location {
     // None keeps the entry filter's original -f spelling or inline context.
     pub module: Option<String>,
-    pub byte: usize,
+    // A JSON data import can fail before a byte position is available.
+    pub byte: Option<usize>,
 }
 
 #[unconfined]
@@ -171,7 +172,10 @@ impl Loader<'_> {
             let search = h.metadata().map_err(|e| self.header_error(h, e))?;
             let found = self.find(path, &file, &search, data)?;
             if data {
-                let value = cli::json_file(&found).map_err(|(_, msg)| msg)?;
+                let value = cli::json_file(&found).map_err(|(_, msg)| {
+                    *self.location = Some(Location { module: Some(found), byte: None });
+                    msg
+                })?;
                 let key = format!("#data{}", self.vars.len());
                 self.vars.push((key.clone(), value));
                 names.push((alias, VARIABLE, key));
@@ -250,7 +254,7 @@ impl Header<'_> {
         // The parser starts after the header and can reach the synthetic "\n." in a module.
         Location {
             module: module.map(|path| path.to_string()),
-            byte: crate::cursor::advance(self.pos, pos, self.text.len()),
+            byte: Some(crate::cursor::advance(self.pos, pos, self.text.len())),
         }
     }
     fn advance(&mut self, width: usize) {
@@ -342,14 +346,14 @@ impl Header<'_> {
 fn filter_locations_use_original_source_bytes() {
     let mut h = Header { text: "# 雪\nabc", pos: 0 };
     h.space();
-    assert_eq!(h.location(None, 0).byte, 6);
-    assert_eq!(h.location(Some("lib.jq"), 2).byte, 8);
-    assert_eq!(h.location(None, 3).byte, 9);
-    assert_eq!(h.location(Some("lib.jq"), 5).byte, 9);
-    assert_eq!(h.location(None, usize::MAX).byte, 9);
+    assert_eq!(h.location(None, 0).byte, Some(6));
+    assert_eq!(h.location(Some("lib.jq"), 2).byte, Some(8));
+    assert_eq!(h.location(None, 3).byte, Some(9));
+    assert_eq!(h.location(Some("lib.jq"), 5).byte, Some(9));
+    assert_eq!(h.location(None, usize::MAX).byte, Some(9));
     let empty = Header { text: "", pos: 0 };
-    assert_eq!(empty.location(None, 0).byte, 0);
-    assert_eq!(empty.location(Some("lib.jq"), 2).byte, 0);
+    assert_eq!(empty.location(None, 0).byte, Some(0));
+    assert_eq!(empty.location(Some("lib.jq"), 2).byte, Some(0));
 }
 
 #[test]
@@ -357,7 +361,7 @@ fn metadata_locations_include_utf8_prefixes_and_stop_at_eof() {
     let mut h = Header { text: "# 雪\nmodule {broken: };", pos: 0 };
     assert!(h.eat("module"));
     assert!(h.metadata().is_err());
-    assert_eq!(h.location(Some("bad.jq"), 0).byte, 22);
+    assert_eq!(h.location(Some("bad.jq"), 0).byte, Some(22));
 
     let mut h = Header { text: "# 雪\nmodule {}", pos: 0 };
     assert!(h.eat("module"));
@@ -368,7 +372,7 @@ fn metadata_locations_include_utf8_prefixes_and_stop_at_eof() {
 #[test]
 #[unconfined]
 fn a_header_error_does_not_reuse_a_module_location() {
-    let mut location = Some(Location { module: Some("previous.jq".to_string()), byte: 7 });
+    let mut location = Some(Location { module: Some("previous.jq".to_string()), byte: Some(7) });
     let mut opts = Options::default();
     opts.filter = Some("include 0; .".to_string());
     assert!(load_located(&opts, &mut Vec::new(), &mut location).is_err());

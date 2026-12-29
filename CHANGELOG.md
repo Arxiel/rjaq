@@ -10,12 +10,17 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- Regular expressions now reject a leading plus in hexadecimal escapes
+  such as `\x{+41}`. A failed substitution exits with status 5 and leaves
+  the current `-i` or `-o` destination unchanged or absent.
 - When writing XML with `-i` or `-o`, rjaq now accepts a declaration only
   at the start of the file. Repeated or misplaced declarations fail before
   file replacement or creation. Standard output and `toxml` still allow fragments.
 - XML output validates declaration fields, requiring a `1.x` version first and
   accepting only optional UTF-8 `encoding` and `yes` or `no` `standalone`
   fields in that order. Invalid declarations fail before a file is replaced.
+- If reading or parsing a JSON data import fails, `--json-errors` now
+  identifies the resolved data file in `file`, including for nested imports.
 - With `--max-group-bytes`, rjaq can now count attempts and successes together
   while keeping one key per group. The [two-key and public SWE examples](docs/ai-benchmarks.md#counting-outcomes-under-a-grouping-budget)
   now fit in 64 KiB with `--no-spill`. Many distinct keys can still require

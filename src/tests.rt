@@ -2159,6 +2159,21 @@ fn regex_group_flags_override_global_shorthand() {
 
 #[test]
 #[unconfined]
+fn regex_hex_escapes_require_unsigned_digits() {
+    check(
+        r#"[try test("\\x{+41}") catch ., try test("\\u+041") catch ., test("\\x{41}")]"#,
+        r#""A""#,
+        &[r#"["invalid regex: invalid code point","invalid regex: invalid code point",true]"#],
+    );
+    check(
+        r#"[try test("[\\U+0000041]") catch ., try test("\\x{ + 41 }";"x") catch ., test("[\\x4 #comment\n1]";"x")]"#,
+        r#""A""#,
+        &[r#"["invalid regex: invalid code point","invalid regex: invalid code point",true]"#],
+    );
+}
+
+#[test]
+#[unconfined]
 fn regex_class_endpoints_are_resolved_before_case_folding() {
     check(
         r#"[test("[a-b]";"i"),test("[a-\\x62]";"i"),test("[\\x61-b]";"i")]"#,

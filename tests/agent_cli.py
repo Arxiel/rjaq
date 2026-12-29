@@ -1573,6 +1573,28 @@ class AgentCLI(unittest.TestCase):
             success = run(self.program, ["--json-errors", "-n", "-L", ".", 'import "good" as g; g::value'], cwd=tmp)
             self.assertEqual((success.returncode, success.stdout, success.stderr), (0, b"42\n", b""))
 
+            # A failed data import has its own filename and no filter byte.
+            library = root / "lib: 雪"
+            library.mkdir()
+            data = library / "data.json"
+            data.write_bytes(b'{"ok":1}\n{"x":]\n')
+            (root / "ok.json").write_bytes(b'1\n')
+            load = 'import "data" as $cfg; '
+            (root / "config.jq").write_text(load + 'def config: $cfg;')
+            for query in [load + '$cfg', 'import "ok" as $ok; include "config"; config']:
+                driver.write_text(query)
+                for mode in [[], ["--check"], ["--explain"]]:
+                    for caller in [[query], ["-f", "./driver.jq"]]:
+                        check(["-L", library.name, *mode, *caller],
+                              f"{data}: expected JSON value at byte 14", file=str(data))
+
+            # No data location should leak into lookup, caller or imported filter errors.
+            check(['import "absent" as $cfg; $cfg'], "module 'absent' not found (from <inline>)")
+            driver.write_text('import "ok" as $cfg; [1,;')
+            check(["-f", "./driver.jq"], "expected identifier at byte 3", file="./driver.jq", byte=24)
+            broken.write_bytes(body)
+            check(['import "ok" as $cfg; ' + include], f"{broken}: {error}", file=str(broken), byte=27)
+
     def test_builtin_inventory(self):
         from filters import reference_signatures
         from upstream.registry import probe

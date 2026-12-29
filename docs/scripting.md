@@ -316,6 +316,10 @@ locates errors in that module's header, including metadata and import aliases.
 For nested modules the location points to the file with the syntax error.
 An offset in `message` can be relative to the parsed body or metadata.
 
+If `import "data" as $cfg` resolves a JSON file but reading or parsing it
+fails, `file` gives the resolved data path. This diagnostic omits `byte`
+and keeps category `compile`, code `invalid_filter` and status 3.
+
 For JSON records, `line` is the first line of the record,
 counted from 1, and the byte offset starts at the beginning of that line.
 Stream errors include the reader's line, `column` and `path`. A column can
