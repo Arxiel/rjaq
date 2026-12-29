@@ -310,6 +310,10 @@ User errors from `error(...)` and statistics never receive these codes.
 
 For filter syntax errors, use `file` and the zero-based UTF-8 `byte` to
 locate the error in the full source, including comments and declarations.
+This includes errors in `module`, `include` and `import` declarations in the
+entry filter. The diagnostic keeps the path as passed to `-f` and omits
+`file` for an inline filter.
+
 Since 0.15.0, a syntax error in the body of a module loaded with `import`
 or `include` identifies the resolved module path. Starting with 0.18.0, rjaq also
 locates errors in that module's header, including metadata and import aliases.
