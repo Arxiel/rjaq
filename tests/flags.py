@@ -1265,6 +1265,34 @@ class Flags(unittest.TestCase):
                     '<xml><?xml-stylesheet href="x.css"?><?π ok?></xml>\n').encode()
         self.check(["--from", "xml", "--to", "xml", "."], document, document)
 
+    def test_xml_file_rejects_misplaced_doctypes(self):
+        doctype = '{doctype:{name:"r"}}'
+        queries = [
+            f'., {doctype}',
+            f'[{doctype}, {doctype}, .]',
+            f'{{t:"r", c:[{doctype}]}}',
+            f'[{doctype}, .]',
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp, "in.xml")
+            existing = Path(tmp, "out.xml")
+            original = b"<r/>\n"
+            for query in queries:
+                for args, destination in [
+                    (["-i"], source),
+                    (["-o", existing], existing),
+                    (["-o", Path(tmp, "new.xml")], Path(tmp, "new.xml")),
+                ]:
+                    with self.subTest(query=query, args=args, destination=destination.name):
+                        source.write_bytes(original)
+                        existing.write_bytes(b"keep\n")
+                        new = Path(tmp, "new.xml")
+                        new.unlink(missing_ok=True)
+                        self.check(["--to", "xml", *args, query, source], status=2)
+                        self.assertEqual(source.read_bytes(), original)
+                        self.assertEqual(existing.read_bytes(), b"keep\n")
+                        self.assertFalse(new.exists())
+
     def test_xml_special_node_boundaries(self):
         import xml.parsers.expat
 
