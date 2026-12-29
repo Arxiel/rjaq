@@ -3,6 +3,16 @@
 use crate::{cli, cli_modules, eval, json, validate};
 use std::io::{self, BufReader, Cursor, Read};
 
+#[test]
+#[unconfined]
+fn file_exit_status_keeps_the_last_result() {
+    for previous in [0, 1, 4] {
+        assert_eq!(crate::file_exit_status(previous, 4), previous);
+        assert_eq!(crate::file_exit_status(previous, 0), 0);
+        assert_eq!(crate::file_exit_status(previous, 1), 1);
+    }
+}
+
 #[derive(Drop)]
 struct FailAfter {
     data: Cursor<Vec<u8>>,
@@ -629,14 +639,35 @@ fn xml_declarations_are_only_allowed_at_the_start_of_a_file() {
     let decl = json::parse_next(r#"{"xmldecl":{"version":"1.0"}}"#, &mut 0).unwrap().unwrap();
     let mut roots = 0;
     let mut started = false;
+    let mut doctypes = 0;
     let leading = json::Value::array(vec![json::Value::array(vec![]), json::Value::Str(String::new()), decl.clone()]);
-    assert!(xml_document_level(&leading, &mut roots, &mut started).is_ok());
+    assert!(xml_document_level(&leading, &mut roots, &mut started, &mut doctypes).is_ok());
     assert_eq!(roots, 0);
-    assert!(xml_document_level(&decl, &mut roots, &mut started).is_err());
+    assert!(xml_document_level(&decl, &mut roots, &mut started, &mut doctypes).is_err());
 
     let nested = json::parse_next(r#"{"t":"r","c":[{"t":"s","c":[[{"xmldecl":{"version":"1.0"}}]]}]}"#,
                                   &mut 0).unwrap().unwrap();
-    assert!(xml_document_level(&nested, &mut 0, &mut false).is_err());
+    assert!(xml_document_level(&nested, &mut 0, &mut false, &mut 0).is_err());
+}
+
+#[test]
+fn xml_doctypes_are_only_allowed_once_before_the_root() {
+    use crate::cli_formats::xml_document_level;
+    let doctype = json::parse_next(r#"{"doctype":{"name":"r"}}"#, &mut 0).unwrap().unwrap();
+    let root = json::parse_next(r#"{"t":"r"}"#, &mut 0).unwrap().unwrap();
+    let nested = json::parse_next(r#"{"t":"r","c":[{"doctype":{"name":"r"}}]}"#,
+                                  &mut 0).unwrap().unwrap();
+    let mut roots = 0;
+    let mut started = false;
+    let mut doctypes = 0;
+    assert!(xml_document_level(&doctype, &mut roots, &mut started, &mut doctypes).is_ok());
+    assert!(xml_document_level(&doctype, &mut roots, &mut started, &mut doctypes).is_err());
+    roots = 0;
+    started = false;
+    doctypes = 0;
+    assert!(xml_document_level(&root, &mut roots, &mut started, &mut doctypes).is_ok());
+    assert!(xml_document_level(&doctype, &mut roots, &mut started, &mut doctypes).is_err());
+    assert!(xml_document_level(&nested, &mut 0, &mut false, &mut 0).is_err());
 }
 
 #[test]
