@@ -773,24 +773,33 @@ class Flags(unittest.TestCase):
             self.assertEqual(sorted(Path(tmp).iterdir()), [output, source])
 
     def test_yaml_stream_reads_only_to_the_document_boundary(self):
-        for boundary in (b"...\n", b"... # end\r", b"---\n", b"--- ", b"\xef\xbb\xbf---\t"):
+        bom = b"\xef\xbb\xbf"
+        ends = (b"...\n", b"... # end\r", b"---\n", b"--- ", bom + b"---\t")
+        cases = [(b"---\nid: 7\n" + end, b'{"id":7}\n') for end in ends]
+        for prefix in (b"", bom):
+            head = b"7\n" + prefix + b"---"
+            self.check(["--from", "yaml-stream", "--json-errors", "-ce", "."],
+                       head, b"7\nnull\n", 1, quiet=True)
+            cases.extend((head + sep, b"7\n") for sep in (b" ", b"\t", b"\r", b"\n"))
+            cases.append((head + b"x\n--- ", b'"7 ' + prefix + b'---x"\n'))
+        for data, first in cases:
             for args in (["--unbuffered", "-c", "."], ["-nc", "first(inputs)"]):
-                with self.subTest(boundary=boundary, args=args), subprocess.Popen(
+                with self.subTest(data=data, args=args), subprocess.Popen(
                     [self.program, "--from", "yaml-stream", *args],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 ) as p:
                     try:
-                        p.stdin.write(b"---\nid: 7\n" + boundary)
+                        p.stdin.write(data)
                         p.stdin.flush()
                         if "--unbuffered" in args:
                             self.assertTrue(select.select([p.stdout], [], [], 5)[0])
-                            self.assertEqual(os.read(p.stdout.fileno(), 4096), b'{"id":7}\n')
+                            self.assertEqual(os.read(p.stdout.fileno(), 4096), first)
                             self.assertIsNone(p.poll())
                             out, err = p.communicate(b"8\n...\n", timeout=5)
                             self.assertEqual((p.returncode, out, err), (0, b"8\n", b""))
                         else:
                             self.assertEqual(p.wait(timeout=5), 0)
-                            self.assertEqual((p.stdout.read(), p.stderr.read()), (b'{"id":7}\n', b""))
+                            self.assertEqual((p.stdout.read(), p.stderr.read()), (first, b""))
                     finally:
                         if p.poll() is None:
                             p.kill()
@@ -853,6 +862,13 @@ class Flags(unittest.TestCase):
                 if status == 2:
                     self.check(["-c", ".", path], status=2)
                     self.check(["--from", "yaml", "-nc", "first(inputs)"], data, status=2)
+                dest = Path(tmp, "out.yaml")
+                dest.write_bytes(b"keep\n")
+                before = dest.stat()
+                self.check([*args, "--to", "yaml", "-o", dest, ". + 1", path], status=status)
+                self.assertEqual(dest.read_bytes(), b"keep\n")
+                self.assertEqual(dest.stat().st_ino, before.st_ino)
+                self.assertEqual(set(path.parent.iterdir()), {path, dest})
 
     def test_yaml_stream_preflight_and_input_only_format(self):
         for mode in ("--check", "--explain"):
