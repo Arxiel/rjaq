@@ -125,9 +125,9 @@ fn string(s: &str) -> Expr {
 }
 #[total]
 fn word(b: u8) -> bool
-    ensures upper { 65 ≤ b → b ≤ 90 → result ≡ true }
-    ensures lower { 97 ≤ b → b ≤ 122 → result ≡ true }
-    ensures digit { 48 ≤ b → b ≤ 57 → result ≡ true }
+    ensures upper { 65 <= b → b <= 90 → result ≡ true }
+    ensures lower { 97 <= b → b <= 122 → result ≡ true }
+    ensures digit { 48 <= b → b <= 57 → result ≡ true }
     ensures underscore { b ≡ 95 → result ≡ true }
     ensures below_digit { b < 48 → result ≡ false }
     ensures between_digit_upper { 57 < b → b < 65 → result ≡ false }
@@ -137,11 +137,11 @@ fn word(b: u8) -> bool
 {
     if b < 48 {
         false
-    } else if b ≤ 57 {
+    } else if b <= 57 {
         true
     } else if b < 65 {
         false
-    } else if b ≤ 90 {
+    } else if b <= 90 {
         true
     } else if b < 95 {
         false
@@ -149,7 +149,7 @@ fn word(b: u8) -> bool
         true
     } else if b < 97 {
         false
-    } else if b ≤ 122 {
+    } else if b <= 122 {
         true
     } else {
         false
