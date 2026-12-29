@@ -217,10 +217,10 @@ def pull_state(base, selection, batch, workflow, queue=None):
     return data, observed
 
 
-def state(base, selection, batch=None, *, before_write=False, queue=None):
+def state(base, selection, batch=None, *, before_write=False, queue=None, check_history=None):
     workflow = api("actions/workflows/ci.yml")
     require(workflow["state"] == "active", "ci.yml is not active")
-    data, observed = pull_state(base, selection, batch, workflow["id"], None if before_write else queue)
+    data, observed = pull_state(base, selection, batch, workflow["id"], queue)
     latest = data
     with ThreadPoolExecutor(max_workers=4) as pool:
         audits = {n: pool.submit(check_workflow, data[f"pr{n}"], observed[n][0], workflow["id"],
@@ -230,9 +230,14 @@ def state(base, selection, batch=None, *, before_write=False, queue=None):
         ready = {n: observed[n] + (audit.result(),) for n, audit in audits.items()}
         verified_push = push.result()
         if before_write:
+            # Inspect Git refs and ancestor PRs before the final member and history read.
+            if check_history and check_history(data["pullRequests"]):
+                return ready, verified_push, data["pullRequests"]
             # A member can change or the base CI can restart during the Actions requests.
             final_push = pool.submit(check_main_push, base, workflow["id"], staging=batch is None)
             latest, current = pull_state(base, selection, batch, workflow["id"], queue)
+            require(not queue or latest["pullRequests"] == data["pullRequests"],
+                    "queue PR history changed during recovery")
             require(current == observed and final_push.result() == verified_push
                     and all(check_ids(latest[f"pr{n}"]) == check_ids(data[f"pr{n}"]) for n in observed)
                     and all(latest[f"pr{n}"][key] == data[f"pr{n}"][key] for n in observed
@@ -430,9 +435,13 @@ def run(args):
         if batch:
             require(git(tmp, "show", "-s", "--format=%P %T", "refs/queue/test-merge")
                     == f"{base} {head} {final_tree}", "GitHub test merge differs from the reviewed batch")
+
+        def check_history(result):
+            return find_staged_pr(tmp, base, selection, branch, head, ready, result)
+
         if not recovery:
             other_heads(tmp, base, selection, head, batch)
-        elif find_staged_pr(tmp, base, selection, branch, head, ready, history):
+        elif check_history(history):
             return
         if not args.apply:
             print("Preview only. No branch, PR or merge was written.")
@@ -442,9 +451,10 @@ def run(args):
             if not recovery:
                 other_heads(tmp, base, selection, head, batch)
             strict_main(api("rules/branches/main"))
-            current, ci, recent = state(base, selection, batch, before_write=True, queue=queue)
+            current, ci, recent = state(base, selection, batch, before_write=True, queue=queue,
+                                        check_history=check_history if recovery else None)
             require((current, ci) == (ready, push), "main push, reviews, checks or closing issues changed")
-            return bool(recovery) and find_staged_pr(tmp, base, selection, branch, head, ready, recent)
+            return bool(recovery and recent["nodes"])
 
         if batch:
             confirm()
