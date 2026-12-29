@@ -261,6 +261,20 @@ The local suites cover all Unicode scalars, malformed encodings, signed
 index limits, large integers, streaming order, lazy cancellation, format
 conversion, file replacement, regexes and time zones.
 
+To review a branch sync offline, call `compare(base, candidate)` in
+[the native test comparison](../scripts/native_loss.py). Supply two complete
+maps from repository-relative `src/**/*.rt` paths to file bytes. The helper
+follows modules from `src/main.rt` without executing either tree. It compares
+explicit `#[test]` functions and direct `check`, `assert!`, `assert_eq!` and
+`assert_ne!` calls, including repeated calls and literal arguments.
+A `loss` names a missing test or removed checks. For `review`, inspect both
+bodies and any suggested replacement. Changes to loop expressions or
+initializers can prompt review. Unsupported conditional attributes on
+items or statements raise `ValueError`. The comparison does not evaluate
+loop bounds, determine which branches or closures run, establish equivalent
+coverage or detect changes inside called helpers. Run
+`python3 tests/native_loss_checks.py` to exercise the offline cases.
+
 The [upstream test driver](../tests/upstream/README.md) runs the original
 Rust workspace as a control and exercises the Rattle executable through
 adapted integration tests, the REPL and the manual. It also checks all
