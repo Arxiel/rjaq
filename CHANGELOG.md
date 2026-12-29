@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- Regular expressions now reject a leading plus in hexadecimal escapes
+  such as `\x{+41}`. A failed substitution exits with status 5 and leaves
+  the current `-i` or `-o` destination unchanged or absent.
 - When writing XML with `-i` or `-o`, rjaq now accepts a declaration only
   at the start of the file. Repeated or misplaced declarations fail before
   file replacement or creation. Standard output and `toxml` still allow fragments.

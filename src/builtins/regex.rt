@@ -231,6 +231,11 @@ impl Parser {
                             hex.push(self.read()?);
                         }
                     }
+                    // The integer parser also accepts a leading plus. Regex
+                    // escapes permit only hex digits after extended-mode spacing.
+                    if !hex.bytes().all(|digit| digit.is_ascii_hexdigit()) {
+                        return Err(error("invalid code point"));
+                    }
                     u32::from_str_radix(&hex, 16)
                         .ok()
                         .and_then(char::from_u32)
