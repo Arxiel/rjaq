@@ -218,11 +218,7 @@ impl Parser {
                             if self.eat('}') {
                                 break;
                             }
-                            let digit = self.read()?;
-                            if !digit.is_ascii_hexdigit() {
-                                return Err(error("invalid code point"));
-                            }
-                            hex.push(digit);
+                            hex.push(self.read()?);
                         }
                     } else {
                         let size = match esc {
@@ -232,12 +228,13 @@ impl Parser {
                         };
                         for _ in 0..size {
                             self.space();
-                            let digit = self.read()?;
-                            if !digit.is_ascii_hexdigit() {
-                                return Err(error("invalid code point"));
-                            }
-                            hex.push(digit);
+                            hex.push(self.read()?);
                         }
+                    }
+                    // The integer parser also accepts a leading plus. Regex
+                    // escapes permit only hex digits after extended-mode spacing.
+                    if !hex.bytes().all(|digit| digit.is_ascii_hexdigit()) {
+                        return Err(error("invalid code point"));
                     }
                     u32::from_str_radix(&hex, 16)
                         .ok()

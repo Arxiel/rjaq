@@ -2447,7 +2447,9 @@ class Flags(unittest.TestCase):
             self.assertEqual(set(src.parent.iterdir()), {src, dst})
 
     def test_invalid_signed_regex_escape_does_not_replace_files(self):
-        query = r'gsub("\x{+41}";"X")'
+        query = r'gsub("\\x{+41}";"X")'
+        self.check(["-c", query], b'"ID-A-42"\n', status=5)
+        self.check(["-c", r'gsub("\\x{41}";"X")'], b'"ID-A-42"\n', b'"ID-X-42"\n')
         with tempfile.TemporaryDirectory() as directory:
             src = Path(directory) / "source.json"
             dst = Path(directory) / "dest.json"
@@ -2463,6 +2465,7 @@ class Flags(unittest.TestCase):
             missing = Path(directory) / "missing.json"
             self.check(["-co", missing, query, src], status=5)
             self.assertFalse(missing.exists())
+            self.assertEqual(set(src.parent.iterdir()), {src, dst})
 
     def test_record_boundaries(self):
         self.check(["--to", "raw0"], b'"hi" 0 null', b'hi\0000\0null\0')
