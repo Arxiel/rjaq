@@ -114,23 +114,59 @@ fn a_fixed_path_does_not_override_the_execution_mode() {
     for format in ["raw0", "csv", "xml", "yaml"] {
         assert!(classify(&path, format, &Options::default()) == Err(Serial::InputMode));
     }
-    for case in 0..8 {
+}
+
+#[test]
+fn first_serial_reason_for_all_record_modes() {
+    let path = crate::parser::parse(".n").unwrap();
+    // Five input bits, five output bits and -e, in descending priority.
+    // Keep the facts independent even when the parser would set two together.
+    for bits in 0u16..2048 {
         let mut opts = Options::default();
-        match case {
-            0 => opts.in_place = true,
-            1 => opts.output = Some("file".to_string()),
-            2 => opts.to = Some("raw".to_string()),
-            3 => opts.unbuffered = true,
-            4 => opts.exit_status = true,
-            5 => opts.files = vec!["one".to_string(), "two".to_string()],
-            6 => opts.stream_errors = true,
-            _ => opts.tests = true,
-        }
-        let why = match case {
-            0..=3 => Serial::OutputMode,
-            4 => Serial::ExitStatus,
-            _ => Serial::InputMode,
+        let format = if bits & 1024 != 0 { "raw" } else { "json" };
+        opts.stream_errors = bits & 512 != 0;
+        if bits & 256 != 0 { opts.max_row_bytes = Some(8); }
+        opts.tests = bits & 128 != 0;
+        if bits & 64 != 0 { opts.files = vec!["one".to_string(), "two".to_string()]; }
+        opts.in_place = bits & 32 != 0;
+        if bits & 16 != 0 { opts.output = Some("file".to_string()); }
+        opts.unbuffered = bits & 8 != 0;
+        opts.group_stats = bits & 4 != 0;
+        if bits & 2 != 0 { opts.to = Some("raw".to_string()); }
+        opts.exit_status = bits & 1 != 0;
+        let expected = match bits {
+            0 => Ok(Local::FieldPath),
+            1 => Err(Serial::ExitStatus),
+            2..=63 => Err(Serial::OutputMode),
+            _ => Err(Serial::InputMode),
         };
-        assert!(classify(&path, "json", &opts) == Err(why));
+        assert!(classify(&path, format, &opts) == expected, "{}", bits);
+    }
+}
+
+#[test]
+fn parsed_options_reach_the_record_classifier() {
+    for (args, expected) in [
+        (vec![".n"], Ok(Local::FieldPath)),
+        (vec!["--to", "json", ".n", "one.json"], Ok(Local::FieldPath)),
+        (vec!["-e", ".n"], Err(Serial::ExitStatus)),
+        (vec!["-i", ".n", "one.json"], Err(Serial::OutputMode)),
+        (vec!["-o", "out.json", ".n"], Err(Serial::OutputMode)),
+        (vec!["-o", "-", ".n"], Err(Serial::OutputMode)),
+        (vec!["--unbuffered", ".n"], Err(Serial::OutputMode)),
+        (vec!["-re", ".n"], Err(Serial::OutputMode)),
+        (vec!["-R", ".n"], Err(Serial::InputMode)),
+        (vec!["--stream-errors", ".n"], Err(Serial::InputMode)),
+        (vec![".n", "--run-tests"], Err(Serial::InputMode)),
+        (vec!["--max-row-bytes", "8", ".n"], Err(Serial::InputMode)),
+        (vec!["--group-stats", "--max-group-bytes", "64", ".n"], Err(Serial::InputMode)),
+        (vec!["-eo", "out.json", ".n", "one.json", "two.json"], Err(Serial::InputMode)),
+        (vec!["input"], Err(Serial::Input)),
+    ] {
+        let mut opts = Options::default();
+        opts.parse_args(args.into_iter().map(|arg| arg.to_string())).unwrap();
+        let expr = crate::parser::parse(opts.filter.as_deref().unwrap()).unwrap();
+        let format = opts.from.as_deref().unwrap_or("json");
+        assert!(classify(&expr, format, &opts) == expected);
     }
 }
