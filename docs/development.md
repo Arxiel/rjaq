@@ -172,6 +172,7 @@ python3 scripts/contract_coverage.py --check
 | Module | Contract coverage |
 | --- | --- |
 | [Indexing](../src/index.rt) | Positive and negative offsets, saturated slice boundaries, mixed-radix carries for combinations |
+| [Signed path index](../src/eval/paths.rt) | On x86-64 the adapter terminates without panicking and any returned index is in bounds, including for `i64::MIN`. Exact signed mapping is tested separately. |
 | [Integer limbs](../src/bigint/limb.rt) | Decimal digits, base decomposition, arithmetic bounds, carries and borrows |
 | [Integer blocks](../src/bigint/block.rt) | Ghost bounds on two-limb blocks, exact add, subtract, decimal extension and multiply-add |
 | [Cursors](../src/cursor.rt) | Progress, saturating bounds, parser depth |
