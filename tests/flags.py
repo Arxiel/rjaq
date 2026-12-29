@@ -802,6 +802,23 @@ class Flags(unittest.TestCase):
             self.check(["--from", "yaml-stream", "--to", "yaml", "-i", ". + 1", one])
             self.assertEqual(one.read_bytes(), b"---\n2\n...\n---\n3\n...\n")
 
+    def test_base64_padding_and_error_order(self):
+        self.check(["-c", 'format("base64d")'], b'"QQ==" "QUI=" "QUJD"', b'"A"\n"AB"\n"ABC"\n')
+        for encoded, error in [
+            ("QQ==A", "length"), ("QQ==!!!!", "padding"), ("!A=A", "padding"),
+            ("Q!==", "character"), ("QR==", "padding"), ("QUJDQUJ=", "padding"),
+        ]:
+            self.check(["-c", 'try format("base64d") catch .'], json.dumps(encoded).encode(),
+                       f'"invalid base64 {error}"\n'.encode())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "saved"
+            dest.write_bytes(b"previous\n")
+            for decode in ("@base64d", "decode_base64", 'format("base64d")', "fromyaml"):
+                data = b'"!!binary QUJDQR=="' if decode == "fromyaml" else b'"QUJDQR=="'
+                self.check(["-c", "-o", dest, decode], data, status=5)
+                self.assertEqual(dest.read_bytes(), b"previous\n")
+
     def test_yaml_stream_late_failure_keeps_stdout_and_preserves_the_file(self):
         for tail, status in [(b"*old", 5), (b"[", 5), (b"\xff", 2)]:
             data = b"--- &old 7\n--- " + tail
