@@ -429,13 +429,20 @@ impl Program {
                 run(out)
             }
             .map_err(|e| results.error(Some(path), opts, report, e))?;
-            // An empty or fully filtered file leaves the last output unchanged.
-            if file_status != 4 {
-                status = file_status;
-            }
+            status = file_exit_status(status, file_status);
         }
         Ok(status)
     }
+}
+
+// On success, 4 means no result. Even a string written as zero bytes
+// counts as a result. A halt or error leaves the loop before this call.
+#[total]
+fn file_exit_status(previous: i32, current: i32) -> i32
+    ensures empty { current ≡ pos 4 → result ≡ previous }
+    ensures emitted { current ≢ pos 4 → result ≡ current }
+{
+    if current == 4 { previous } else { current }
 }
 
 #[derive(Drop)]
