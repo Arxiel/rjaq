@@ -242,28 +242,29 @@ def grouped_sum_projection(root):
     assert not list(root.iterdir())
 
 
-def staged_add_errors(root):
+def staged_errors(root):
     query = "group_by(.k) | map(map(.v) | add)"
 
-    def check(rows, limit, message, *flags, code=None):
+    def check(rows, limit, message, *flags, code=None, status=5, expr=query):
         for mode in ([], ["--json-errors"]):
-            result = run(rows, query, "--max-group-bytes", str(limit), "--group-stats", *flags, *mode,
+            result = run(rows, expr, "--max-group-bytes", str(limit), "--group-stats", *flags, *mode,
                          env={**os.environ, "TMPDIR": str(root)})
-            failed(result, 5, message)
+            assert result[:2] == (status, b""), result
             assert not list(root.iterdir())
             # No partial results or successful statistics on either error path.
             if mode:
                 event = json.loads(result[2])
-                assert (event["status"], event["category"]) == (5, "evaluation"), event
+                category = "io" if status == 2 else "evaluation"
+                assert (event["status"], event["category"]) == (status, category), event
                 assert event.get("code") == code and ("code" in event) == (code is not None), event
                 assert plain == f"Error: {event['message']}\n".encode()
             else:
                 plain = result[2]
-                assert len(plain.splitlines()) == 1
+                assert message in plain and len(plain.splitlines()) == 1, plain
 
+    bad = wire([dict(k=1, v=False)])
     for value, count, kind in [([1, 2, 3, 4], 6, "array"), ("x" * 128, 16, "string")]:
         prefix = wire(dict(k=1, v=value) for _ in range(count))
-        bad = wire([dict(k=1, v=False)])
         check(wire([dict(k=1, v=value)]) + bad, 1024, b"cannot calculate")
         check(prefix + bad, 1 << 20, b"cannot calculate")
         check(prefix + bad, 1024, f"cannot calculate {kind} + boolean".encode())
@@ -277,7 +278,8 @@ def staged_add_errors(root):
 
     # Raw string bytes can join a string in memory. An explicit byte
     # string is a different operand even when it contains the same byte.
-    prefix = wire(dict(k=1, v="x" * 128) for _ in range(5))
+    chunk = "x" * 128
+    prefix = wire(dict(k=1, v=chunk) for _ in range(5))
     raw = prefix + b'{"k":1,"v":"\xff"}\n'
     binary = prefix + b'{"k":1,"v":b"\\xff"}\n'
     check(raw, 1024, b"mixed group accumulator", code="group_budget_exceeded")
@@ -287,6 +289,33 @@ def staged_add_errors(root):
         assert run(raw, query, *mode) == (0, b'["' + b"x" * 640 + b'\xff"]\n', b"")
         measured(raw, query, 1 << 20, *mode, root=root)
         assert not list(root.iterdir())
+
+    # The outer map must finish before .[] can emit any raw string.
+    each = query + " | .[]"
+    two = wire([dict(k=1, v="\0"), dict(k=2, v="x"), dict(k=2, v=False)])
+    early = wire(dict(k=1, v=v) for v in ["\0" + chunk] + [chunk] * 4)
+    late = prefix + wire([dict(k=1, v="\0")])
+    indexed = wire([dict(k=1, v=dict(s="\0")), dict(k=2, v=False)])
+    third = wire([dict(k=1, v="\0"), dict(k=2), dict(k=3)])
+    for limit, policy in ((1024, []), (1 << 20, ["--no-spill"])):
+        check(indexed, limit, b'cannot index false with "s"', "--raw-output0", *policy,
+              expr="group_by(.k) | map(.[0].v.s) | .[]")
+        check(third, limit, b"--max-groups 2", "--raw-output0", "--max-groups", "2", *policy,
+              expr="group_by(.k) | map(.[0].v) | .[]", code="group_limit_exceeded")
+        for rows in (two, early + bad, late + bad):
+            check(rows, limit, b"cannot calculate", "--raw-output0", expr=each)
+        for rows in (early, late):
+            check(rows, limit, b"NUL in --raw-output0 string", "--raw-output0", status=2, expr=each)
+        flags = ["--raw-output0", "--max-group-bytes", str(limit), "--spill-dir", str(root)]
+        assert run(prefix, each, *flags) == (0, b"x" * 640 + b"\0", b"")
+        assert run(late, each, *flags, "-a") == (0, b'"' + b"x" * 640 + b'\\u0000"\0', b"")
+        assert not list(root.iterdir())
+    # A real resource failure still wins, even after a NUL in the prefix.
+    check(early + b'{"k":1,"v":"\xff"}\n', 1024, b"mixed group accumulator", "--raw-output0",
+          code="group_budget_exceeded", expr=each)
+    check(early + bad, 1024, b"--no-spill", "--raw-output0", "--no-spill", code="spill_disabled", expr=each)
+    check(early + bad, 1024, b"group spill", "--raw-output0", "--spill-dir", str(root / "missing"),
+          code="spill_io_error", status=2, expr=each)
 
 
 def direct_counts(root):
@@ -795,7 +824,7 @@ with tempfile.TemporaryDirectory(prefix="rjaq-spill-") as temp:
     ordering(Path(temp))
     winner_transitions(Path(temp))
     grouped_sum_projection(Path(temp))
-    staged_add_errors(Path(temp))
+    staged_errors(Path(temp))
     direct_counts(Path(temp))
     conditional_counts(Path(temp))
     accounting(Path(temp))
