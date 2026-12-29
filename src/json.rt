@@ -117,13 +117,31 @@ impl MapFields {
         &mut self.items
     }
 
-    pub(crate) fn indexed(&self) -> bool {
+    #[total]
+    pub(crate) fn indexed(&self) -> bool
+        ensures present { result ≡ true ↔ 0 < length self.now.order }
+    {
         !self.order.is_empty()
     }
 
     pub(crate) fn reindex(&mut self) {
         self.order = crate::ops::compact(&mut self.items, true);
     }
+}
+
+#[test]
+fn populated_maps_can_have_no_lookup_index() {
+    use Value::Int;
+    let mut map = MapFields { items: vec![(Int(7), Int(11))], order: Vec::new() };
+    assert!(!map.indexed());
+    assert!(matches!(map.lookup(&Int(7)), Some(Int(11))));
+    map.reindex();
+    assert!(map.indexed());
+    map.edit().push((Int(3), Int(5)));
+    assert!(!map.indexed());
+    map.reindex();
+    assert!(map.indexed());
+    assert!(matches!(map.lookup(&Int(3)), Some(Int(5))));
 }
 
 // Keep insertion order independent of the optional lookup index. Arrays
