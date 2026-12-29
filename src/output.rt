@@ -10,6 +10,21 @@ use std::io::IsTerminal;
 #[derive(Clone, Copy, Drop)]
 pub(crate) enum Document { Toml, Xml }
 
+#[derive(Drop)]
+enum RecordError {
+    RawNul,
+    Format(String),
+}
+
+impl RecordError {
+    fn message(self) -> String {
+        match self {
+            Self::RawNul => "NUL in --raw-output0 string".to_string(),
+            Self::Format(message) => message,
+        }
+    }
+}
+
 #[derive(Clone, Drop)]
 pub struct Printer {
     format: String,
@@ -214,10 +229,18 @@ impl Printer {
         v: &'a Value,
         result: &'a mut Vec<u8>,
     ) -> Result<(&'a [u8], &'static [u8]), String> {
+        self.encode_record(v, result).map_err(RecordError::message)
+    }
+
+    fn encode_record<'a>(
+        &self,
+        v: &'a Value,
+        result: &'a mut Vec<u8>,
+    ) -> Result<(&'a [u8], &'static [u8]), RecordError> {
         result.clear();
         let format = self.format.as_str();
         if !matches!(format, "json" | "raw" | "raw0" | "yaml") {
-            *result = cli_formats::encode(format, v, true)?;
+            *result = cli_formats::encode(format, v, true).map_err(RecordError::Format)?;
             if matches!(format, "csv" | "tsv") || (!self.join && !matches!(format, "cbor" | "toml"))
             {
                 result.push(b'\n');
@@ -250,7 +273,7 @@ impl Printer {
             json::append_string(result, s, true);
         } else if let Some(bytes) = verbatim {
             if format == "raw0" && bytes.contains(&0) {
-                return Err("NUL in --raw-output0 string".to_string());
+                return Err(RecordError::RawNul);
             }
             if bytes.len() >= 8192 || terminator.is_empty() {
                 return Ok((bytes, terminator));

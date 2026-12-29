@@ -10,6 +10,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- With `--max-group-bytes` and `--raw-output0`, a NUL in a staged string
+  no longer hides a grouped addition, field lookup or `--max-groups` error.
+  These failures exit with status 5 without emitting the staged results.
+  If grouping succeeds, the NUL still causes an output error with status 2
+  unless `-a` escapes it.
 - Regular expressions now reject a leading plus in hexadecimal escapes
   such as `\x{+41}`. A failed substitution exits with status 5 and leaves
   the current `-i` or `-o` destination unchanged or absent.
