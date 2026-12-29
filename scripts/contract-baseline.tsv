@@ -3,6 +3,7 @@ src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af314652
 src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
 src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
 src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
+src/aggregate/spill.rt	can_index_count	0	2	1	cc04f4eac1f3de67f77de9b8af03947c2ebd6064189a31df2e62ee81bfb304cd
 src/aggregate/spill.rt	fits	0	2	1	76cb12fec7c76d71b8699c2ba266928178ab509d31c16ed0ba9bde930257d168
 src/aggregate/winner.rt	position	0	2	1	64c0fb583522e6a6093dca014258d0efc5ca80e7904888cce3009d59f62fdee8
 src/bigint/block.rt	add	0	2	1	bb82f7c9505ee739f94a1de9cfbc10533afbe26a0c4edbebf2024e310adfa730
@@ -15,6 +16,7 @@ src/bigint/block.rt	number	0	2	1	8dc1cfd892c6e6551a8b2988a68e2d7853f4a0cd896031c
 src/bigint/block.rt	parse_step	0	2	1	21328d7a4276d7d2e97feb484056fd026585de35e86159bc9d267783c199853d
 src/bigint/block.rt	subtract	0	2	1	812603a4b107038fc2621d1d82b32635d4d9ff869fe562a32db367e5da8ed8fe
 src/bigint/block.rt	zero	0	1	1	4a1c4d097d873743508fffea55837881aca7cce68b8f2a049380aac43e3e0c8d
+src/bigint/division.rt	round_up	0	4	1	8471b36c4a025757f0a6ca9885fc9c8a4850b54bcbfc778a51c9f5b04bcec0d9
 src/bigint/limb.rt	add	1	3	1	14f5e5a46f749a2f2af2fbc21367c638162601b0e367fa2e37f5a8b87de6182a
 src/bigint/limb.rt	append	1	3	1	b93ab747a94c789dcd27c49f7b8caa56216d8b2f9973928e66e4cb156328099c
 src/bigint/limb.rt	digit	0	4	1	225ad8d70f7a93b1b88f5e79fc70d3879ef8f090349838d8658a1e47eaaa743c
@@ -26,6 +28,7 @@ src/builtins/calendar.rt	split	0	5	1	70b1a5704e668f9789772ffaa0c437496516bfa61ad
 src/builtins/calendar.rt	start	0	5	1	4001f742d35a6995aa5925dc8a0546fe0f5d0f947d0540e7b9dd2beba1ddf3b0
 src/builtins/encoding.rt	hex_pair	0	17	1	14528b2afdf4cd75012e3c5c29c599e87d1a6bccf4e64fbca5a9bef1e9e02239
 src/builtins/encoding.rt	letter	1	6	1	287f3ba9e5253531bff1ad4e47fef346a3be4434641e3813e57250d51f24a11f
+src/builtins/encoding.rt	nonzero_padding	0	1	1	ddc5b5118c8167db9603ef26932e5807a139172b83d746c676152bd573cb3bbc
 src/builtins/encoding.rt	octets	1	9	1	03736623f1f6faded9c4860bcb75dbb4be575fb920c52b0c4b2f90f22abe9cba
 src/builtins/encoding.rt	sextets	0	6	1	f3140d63ae9b1c4ab2acddef909927d3809994a1d6a15f9c6e902f87bded0fc6
 src/builtins/encoding.rt	value	0	11	1	8b3cb4096fe01025a713b46d6d9dfa078cece297aba19dde3a98904302c61c1d
@@ -34,23 +37,28 @@ src/builtins/regex.rt	word_edges	0	4	1	1a8fcf7b50c0b6b872c48d5d7df9e36dd45572325
 src/builtins/special.rt	is_subnormal	0	2	1	c58229f718b9f43c09cac08aeb2b2c5ab0c11391fab8b1c3ad91cc21fc323bf2
 src/builtins/time.rt	impl Date::ordinal	0	1	0	d5657052d2e70eb6a872020535080c864ca9458fc49746fea841f1d4a7f7c0e1
 src/builtins/time.rt	impl Date::weekday	0	1	0	77dbfb54a4fcc0cddbf92f6c20c5552c1a43c147e42635d063bf4f8a0192d567
+src/cli_formats/cbor.rt	chunk_action	0	3	1	706952f16f685b9f54c4879583b79ec4fe3d3b44d66c2a3877cefcdef89072b5
 src/cli_formats/cbor/digits.rt	binary	0	4	1	e07600195595f27e601b9f61e6fa3dee8d175bcd763b8215e8f085e0baea12fb
 src/cli_formats/cbor/digits.rt	decimal	0	6	1	684f7e844d958bbbfccdbb096eee0f610e740c79ea7b3f1616d5a8dc3d539725
 src/cli_formats/cbor/width.rt	decode	0	7	1	629eb1bf1953b48eec272963354de45b7bd67b8c893ce65484a73169906cdde8
 src/cli_formats/cbor/width.rt	encode	0	7	1	c5d24cdf46433a94265b6d728949df5c228ad31156aa314dcb66a06ac793f2c2
+src/cli_formats/rows.rt	escape	0	9	1	47aa3bb0a51d28fd1f1f7199e6be939a37aba71bacdc8397507fafdaa065accc
 src/cli_formats/rows.rt	pending_cr_counts	0	2	1	42b0b04c177bcfec9023f8cb46aa5b50c0234a71869f74e6e01f174f0411c100
 src/cli_formats/text/scalar_rules.rt	extend	0	6	1	85db660924b275afc8efb427591525dc2143827387c7197b312ace96c695dd77
 src/cli_formats/text/scalar_rules.rt	indent	0	7	1	a5d3753d7e617099c327f63b8cb4c6e08a2ee6540e5df18b5bafc9c4faff0387
 src/cli_formats/text/scalar_rules.rt	reject_radix_sign	0	3	1	f6c4c10ab75412b2c06a408324e33fcca79a24c18a5a0843ea2f51c9e0c95cd5
 src/cli_formats/text/toml_lines.rt	quote_run	0	4	1	8824208f53899830984d6b5891778fa5177c28cfec47e8d94f3e37e4df24481a
+src/cli_formats/text/yaml_stream.rt	starts_next_document	0	5	1	6446411839751474fc317325290b1c4abbbc9feeef19f4f12e0c259f4e7ea28a
 src/cursor.rt	advance	0	5	1	aa68805fa203465c01f5aca69194c4dee553a70c718e2b45c90ef80da874f621
 src/cursor.rt	deeper	0	3	1	af72955dc284abd94f20533ae3bff061485f5086b0795626c2a62ed2660a7e2a
 src/diagnostics.rt	should_append	0	1	1	11de47b4841e0c82d06c6dba23ee6873bed445cb27347a18c4330a82987d1cde
+src/eval/calls.rt	halt_range	0	3	1	c0514ec2db62db5193834ee9702bc4ff051721de9fa0c4c6ca89c6514b011daa
 src/eval/fold.rt	stream_sum	0	2	1	ff6fbd86c5f4fa6d2a249df439ff7e2fb697573434eb8f1aa51438479283e16a
 src/eval/paths.rt	offset	0	5	1	3acb8d99bdddf0cdd36518b5f5c07ad21fae829fb0e8ffb309aac741796f2c08
 src/index.rt	clamp	0	5	1	6cc0d84f44f75f85dc37a0f415c1c4c8b99d49e744b663c28c2275a0d1659aeb
 src/index.rt	increment	0	4	1	442c4b976d3ab3b132bebe336cb8c0a381b972e420c83b1dee4943300c11c262
 src/index.rt	offset	0	6	1	438754759e1ad05aba334916ff1a66839adf649d5d9bd9f8396f6882d76c317a
+src/json/events/sequence.rt	terminator	0	5	1	e1f31f931f003146b13d2524f75d5cdecb6711b8dd2e57c196c27382470705a6
 src/main.rt	file_exit_status	0	2	1	fd2ae99e58463cc77931bd0ab29c2756194e302f01a5770c12951074689fc3d3
 src/ops.rt	prefer_order	0	3	1	4898950e874973da52479322c033160cf3b62109e4b263083ba192a64b29d6ec
 src/planner/mode.rt	impl Mode::aggregate	0	4	1	9f3492e98865258efc72e8022418388036c7b1fc7d8dc0b6e93ea0c862ae7117

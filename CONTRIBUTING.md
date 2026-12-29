@@ -296,6 +296,21 @@ python3 scripts/merge_queue.py stage --base "$BASE" "$N@$A" "$M@$B"
 python3 scripts/merge_queue.py land --pr "$PR" --head "$HEAD" --base "$BASE" "$N@$A" "$M@$B"
 ```
 
+If `stage` prints `Created` and a queue commit but the PR request is
+interrupted, set `QUEUE_HEAD` to that full commit ID. Keep the original
+`BASE`, member commits and order. Preview recovery before trying to write.
+
+```sh
+python3 scripts/merge_queue.py recover --base "$BASE" --head "$QUEUE_HEAD" "$N@$A" "$M@$B"
+```
+
+For a single matching open PR, `recover` reports its link and CI status,
+even while checks are pending. Only if no PR has ever matched can
+`--apply` attempt to open one after fresh checks. A changed branch, a
+closed or merged PR, multiple matches or an uncertain result stops the write.
+Recovery never changes branches, merges or retries a write. If the response
+is lost again, repeat the preview.
+
 Review the next group while the current group runs. A member that is
 behind `main` can keep its approved head if it merges cleanly and passes
 its checks. Resolve conflicts or changed dependencies before staging.
