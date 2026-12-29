@@ -198,7 +198,15 @@ def invoke_unread(program, args, data, cwd, timeout):
 
 def identity(program, timeout):
     with tempfile.TemporaryDirectory() as tmp:
-        p = invoke(program, ["--version"], b"", tmp, timeout)
+        result, unread = invoke_unread(program, ["--version"], PROBE_STDIN, tmp, timeout)
+        if result.status is None:
+            raise ValueError("rjaq --version timed out")
+        if not unread:
+            raise ValueError("rjaq --version read stdin")
+        leftovers = sorted(path.name for path in Path(tmp).iterdir())
+        if leftovers:
+            raise ValueError("rjaq --version left files")
+        p = subprocess.CompletedProcess(program, result.status, result.stdout, result.stderr)
     match = re.fullmatch(rb"rjaq ([0-9]+\.[0-9]+\.[0-9]+)\n?", p.stdout)
     if p.returncode or p.stderr or not match:
         raise ValueError("expected rjaq --version to report a numeric release")
