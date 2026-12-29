@@ -2051,6 +2051,16 @@ fn erf_preserves_the_smallest_subnormal_steps() {
 #[unconfined]
 fn extrema_keep_ties_and_evaluate_each_key() {
     check(
+        "[min_by(.k).id,max_by(.k).id]",
+        r#"[{"k":1,"id":"A"},{"k":1,"id":"B"}]"#,
+        &[r#"["A","B"]"#],
+    );
+    check(
+        "[{k:[nan],id:1},{k:[nan],id:2}] | [min_by(.k).id,max_by(.k).id]",
+        "null",
+        &["[2,1]"],
+    );
+    check(
         "[min_by(.k).id,max_by(.k).id,min_by(.k,-.id).id,max_by(empty).id,
           ([]|min_by(.)),([]|max_by_or_empty(.))]",
         r#"[{"k":1,"id":0},{"id":1},{"k":1,"id":2},{"k":null,"id":3}]"#,
@@ -2789,6 +2799,27 @@ fn latest_snapshot_projects_nested_envelopes_and_keeps_last_tie() {
     }
     let result = plan.finish().unwrap().unwrap();
     assert_eq!(json::stringify(&result).as_str(), r#"[{"k":1,"n":5},{"k":2,"n":8}]"#);
+}
+
+#[test]
+#[unconfined]
+fn grouped_extrema_compare_the_candidate_on_the_left() {
+    use crate::json::ArraySink;
+    for (order, expected) in [("min_by", "[1,4,5]"), ("max_by", "[2,3,6]")] {
+        let query = format!("group_by(.g) | map({}(.k) | .id)", order);
+        let expr = crate::parser::parse(&query).unwrap();
+        let (_, mut plan) = crate::aggregate::plan(&expr, &Vec::new()).unwrap();
+        plan.begin();
+        // The second key in each group is equal, smaller, then larger.
+        for row in [
+            r#"{"g":0,"k":1,"id":1}"#, r#"{"g":0,"k":1,"id":2}"#,
+            r#"{"g":1,"k":2,"id":3}"#, r#"{"g":1,"k":1,"id":4}"#,
+            r#"{"g":2,"k":1,"id":5}"#, r#"{"g":2,"k":2,"id":6}"#,
+        ] {
+            plan.push(&cli::single(row).unwrap());
+        }
+        assert_eq!(json::stringify(&plan.finish().unwrap().unwrap()).as_str(), expected);
+    }
 }
 
 #[test]

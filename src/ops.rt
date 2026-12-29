@@ -365,11 +365,34 @@ fn sorted(fields: &[(String, Value)]) -> Vec<&(String, Value)> {
     items
 }
 
-// Compare the new item on the left. NaN sorts before itself, including
-// when nested inside an array or object. Equal keys keep the first
-// minimum or the last maximum.
+ghost { from Rattle.core.specs.Traits.Cmp use Less, Equal, Greater };
+
+// Given the candidate-first comparison, keep the first minimum and last
+// maximum on ties. This rule assumes no ordering laws about the keys.
+#[total]
+fn prefer_order(order: Ordering, max: bool) -> bool
+    ensures lower { order ≡ Less → result ≡ not max }
+    ensures tie { order ≡ Equal → result ≡ max }
+    ensures higher { order ≡ Greater → result ≡ max }
+{
+    (order == Ordering::Less) != max
+}
+
 pub fn prefer(candidate: &Value, prior: &Value, max: bool) -> bool {
-    (compare(candidate, prior) == Ordering::Less) != max
+    // NaN compares less than itself, even inside an array or object.
+    prefer_order(compare(candidate, prior), max)
+}
+
+#[test]
+fn prefer_each_ordering() {
+    for (order, minimum, maximum) in [
+        (Ordering::Less, true, false),
+        (Ordering::Equal, false, true),
+        (Ordering::Greater, false, true),
+    ] {
+        assert_eq!(prefer_order(order, false), minimum);
+        assert_eq!(prefer_order(order, true), maximum);
+    }
 }
 
 pub fn extreme(xs: &[Value], max: bool) -> Option<&Value> {
