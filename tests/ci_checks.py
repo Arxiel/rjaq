@@ -1172,7 +1172,7 @@ def offline_steps(work):
     return (
         "merge_queue_checks.py", "dispatch_checks.py",
         check_core_timings, check_portable_doc_paths, check_maintainer_commands, check_release_runbook,
-        "planner_checks.py", "semantics_checks.py", "build_comparison_checks.py",
+        "planner_checks.py", "semantics_checks.py", "build_comparison_checks.py", "changelog_loss_checks.py",
         check_floating_answers,
         "stable_checks.py", "stable_evidence_checks.py", "stable_report_checks.py",
         "changelog_merge_checks.py",
