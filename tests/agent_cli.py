@@ -1512,18 +1512,19 @@ class AgentCLI(unittest.TestCase):
             (root / "good.jq").write_text("def value: 42;")
             (root / "middle.jq").write_text('include "broken"; def wrapper: answer;')
 
-            def check(args, message, **position):
+            def check(args, message, *, io_error=False, **position):
                 with self.subTest(args=args, position=position):
+                    failure = dict(category="io", status=2) if io_error else dict(
+                        category="compile", status=3, code="invalid_filter")
                     flags = ["-n", "-L", ".", *args]
                     plain = run(self.program, flags, cwd=tmp)
                     structured = run(self.program, ["--json-errors", *flags], cwd=tmp)
                     for result in (plain, structured):
-                        self.assertEqual((result.returncode, result.stdout), (3, b""))
+                        self.assertEqual((result.returncode, result.stdout), (failure["status"], b""))
                     self.assertEqual(plain.stderr, f"Error: {message}\n".encode())
                     self.assertEqual(len(structured.stderr.splitlines()), 1)
                     self.assertEqual(json.loads(structured.stderr), dict(
-                        kind="diagnostic", category="compile", status=3, message=message,
-                        code="invalid_filter", **position))
+                        kind="diagnostic", message=message, **failure, **position))
 
             error = "expected identifier at byte 27"
             for args in [["-f", "./driver.jq"], [include], ['import "broken" as b; b::answer'],
@@ -1573,6 +1574,16 @@ class AgentCLI(unittest.TestCase):
             check([include], f"module 'absent' not found (from {broken})")
             broken.write_text('include "broken";')
             check(["-f", "./driver.jq"], f"cyclic module import: {broken}", file="./driver.jq")
+
+            # A module read failure occurs before the parser can supply a byte offset.
+            broken.write_bytes(b"# \xff\ndef answer: 42;\n")
+            driver.write_text('include "middle"; wrapper')
+            reason = "stream did not contain valid UTF-8"
+            for mode in [[], ["--check"], ["--explain"]]:
+                for caller in [[include], ['import "middle" as m; m::wrapper'], ["-f", "./driver.jq"]]:
+                    check(mode + caller, f"{broken}: {reason}", file=str(broken))
+                check(mode + ["-f", "./broken.jq"], f"./broken.jq: {reason}",
+                      io_error=True, file="./broken.jq")
 
             # A successful import must leave later errors in the caller's own context.
             driver.write_text('include "good"; [1,;')
