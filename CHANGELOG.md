@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- With `--max-group-bytes`, grouped conditional counts can now reclaim the
+  write buffer for spilled output. This fixes cases where raising the limit
+  caused `group_budget_exceeded`.
 - With `--max-group-bytes` and `--raw-output0`, a NUL in a staged string
   no longer hides a grouped addition, field lookup or `--max-groups` error.
   These failures exit with status 5 without emitting the staged results.

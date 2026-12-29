@@ -585,6 +585,12 @@ impl<'a, 'b, 'e> Sorted<'a, 'b, 'e> {
                 if peer.held() == 0 { break; }
                 peer.flush(b)?;
             }
+            // Even a newly spilled stage can hold an optional write buffer.
+            // Keep the budget error if reclaiming it cannot cover the shortfall.
+            let shortage = n.saturating_sub(b.allowance(self.retained));
+            if shortage > 0 && let Some(stage) = &mut self.stage {
+                stage.release_buffer(b, shortage)?;
+            }
         }
         if n > b.allowance(self.retained) { return Err(b.exceeded("group accumulator")); }
         b.charge(&b.stats.accumulator, self.retained, n);
@@ -841,4 +847,39 @@ fn statistic(
     };
     if let Some(s) = stage { s.value(budget, depth, &value)?; }
     Ok(value)
+}
+
+#[test]
+#[unconfined]
+fn staged_output_yields_the_last_bytes_to_a_tally() {
+    let dir = std::env::temp_dir();
+    let mut opts = crate::cli::Options::default();
+    opts.compact = true;
+    opts.mono = true;
+    let printer = crate::output::Printer::new(&opts).unwrap();
+    // A short first result is pending when the second tally needs space.
+    // A long one already has a spill writer by then.
+    for name in ["id", "a_field_name_longer_than_the_room_left_for_one_live_tally"] {
+        let query = format!("group_by(.k)|map({{{}:.[0].k,n:length,t:(map(select(.ok))|length)}})", name);
+        let expr = crate::parser::parse(&query).unwrap();
+        let (_, plan) = super::plan(&expr, &Vec::new()).unwrap();
+        let Kind::Groups(g) = &plan.spec.kind else { panic!("expected a group"); };
+        let stats = super::Stats::default();
+        let b = Budget { limit: 512, dir: dir.to_str().unwrap(), no_spill: false, stats: &stats, later: false };
+        let held = b.limit.saturating_sub(super::spill::tally_bytes());
+        b.resize(0, held);
+        let mut stage = Stage::new(&printer, None).unwrap();
+        let mut sorted = Sorted::new(g, b, Some(&mut stage), 0, None);
+        for key in [0, 1, 2] {
+            sorted.push(Value::Int(key), Payload::Tally(2, 1)).unwrap();
+            assert_eq!(b.allowance(held), held);
+        }
+        sorted.finish().unwrap();
+        assert_eq!(b.allowance(0), super::spill::tally_bytes());
+        b.resize(held, 0);
+        let mut out = Vec::new();
+        assert_eq!(stage.commit(b, &mut out).unwrap(), 0);
+        assert!(out.ends_with(b"\"n\":2,\"t\":1}]\n"));
+        assert_eq!(b.allowance(0), b.limit);
+    }
 }
