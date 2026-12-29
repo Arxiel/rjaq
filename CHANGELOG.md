@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- When writing XML with `-i` or `-o`, rjaq now accepts a declaration only
+  at the start of the file. Repeated or misplaced declarations fail before
+  file replacement or creation. Standard output and `toxml` still allow fragments.
 - XML output validates declaration fields, requiring a `1.x` version first and
   accepting only optional UTF-8 `encoding` and `yes` or `no` `standalone`
   fields in that order. Invalid declarations fail before a file is replaced.

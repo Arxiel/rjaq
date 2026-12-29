@@ -611,6 +611,22 @@ fn xml_output_checks_declaration_grammar() {
 }
 
 #[test]
+fn xml_declarations_are_only_allowed_at_the_start_of_a_file() {
+    use crate::cli_formats::xml_document_level;
+    let decl = json::parse_next(r#"{"xmldecl":{"version":"1.0"}}"#, &mut 0).unwrap().unwrap();
+    let mut roots = 0;
+    let mut started = false;
+    let leading = json::Value::array(vec![json::Value::array(vec![]), json::Value::Str(String::new()), decl.clone()]);
+    assert!(xml_document_level(&leading, &mut roots, &mut started).is_ok());
+    assert_eq!(roots, 0);
+    assert!(xml_document_level(&decl, &mut roots, &mut started).is_err());
+
+    let nested = json::parse_next(r#"{"t":"r","c":[{"t":"s","c":[[{"xmldecl":{"version":"1.0"}}]]}]}"#,
+                                  &mut 0).unwrap().unwrap();
+    assert!(xml_document_level(&nested, &mut 0, &mut false).is_err());
+}
+
+#[test]
 #[unconfined]
 fn xml_output_checks_characters_in_raw_fields() {
     for node in [

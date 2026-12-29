@@ -48,12 +48,13 @@ struct FileResults<'a> {
     last: i32,
     document: Option<(&'a str, output::Document)>,
     count: usize,
+    xml_started: bool,
     invalid_xml: bool,
 }
 
 impl<'a> FileResults<'a> {
     fn new(document: Option<(&'a str, output::Document)>) -> Self {
-        Self { last: 4, document, count: 0, invalid_xml: false }
+        Self { last: 4, document, count: 0, xml_started: false, invalid_xml: false }
     }
 
     fn record<'b>(
@@ -72,10 +73,12 @@ impl<'a> FileResults<'a> {
         let record = printer.record(value, buffer).map_err(|e| (2, e))?;
         // Preserve XML encoder diagnostics before checking the document.
         if let Some((_, output::Document::Xml)) = self.document {
-            if !cli_formats::xml_document_level(value, &mut self.count) {
+            if let Err(message) = cli_formats::xml_document_level(value, &mut self.count, &mut self.xml_started) {
                 self.invalid_xml = true;
-                return Err((2, "cannot write character data outside the XML root element".to_string()));
+                return Err((2, message.to_string()));
             }
+            // Even an empty result may have emitted a record separator.
+            self.xml_started |= !record.0.is_empty() || !record.1.is_empty();
             if self.count > 1 {
                 return Err((2, "cannot write multiple root elements to an XML file".to_string()));
             }

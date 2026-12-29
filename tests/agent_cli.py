@@ -450,6 +450,62 @@ class AgentCLI(unittest.TestCase):
             p = run(self.program, ["--from", "xml", *args], source)
             self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
 
+    def test_xml_file_rejects_misplaced_declarations(self):
+        decl = '{xmldecl:{version:"1.0"}}'
+        message = "XML declaration must be at the beginning of the file"
+        for query in [
+            f'[., {decl}]',
+            f'[{decl}, [[{decl}]], .]',
+            f'[" ", {decl}, .]',
+            f'[{{comment:"before"}}, {decl}, .]',
+            f'[{{pi:{{target:"note"}}}}, {decl}, .]',
+            f'[{{doctype:{{name:"r"}}}}, {decl}, .]',
+            f'{{t:"root", c:[{{t:"child", c:[[{decl}]]}}]}}',
+            f'., {decl}',
+            f'[], {decl}, .',  # Empty result followed by its newline.
+        ]:
+            for dest, args in [("in.xml", ["-i"]), ("out.xml", ["-o", "out.xml"]),
+                               ("new.xml", ["-o", "new.xml"])]:
+                with self.subTest(query=query, dest=dest), tempfile.TemporaryDirectory() as tmp:
+                    files = {"in.xml": b"<r/>\n", "out.xml": b"keep\n"}
+                    for name, data in files.items():
+                        Path(tmp, name).write_bytes(data)
+                    p = run(self.program, ["--json-errors", "--to", "xml", *args, query, "in.xml"], cwd=tmp)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""))
+                    self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", category="io",
+                        status=2, file=dest, message=message))
+                    self.assertEqual({f.name: f.read_bytes() for f in Path(tmp).iterdir()}, files)
+
+    def test_xml_declaration_position_per_file(self):
+        import xml.etree.ElementTree as ET
+
+        decl = '{xmldecl:{version:"1.0"}}'
+        header = b'<?xml version="1.0"?>'
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second, dest = (Path(tmp, name) for name in ("a.xml", "b.xml", "out.xml"))
+            first.write_bytes(b"<r/>\n")
+            second.write_bytes(header + b"\n<s/>\n")
+            p = run(self.program, ["-o", "out.xml", ".", "a.xml", "b.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, dest.exists()), (2, b"", False))
+            self.assertEqual(p.stderr, b"Error: out.xml: XML declaration must be at the beginning of the file\n")
+            for args, expected in [
+                ([f'{decl}, .'], header + b"\n<r/>\n"),
+                (["-j", "--to", "xml", f'[], {decl}, .'], header + b"<r/>"),
+                (['[[], "", ' + decl + ', {comment:"ok"}, {pi:{target:"xml-stylesheet"}}, '
+                  '{doctype:{name:"r"}}, .]'], header + b'<!--ok--><?xml-stylesheet?><!DOCTYPE r><r/>\n'),
+            ]:
+                p = run(self.program, ["-o", "out.xml", *args, "a.xml"], cwd=tmp)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+                self.assertEqual(dest.read_bytes(), expected)
+                self.assertEqual(ET.parse(dest).getroot().tag, "r")
+            p = run(self.program, ["--to", "xml", "-i", ".", "a.xml", "b.xml"], cwd=tmp)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
+            self.assertEqual((first.read_bytes(), second.read_bytes()), (b"<r/>\n", header + b"\n<s/>\n"))
+
+        for args in (["--to", "xml", f'[., {decl}]'], ["-r", f'[., {decl}] | toxml']):
+            p = run(self.program, ["--from", "xml", *args], b"<r/>\n")
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"<r/>" + header + b"\n", b""))
+
     def test_xml_encoding_errors_precede_root_count(self):
         direct = "select(.ok) | {t}"
         plan = run(self.program, ["--explain", "--to", "xml", direct])
@@ -457,6 +513,7 @@ class AgentCLI(unittest.TestCase):
         for args, data, message in [
             (["-n", '[{comment:"--"},{t:"a"},{t:"b"}]'], b"", "invalid XML comment content"),
             (["-n", '({t:"a"},{t:null})'], b"", "expected XML string"),
+            (["-n", '[{t:"a"},{xmldecl:{version:"2.0"}}]'], b"", "invalid XML declaration version"),
             ([direct], b'{"ok":true,"t":"a"}\n{"ok":true,"t":null}\n', "expected XML string"),
         ]:
             with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
