@@ -46,15 +46,23 @@ src/builtins/special.rt	is_subnormal	0	2	1	c58229f718b9f43c09cac08aeb2b2c5ab0c11
 src/builtins/time.rt	impl Date::ordinal	0	1	0	d5657052d2e70eb6a872020535080c864ca9458fc49746fea841f1d4a7f7c0e1
 src/builtins/time.rt	impl Date::weekday	0	1	0	77dbfb54a4fcc0cddbf92f6c20c5552c1a43c147e42635d063bf4f8a0192d567
 src/builtins/values.rt	numeric	0	1	0	684b8f67f50a2cb0f6685e575a61b4b2a6f34de53c579ae6ed56dc85fbe1b484
+src/cli_formats.rt	whole_text	0	1	1	48c17734f2db687aa7d0343f2ecf6fa985aa2c73416923b6d4b70e9fb7439289
 src/cli_formats/cbor.rt	chunk_action	0	3	1	706952f16f685b9f54c4879583b79ec4fe3d3b44d66c2a3877cefcdef89072b5
 src/cli_formats/cbor/digits.rt	binary	0	4	1	e07600195595f27e601b9f61e6fa3dee8d175bcd763b8215e8f085e0baea12fb
 src/cli_formats/cbor/digits.rt	decimal	0	6	1	684f7e844d958bbbfccdbb096eee0f610e740c79ea7b3f1616d5a8dc3d539725
 src/cli_formats/cbor/width.rt	decode	0	7	1	629eb1bf1953b48eec272963354de45b7bd67b8c893ce65484a73169906cdde8
 src/cli_formats/cbor/width.rt	encode	0	7	1	c5d24cdf46433a94265b6d728949df5c228ad31156aa314dcb66a06ac793f2c2
+src/cli_formats/rows.rt	impl Scan::keep	0	1	1	677d4e8e5e2f648bf28cd24001d79e62146a58dcd8619e3afe03401610983e3b
 src/cli_formats/rows.rt	pending_cr_counts	0	2	1	42b0b04c177bcfec9023f8cb46aa5b50c0234a71869f74e6e01f174f0411c100
+src/cli_formats/text.rt	flow_space	0	1	1	d41cdcd84f891b75b45abe4f243658a97a5f9be4ea9285e248f56961b0888daf
+src/cli_formats/text.rt	horizontal	0	1	1	586160b39a089de45a06a6ec495d18f78f58c91dfb4ec586bfe57f342e28d224
+src/cli_formats/text.rt	item	0	1	1	806616133601d55aaaac109b708458294f7d9ee78f3f694f5e8b39ce8e996285
 src/cli_formats/text/scalar_rules.rt	extend	0	6	1	85db660924b275afc8efb427591525dc2143827387c7197b312ace96c695dd77
 src/cli_formats/text/scalar_rules.rt	indent	0	7	1	a5d3753d7e617099c327f63b8cb4c6e08a2ee6540e5df18b5bafc9c4faff0387
 src/cli_formats/text/scalar_rules.rt	reject_radix_sign	0	3	1	f6c4c10ab75412b2c06a408324e33fcca79a24c18a5a0843ea2f51c9e0c95cd5
+src/cli_formats/xml.rt	name_extra	0	1	1	a83745b00a5025b52bf2a39b6b384a6c3aaf25e7cd19ff29f794d039a51322a4
+src/cli_formats/xml.rt	name_start	0	1	1	831e3cdc147e75b32feb4b093ebb1cd7d547d3c05fd5f45102ad8c03eaec0db4
+src/cli_formats/xml.rt	space	0	1	1	2bfd48de905aa82545e1a550d8a740ffcd83b63e7c6b63434245418a63992c27
 src/cursor.rt	advance	0	5	1	aa68805fa203465c01f5aca69194c4dee553a70c718e2b45c90ef80da874f621
 src/cursor.rt	deeper	0	3	1	af72955dc284abd94f20533ae3bff061485f5086b0795626c2a62ed2660a7e2a
 src/diagnostics.rt	should_append	0	1	1	11de47b4841e0c82d06c6dba23ee6873bed445cb27347a18c4330a82987d1cde
