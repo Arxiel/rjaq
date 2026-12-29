@@ -44,7 +44,7 @@ src/cursor.rt	advance	0	5	1	aa68805fa203465c01f5aca69194c4dee553a70c718e2b45c90e
 src/cursor.rt	deeper	0	3	1	af72955dc284abd94f20533ae3bff061485f5086b0795626c2a62ed2660a7e2a
 src/diagnostics.rt	should_append	0	1	1	11de47b4841e0c82d06c6dba23ee6873bed445cb27347a18c4330a82987d1cde
 src/eval/fold.rt	stream_sum	0	2	1	ff6fbd86c5f4fa6d2a249df439ff7e2fb697573434eb8f1aa51438479283e16a
-src/eval/paths.rt	offset	0	1	1	c9502dff99a94672271257e8b06b0b385feb1b9bc1c3e79b4edba47fd3b7f2e7
+src/eval/paths.rt	offset	0	5	1	3acb8d99bdddf0cdd36518b5f5c07ad21fae829fb0e8ffb309aac741796f2c08
 src/index.rt	clamp	0	5	1	6cc0d84f44f75f85dc37a0f415c1c4c8b99d49e744b663c28c2275a0d1659aeb
 src/index.rt	increment	0	4	1	442c4b976d3ab3b132bebe336cb8c0a381b972e420c83b1dee4943300c11c262
 src/index.rt	offset	0	6	1	438754759e1ad05aba334916ff1a66839adf649d5d9bd9f8396f6882d76c317a
