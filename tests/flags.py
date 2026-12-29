@@ -3052,6 +3052,36 @@ class Flags(unittest.TestCase):
                                        stdout=sink, stderr=subprocess.PIPE, timeout=10)
                 self.assertEqual((p.returncode, p.stderr), (141, b""))
 
+    def test_halt_catches_a_range_error_but_discards_output_on_a_valid_halt(self):
+        job = b'"job"\n'
+        caught = job + b'"number too large to fit in target type"\n'
+        for code, stdout, saved in [
+            ("2147483648", caught, caught),
+            ("-2147483648", job, b"old\n"),
+        ]:
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                query = f".,(try halt({code}) catch .)"
+                self.check(["--json-errors", "-ce", query], job, stdout)
+                path = Path(tmp) / "output.json"
+                path.write_bytes(b"old\n")
+                self.check(["--json-errors", "-ce", "-o", path, query], job)
+                self.assertEqual(path.read_bytes(), saved)
+                self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    def test_uncaught_halt_range_errors(self):
+        for code, message in [
+            ("-2147483649", '"number too small to fit in target type"'),
+            ("2147483648", '"number too large to fit in target type"'),
+        ]:
+            event = dict(kind="diagnostic", file="<stdin>", category="evaluation",
+                         message=message, status=5)
+            diagnostic = json.dumps(event, separators=(",", ":")).encode() + b"\n"
+            for name, prefix in [("halt", b""), ("halt_error", b"job")]:
+                with self.subTest(code=code, name=name):
+                    p = subprocess.run([self.program, "--json-errors", "-ce", f"{name}({code})"],
+                                       input=b'"job"\n', capture_output=True, timeout=10)
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (5, b"", prefix + diagnostic))
+
     def test_halt_error_exit_codes(self):
         # Pin the observed status independently of the implementation's conversion.
         cases = [
