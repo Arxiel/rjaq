@@ -141,6 +141,15 @@ RJAQ_PREBUILT=1 ./scripts/ci.sh core
 可单独运行 `python3 tests/agent_cli.py ./bazel-bin/rjaq`，也可用 `./scripts/test.sh`
 运行更完整的测试。与 jq 和 jaq 的对照方法见[开发指南](docs/development.zh-CN.md#测试)。
 
+在 PR 评审中引用额外的命令行测试结果时，请为本轮测试独占一份干净的检出目录和构建输出目录。
+用 `git rev-parse HEAD 'HEAD^{tree}'` 记录提交和文件树。试合时还要记录基线和 PR 头提交。
+等本轮 `core` 通过，再确认提交和文件树未变、工作区仍干净。缺少运行记录、运行中断或版本不符时，
+都不能引用结果。两个旧文件也能通过 `cmp`。
+
+运行 `cmp bazel-bin/rjaq bazel-bin/rjaq.verdict`。比较通过后，把命令行程序的实际字节
+复制到本轮新建的目录，记录副本的 SHA-256。用该副本运行补充测试，在测试前后核对摘要。
+若摘要有变，请丢弃结果。评审时列出提交、文件树、摘要、命令和结果。不同文件树也可能生成相同的程序字节。
+
 ### 复查长日志用例
 
 托管的 `core` 复用通过证明检查的命令行程序。在 Linux 上单独离线运行这 61 个长日志用例时，

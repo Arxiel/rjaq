@@ -1174,6 +1174,7 @@ def offline_steps(work):
         "planner_checks.py", "semantics_checks.py", "build_comparison_checks.py",
         check_floating_answers,
         "stable_checks.py", "stable_evidence_checks.py", "stable_report_checks.py",
+        "changelog_merge_checks.py",
         "benchmark_history_checks.py", "benchmark_sections_checks.py", "doc_lengths_checks.py",
         "contract_checks.py", "peer_build_checks.py", "verify_checks.py",
         check_inputs, "native_checks.py", replay_failures, check_demo,

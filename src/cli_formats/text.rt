@@ -315,12 +315,8 @@ fn number(s: &str, toml: bool) -> Option<Value> {
     }
     for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
         if let Some(digits) = body.strip_prefix(prefix) {
-            if toml && body != text.as_str() {
-                return None;
-            }
-            // from_str_radix accepts a leading sign, but the prefix must
-            // be followed by a digit. Any YAML sign was handled above.
-            if digits.starts_with('+') || digits.starts_with('-') {
+            let outer = body != text.as_str();
+            if scalar_rules::reject_radix_sign(toml, outer, digits.as_bytes().first().copied()) {
                 return None;
             }
             let n = i64::from_str_radix(digits, radix).ok()?;
