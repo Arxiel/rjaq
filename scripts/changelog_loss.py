@@ -52,13 +52,23 @@ def entries(section):
                   lambda m: m[0] if m[1] else "", section.prose.partition("\n")[2])
     lines = doc_pairs.DEFINITION.sub("", body).splitlines()
     items = []
-    indent = min((len(m[1]) for line in lines if (m := doc_pairs.ITEM.match(line))), default=0)
+    # A top-level marker can start in any of the first four columns. Its
+    # content column sets the boundary for nested items until the next peer.
+    content = 0
+    blank = False
     for line in lines:
+        if not line.strip():
+            blank = True
+            continue
         item = doc_pairs.ITEM.match(line)
-        if item and len(item[1]) == indent:
+        if item and (not content or len(item[1]) < content):
             items.append([line])
-        elif items and line.strip():
+            content = len(item[0].expandtabs(4))
+        elif content and (not blank or line.expandtabs(4).startswith(" " * content)):
             items[-1].append(line)
+        else:
+            content = 0
+        blank = False
     for item in items:
         text = "\n".join(item)
         prose = text[doc_pairs.ITEM.match(text).end():]

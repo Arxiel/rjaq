@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from textwrap import indent
 from types import MappingProxyType
 import unittest
 
@@ -66,6 +67,44 @@ class ChangelogLoss(unittest.TestCase):
         self.assertEqual(changelog_loss.compare(base, snapshot(YAML, GAMMA, *tail)), [])
         self.assertEqual(base, snapshot(GAMMA, *tail))
         self.assertEqual(sync[RECORD], snapshot(YAML, *tail)[RECORD])
+
+    def test_mixed_top_level_indentation(self):
+        tail = [(f"- Item {i}.\n", f"- 条目 {i}。\n") for i in range(21)]
+        plain = snapshot(GAMMA, *tail)
+        for spaces in (1, 2, 3):
+            first = tuple(indent(text, " " * spaces) + "\n" for text in GAMMA)
+            replacement = tuple(indent(text, " " * spaces) + "\n" for text in YAML)
+            base = snapshot(first, *tail)
+            sync = snapshot(replacement, *tail)
+            restored = snapshot(replacement, GAMMA, *tail)
+            with self.subTest(spaces=spaces, case="loss"):
+                rows = changelog_loss.compare(base, sync)
+                self.assertEqual([(r["language"], r["index"], r["kind"]) for r in rows],
+                                 [("en", 1, "loss"), ("zh-CN", 1, "loss")])
+                self.assertEqual([r["entry"] for r in rows], [s.rstrip() for s in first])
+            with self.subTest(spaces=spaces, case="preserved"):
+                self.assertEqual(changelog_loss.compare(plain, base), [])
+                self.assertEqual(changelog_loss.compare(base, plain), [])
+            with self.subTest(spaces=spaces, case="restored"):
+                self.assertEqual(changelog_loss.compare(base, restored), [])
+                self.assertEqual(changelog_loss.compare(plain, restored), [])
+
+    def test_indented_parent_keeps_nested_items_and_wrapped_lines(self):
+        nested = ("  - Extra checks.\n    Read once.\n", "  - 补充检查。\n    只读取一次。\n")
+        for spaces in (1, 2, 3):
+            parent = tuple(indent(a + b, " " * spaces) for a, b in zip(GAMMA, nested))
+            base = snapshot(parent, PLAIN)
+            with self.subTest(spaces=spaces):
+                rows = changelog_loss.compare(base, snapshot(PLAIN))
+                self.assertEqual([r["entry"] for r in rows], [s.rstrip() for s in parent])
+                self.assertEqual(changelog_loss.compare(base, snapshot(parent, OTHER, PLAIN)), [])
+
+                # A paragraph after a blank line ends the previous list.
+                paragraph = ("\nMore changes\n\n", "\n其他变更\n\n")
+                later = snapshot(PLAIN, paragraph, parent, OTHER)
+                removed = snapshot(PLAIN, paragraph, OTHER)
+                rows = changelog_loss.compare(later, removed)
+                self.assertEqual([(r["index"], r["kind"]) for r in rows], [(2, "loss"), (2, "loss")])
 
     def test_promotion_reorder_reflow_and_correction(self):
         before = ("- `--capabilities` lists available file formats in a single report.\n",
