@@ -116,6 +116,14 @@ def fixtures(jaq_release=False):
     yield "try implode catch null", [0xD800], None
     yield "try tobytes catch null", [256], None
     yield "try @base64d catch null", "a!bc", None
+    # QR== and QUJ= would alias QQ== and QUI= if a nonzero tail were ignored.
+    for decode in ("@base64d", "decode_base64", '"!!binary " + tojson | fromyaml | tostring'):
+        for encoded, expected in [
+            ("AA==", "\0"), ("AAA=", "\0\0"), ("QQ==", "A"), ("QUI=", "AB"),
+            ("QUJD", "ABC"), ("QUJDQUI=", "ABCAB"), ("QR==", None), ("QUJ=", None),
+            ("QUJDQR==", None), ("QQ=A", None), ("QQ==QQ==", None),
+        ]:
+            yield f"try ({decode}) catch null", encoded, expected
     yield 'try test("a"; "q") catch .', "x", "invalid regex flag: q"
     yield 'try test("[abc") catch null', "x", None
     yield '[scan("(?<major>[0-9]+)\\\\.([0-9]+)")]', "v1.2, v12.3", [["1", "2"], ["12", "3"]]
