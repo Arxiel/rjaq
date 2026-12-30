@@ -2,7 +2,7 @@
 
 English | [简体中文](stable-comparison.zh-CN.md)
 
-**Stable release · 2026-12-30** · Linux x86-64 · 8 available cores · AMD EPYC
+**Release candidate · 2026-12-30** · Linux x86-64 · 8 available cores · AMD EPYC
 
 After one warm-up, we report separate medians for wall time and peak RSS for verified outputs. Compare tools within each group. Identical commands and native equivalents run separately.
 
@@ -10,7 +10,7 @@ After one warm-up, we report separate medians for wall time and peak RSS for ver
 
 Expand a group for its command, all results and exclusions. The plots show verified medians as dots and the full range as lines on logarithmic axes.
 
-Grouping SWE-smith attempts by model with the same filter and redirected input took a median of 310.88 ms with qj and 351.77 ms with rjaq. The filename group has its own rjaq baseline.
+Grouping SWE-smith attempts by model with the same filter and redirected input took a median of 310.39 ms with qj and 355.14 ms with rjaq. The filename group has its own rjaq baseline.
 
 For grouping, yq projects `model` and `resolved` first. qq slurps JSON to avoid the JSONL reader’s line limit. DuckDB and Polars read files directly. Timings include the query and serialization. We check qsv and dsq bytes and order against each tool’s native output format.
 
@@ -32,13 +32,13 @@ rjaq -c -s 'map(.messages | length) | add' < traces.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 522.93 | 10.26 | Exact output |
-| jq | 2240.20 | 593.00 | Exact output |
-| jaq | 1057.65 | 816.60 | Exact output |
-| gojq | 1938.76 | 618.03 | Exact output |
-| qj | 309.80 | 504.24 | Exact output |
-| sjq | 1268.74 | 1422.31 | Exact output |
-| zq | 589.14 | 733.75 | Exact output |
+| rjaq | 357.23 | 2.60 | Exact output |
+| jq | 2221.88 | 593.00 | Exact output |
+| jaq | 1057.99 | 816.40 | Exact output |
+| gojq | 1931.69 | 613.53 | Exact output |
+| qj | 309.55 | 504.21 | Exact output |
+| sjq | 1208.88 | 1422.31 | Exact output |
+| zq | 577.42 | 733.75 | Exact output |
 
 </details>
 
@@ -52,29 +52,29 @@ rjaq -c -s 'map(.messages | length) | add' traces.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 519.78 | 10.25 | Exact output |
-| dsq | 30240.74 | 3047.64 | Verified native framing |
-| DuckDB 1 thread | 1239.24 | 297.93 | Exact output with threads=1 |
-| DuckDB 2 threads | 915.04 | 344.39 | Exact output with threads=2 |
-| DuckDB 8 threads | 707.39 | 779.43 | Exact output with threads=8 |
-| fq | 4785.27 | 3116.96 | Exact output |
-| fx | 3822.38 | 2513.19 | Exact output |
+| rjaq | 347.59 | 2.60 | Exact output |
+| dsq | 30064.51 | 2295.46 | Verified native framing |
+| DuckDB 1 thread | 1248.40 | 298.14 | Exact output with threads=1 |
+| DuckDB 2 threads | 904.31 | 345.22 | Exact output with threads=2 |
+| DuckDB 8 threads | 682.76 | 779.71 | Exact output with threads=8 |
+| fq | 4740.21 | 3121.49 | Exact output |
+| fx | 3733.89 | 2534.21 | Exact output |
 | jdx | — | — | Excluded · No equivalent query |
-| jello | 999.59 | 25.99 | Exact output |
-| jg | 1120.05 | 3.03 | Exact output |
+| jello | 994.23 | 25.97 | Exact output |
+| jg | 1154.97 | 3.17 | Exact output |
 | jj | — | — | Excluded · No equivalent query |
 | jp | — | — | Excluded · Requires a separate conversion |
 | jql | — | — | Excluded · No equivalent query |
 | jsift | — | — | Mismatch · Output bytes differ |
-| logq | 2701.66 | 526.98 | Exact output |
-| mlr | 3229.84 | 708.09 | Exact output |
-| polars | 399.28 | 494.57 | Exact output |
-| qq | 18844.11 | 1286.37 | Exact output |
-| qsv | 121.05 | 476.87 | Verified native framing |
-| SuperDB | 650.23 | 1952.12 | Exact output |
-| tq | 900.17 | 638.72 | Exact output |
-| trdsql | 3365.80 | 237.49 | Exact output |
-| yq | 4237.17 | 1978.10 | Exact output |
+| logq | 2688.11 | 525.88 | Exact output |
+| mlr | 3202.06 | 710.09 | Exact output |
+| polars | 388.35 | 477.07 | Exact output |
+| qq | 18789.00 | 1286.64 | Exact output |
+| qsv | 121.59 | 478.02 | Verified native framing |
+| SuperDB | 599.03 | 1820.94 | Exact output |
+| tq | 894.57 | 638.67 | Exact output |
+| trdsql | 3359.54 | 248.34 | Exact output |
+| yq | 4072.04 | 1900.05 | Exact output |
 
 </details>
 
@@ -88,7 +88,7 @@ rjaq -c -s 'map(.messages | length) | add' < traces.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 522.51 | 10.26 | Exact output |
+| rjaq | 355.20 | 2.60 | Exact output |
 | dasel | — | — | Excluded · Requires a separate conversion |
 | sq | — | — | Excluded · Unsupported input |
 
@@ -108,12 +108,12 @@ rjaq -c -s 'group_by(.model) | map({model:.[0].model,attempts:length,solved:(map
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 351.77 | 2.35 | Exact output |
-| jq | 2276.06 | 593.25 | Exact output |
-| jaq | 1078.16 | 816.92 | Exact output |
+| rjaq | 355.14 | 2.35 | Exact output |
+| jq | 2223.11 | 593.25 | Exact output |
+| jaq | 1065.99 | 816.87 | Exact output |
 | gojq | — | — | Mismatch · Output bytes differ |
-| qj | 310.88 | 504.30 | Exact output |
-| sjq | 1260.80 | 1422.31 | Exact output |
+| qj | 310.39 | 504.27 | Exact output |
+| sjq | 1207.11 | 1422.31 | Exact output |
 | zq | — | — | Failed · Command failed |
 
 </details>
@@ -128,29 +128,29 @@ rjaq -c -s 'group_by(.model) | map({model:.[0].model,attempts:length,solved:(map
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 346.73 | 2.35 | Exact output |
-| dsq | 33160.13 | 2192.77 | Verified native framing |
-| DuckDB 1 thread | 286.54 | 94.14 | Exact output with threads=1 |
-| DuckDB 2 threads | 169.40 | 113.87 | Exact output with threads=2 |
-| DuckDB 8 threads | 91.63 | 249.66 | Exact output with threads=8 |
-| fq | 4773.17 | 3119.27 | Exact output |
-| fx | 3797.20 | 2087.43 | Exact output |
+| rjaq | 348.06 | 2.34 | Exact output |
+| dsq | 29814.11 | 2185.50 | Verified native framing |
+| DuckDB 1 thread | 288.35 | 93.41 | Exact output with threads=1 |
+| DuckDB 2 threads | 172.15 | 113.70 | Exact output with threads=2 |
+| DuckDB 8 threads | 91.69 | 249.79 | Exact output with threads=8 |
+| fq | 4775.00 | 3121.02 | Exact output |
+| fx | 3738.15 | 2083.59 | Exact output |
 | jdx | — | — | Excluded · No equivalent query |
-| jello | 1004.07 | 25.96 | Exact output |
+| jello | 992.55 | 25.93 | Exact output |
 | jg | — | — | Excluded · No equivalent query |
 | jj | — | — | Excluded · No equivalent query |
 | jp | — | — | Excluded · No equivalent query |
 | jql | — | — | Excluded · No equivalent query |
 | jsift | — | — | Mismatch · Output bytes differ |
-| logq | 161.91 | 13.38 | Exact output |
-| mlr | 3218.41 | 682.02 | Exact output |
-| polars | 391.66 | 493.41 | Exact output |
-| qq | 18824.21 | 1287.41 | Exact output |
-| qsv | 101.11 | 459.10 | Verified native framing |
-| SuperDB | 369.98 | 762.16 | Exact output |
-| tq | 1924.77 | 620.26 | Exact output |
-| trdsql | 3067.83 | 243.53 | Exact output |
-| yq | 4181.27 | 1998.70 | Exact output |
+| logq | 153.98 | 13.32 | Exact output |
+| mlr | 3226.77 | 719.40 | Exact output |
+| polars | 394.63 | 490.45 | Exact output |
+| qq | 18799.21 | 1287.12 | Exact output |
+| qsv | 108.52 | 477.29 | Verified native framing |
+| SuperDB | 355.30 | 762.41 | Exact output |
+| tq | 900.15 | 640.57 | Exact output |
+| trdsql | 3118.89 | 261.59 | Exact output |
+| yq | 4150.87 | 2015.20 | Exact output |
 
 </details>
 
@@ -164,9 +164,9 @@ rjaq -c -s 'group_by(.model) | map({model:.[0].model,attempts:length,solved:(map
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 350.74 | 2.35 | Exact output |
+| rjaq | 356.50 | 2.35 | Exact output |
 | dasel | — | — | Excluded · Requires a separate conversion |
-| sq | 3179.80 | 1645.75 | Exact output |
+| sq | 3178.34 | 1652.88 | Exact output |
 
 </details>
 
@@ -184,13 +184,13 @@ rjaq -c -s 'map(.question | length) | add' < bfcl.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 3.00 | 2.35 | Exact output |
-| jq | 6.83 | 4.50 | Exact output |
-| jaq | 5.88 | 12.52 | Exact output |
-| gojq | 7.47 | 7.78 | Exact output |
-| qj | 4.10 | 10.29 | Exact output |
-| sjq | 6.60 | 5.53 | Exact output |
-| zq | 2.95 | 2.02 | Exact output |
+| rjaq | 2.74 | 2.60 | Exact output |
+| jq | 6.68 | 4.50 | Exact output |
+| jaq | 5.73 | 12.55 | Exact output |
+| gojq | 7.41 | 7.78 | Exact output |
+| qj | 3.94 | 10.29 | Exact output |
+| sjq | 6.51 | 5.53 | Exact output |
+| zq | 2.81 | 2.05 | Exact output |
 
 </details>
 
@@ -204,29 +204,29 @@ rjaq -c -s 'map(.question | length) | add' bfcl.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 3.32 | 2.35 | Exact output |
-| dsq | 40.99 | 58.56 | Verified native framing |
-| DuckDB 1 thread | 44.25 | 47.24 | Exact output with threads=1 |
-| DuckDB 2 threads | 45.10 | 47.09 | Exact output with threads=2 |
-| DuckDB 8 threads | 45.70 | 47.93 | Exact output with threads=8 |
-| fq | 101.86 | 41.17 | Exact output |
-| fx | 16.67 | 21.20 | Exact output |
+| rjaq | 3.19 | 2.60 | Exact output |
+| dsq | 42.16 | 60.31 | Verified native framing |
+| DuckDB 1 thread | 44.48 | 47.39 | Exact output with threads=1 |
+| DuckDB 2 threads | 45.81 | 47.68 | Exact output with threads=2 |
+| DuckDB 8 threads | 46.14 | 47.95 | Exact output with threads=8 |
+| fq | 104.29 | 41.20 | Exact output |
+| fx | 17.04 | 21.26 | Exact output |
 | jdx | — | — | Excluded · No equivalent query |
-| jello | 40.58 | 22.40 | Exact output |
-| jg | 3.57 | 1.56 | Exact output |
+| jello | 40.41 | 22.39 | Exact output |
+| jg | 3.54 | 1.56 | Exact output |
 | jj | — | — | Excluded · No equivalent query |
 | jp | — | — | Excluded · Requires a separate conversion |
 | jql | — | — | Excluded · No equivalent query |
 | jsift | — | — | Mismatch · Output bytes differ |
-| logq | 4.22 | 6.59 | Exact output |
-| mlr | 29.03 | 41.39 | Exact output |
-| polars | 300.15 | 71.55 | Exact output |
-| qq | 12.48 | 31.41 | Exact output |
-| qsv | 19.63 | 59.42 | Verified native framing |
-| SuperDB | 15.21 | 39.93 | Exact output |
-| tq | 6.91 | 16.59 | Exact output |
-| trdsql | 12.12 | 16.62 | Exact output |
-| yq | 18.55 | 23.39 | Exact output |
+| logq | 4.30 | 6.59 | Exact output |
+| mlr | 29.89 | 41.58 | Exact output |
+| polars | 310.37 | 71.70 | Exact output |
+| qq | 12.68 | 31.16 | Exact output |
+| qsv | 19.54 | 59.32 | Verified native framing |
+| SuperDB | 15.18 | 40.24 | Exact output |
+| tq | 6.93 | 16.57 | Exact output |
+| trdsql | 12.18 | 16.63 | Exact output |
+| yq | 18.63 | 23.14 | Exact output |
 
 </details>
 
@@ -240,7 +240,7 @@ rjaq -c -s 'map(.question | length) | add' < bfcl.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 2.78 | 2.35 | Exact output |
+| rjaq | 2.67 | 2.60 | Exact output |
 | dasel | — | — | Excluded · Requires a separate conversion |
 | sq | — | — | Excluded · Unsupported input |
 
@@ -260,13 +260,13 @@ rjaq -c .usage.total_tokens < events.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 54.35 | 2.35 | Exact output |
-| jq | 114.86 | 2.25 | Exact output |
-| jaq | 104.75 | 12.30 | Exact output |
-| gojq | 183.45 | 11.78 | Exact output |
-| qj | 6.20 | 53.56 | Exact output |
-| sjq | 9.84 | 19.79 | Exact output |
-| zq | 12.41 | 16.83 | Exact output |
+| rjaq | 56.32 | 2.35 | Exact output |
+| jq | 112.68 | 2.25 | Exact output |
+| jaq | 104.06 | 10.30 | Exact output |
+| gojq | 184.77 | 11.68 | Exact output |
+| qj | 6.44 | 52.61 | Exact output |
+| sjq | 9.80 | 19.79 | Exact output |
+| zq | 12.32 | 17.02 | Exact output |
 
 </details>
 
@@ -280,29 +280,29 @@ rjaq -c .usage.total_tokens events.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 55.26 | 2.35 | Exact output |
-| dsq | 366.71 | 123.38 | Verified native framing |
-| DuckDB 1 thread | 81.71 | 74.01 | Exact output with threads=1 |
-| DuckDB 2 threads | 86.11 | 88.62 | Exact output with threads=2 |
-| DuckDB 8 threads | 85.22 | 87.98 | Exact output with threads=8 |
-| fq | 16206.93 | 128.95 | Exact output |
-| fx | 409.39 | 72.80 | Exact output |
+| rjaq | 55.64 | 2.35 | Exact output |
+| dsq | 372.69 | 124.92 | Verified native framing |
+| DuckDB 1 thread | 81.69 | 75.12 | Exact output with threads=1 |
+| DuckDB 2 threads | 85.92 | 87.98 | Exact output with threads=2 |
+| DuckDB 8 threads | 86.45 | 88.65 | Exact output with threads=8 |
+| fq | 16185.71 | 128.95 | Exact output |
+| fx | 409.60 | 72.76 | Exact output |
 | jdx | — | — | Excluded · No equivalent query |
-| jello | 332.07 | 22.39 | Exact output |
-| jg | 50.60 | 1.56 | Exact output |
-| jj | 31.66 | 22.13 | Exact output |
+| jello | 330.65 | 22.38 | Exact output |
+| jg | 50.82 | 1.56 | Exact output |
+| jj | 31.28 | 22.12 | Exact output |
 | jp | — | — | Excluded · Requires a separate conversion |
-| jql | 34.04 | 71.22 | Exact output |
-| jsift | 7.75 | 8.79 | Exact output |
-| logq | 17.93 | 5.59 | Exact output |
-| mlr | 293.87 | 100.08 | Exact output |
-| polars | 313.39 | 95.78 | Exact output |
-| qq | 164.97 | 136.41 | Exact output |
-| qsv | 23.81 | 76.21 | Verified native framing |
-| SuperDB | 42.09 | 69.00 | Exact output |
-| tq | 2666.41 | 14.27 | Exact output |
-| trdsql | 201.65 | 20.67 | Exact output |
-| yq | 444.21 | 18.78 | Exact output |
+| jql | 33.84 | 71.21 | Exact output |
+| jsift | 7.66 | 9.04 | Exact output |
+| logq | 17.70 | 5.59 | Exact output |
+| mlr | 293.62 | 97.83 | Exact output |
+| polars | 309.30 | 95.88 | Exact output |
+| qq | 165.45 | 136.21 | Exact output |
+| qsv | 23.98 | 75.95 | Verified native framing |
+| SuperDB | 42.42 | 70.30 | Exact output |
+| tq | 2667.28 | 14.27 | Exact output |
+| trdsql | 201.28 | 20.45 | Exact output |
+| yq | 446.92 | 18.61 | Exact output |
 
 </details>
 
@@ -316,9 +316,9 @@ rjaq -c .usage.total_tokens < events.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 55.30 | 2.35 | Exact output |
-| dasel | 288.76 | 154.54 | Exact output |
-| sq | 990.71 | 153.52 | Exact output |
+| rjaq | 56.66 | 2.35 | Exact output |
+| dasel | 291.62 | 153.79 | Exact output |
+| sq | 1002.68 | 154.60 | Exact output |
 
 </details>
 
@@ -332,13 +332,13 @@ cat events.jsonl | rjaq -c .usage.total_tokens
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 57.22 | 2.35 | Exact output |
-| jq | 117.85 | 2.25 | Exact output |
-| jaq | 106.75 | 12.28 | Exact output |
-| gojq | 190.15 | 12.03 | Exact output |
-| qj | 17.55 | 32.50 | Exact output |
-| sjq | 13.46 | 4.53 | Exact output |
-| zq | 13.19 | 3.98 | Exact output |
+| rjaq | 59.54 | 2.35 | Exact output |
+| jq | 118.10 | 2.25 | Exact output |
+| jaq | 106.85 | 10.30 | Exact output |
+| gojq | 190.38 | 12.03 | Exact output |
+| qj | 17.67 | 32.27 | Exact output |
+| sjq | 13.59 | 4.53 | Exact output |
+| zq | 13.20 | 3.88 | Exact output |
 
 </details>
 
@@ -352,13 +352,13 @@ rjaq -c .usage.total_tokens < events.jsonl
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 55.19 | 2.35 | Exact output |
-| jq | 113.45 | 2.25 | Exact output |
-| jaq | 105.26 | 12.29 | Exact output |
-| gojq | 206.22 | 11.28 | Exact output |
-| qj | 14.92 | 18.27 | Exact output |
-| sjq | 9.51 | 19.79 | Exact output |
-| zq | 35.69 | 15.39 | Exact output |
+| rjaq | 56.66 | 2.35 | Exact output |
+| jq | 113.21 | 2.25 | Exact output |
+| jaq | 103.73 | 10.26 | Exact output |
+| gojq | 204.95 | 11.25 | Exact output |
+| qj | 14.85 | 18.04 | Exact output |
+| sjq | 9.85 | 19.79 | Exact output |
+| zq | 35.59 | 15.39 | Exact output |
 
 </details>
 
@@ -376,13 +376,13 @@ rjaq -c .usage.total_tokens < wide64.json
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 21.62 | 2.35 | Exact output |
-| jq | 323.71 | 130.25 | Exact output |
-| jaq | 91.24 | 152.28 | Exact output |
-| gojq | 167.81 | 262.78 | Exact output |
-| qj | 36.49 | 138.01 | Exact output |
-| sjq | 15.53 | 65.79 | Exact output |
-| zq | 93.92 | 193.00 | Exact output |
+| rjaq | 19.86 | 2.35 | Exact output |
+| jq | 322.60 | 130.25 | Exact output |
+| jaq | 89.78 | 152.32 | Exact output |
+| gojq | 166.71 | 262.78 | Exact output |
+| qj | 34.75 | 137.98 | Exact output |
+| sjq | 15.56 | 65.79 | Exact output |
+| zq | 91.17 | 193.00 | Exact output |
 
 </details>
 
@@ -396,29 +396,29 @@ rjaq -c .usage.total_tokens wide64.json
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 21.21 | 2.35 | Exact output |
-| DuckDB 1 thread | 710.55 | 490.67 | Exact output with threads=1 |
-| DuckDB 2 threads | 733.63 | 490.77 | Exact output with threads=2 |
-| DuckDB 8 threads | 732.10 | 490.94 | Exact output with threads=8 |
-| fq | 320.42 | 390.20 | Exact output |
-| fx | 333.74 | 374.70 | Exact output |
-| jdx | 62.78 | 133.99 | Exact output |
-| jello | 171.94 | 214.34 | Exact output |
-| jg | 19.70 | 65.56 | Exact output |
-| jj | 14.08 | 68.04 | Exact output |
-| jp | 222.71 | 272.14 | Exact output |
-| jql | 31.09 | 141.26 | Exact output |
-| jsift | 69.00 | 64.79 | Exact output |
-| logq | 41.45 | 71.34 | Exact output |
-| mlr | 332.19 | 221.38 | Exact output |
-| polars | 486.08 | 452.56 | Exact output |
-| qq | 153.48 | 348.91 | Exact output |
-| qsv | 253.56 | 388.22 | Verified native framing |
-| SuperDB | 218.18 | 614.69 | Exact output |
+| rjaq | 19.67 | 2.35 | Exact output |
+| DuckDB 1 thread | 701.80 | 490.70 | Exact output with threads=1 |
+| DuckDB 2 threads | 724.82 | 490.57 | Exact output with threads=2 |
+| DuckDB 8 threads | 722.49 | 490.78 | Exact output with threads=8 |
+| fq | 322.18 | 393.20 | Exact output |
+| fx | 344.71 | 374.20 | Exact output |
+| jdx | 62.07 | 133.96 | Exact output |
+| jello | 169.83 | 214.34 | Exact output |
+| jg | 18.68 | 65.56 | Exact output |
+| jj | 12.15 | 68.02 | Exact output |
+| jp | 223.86 | 272.17 | Exact output |
+| jql | 28.98 | 141.22 | Exact output |
+| jsift | 66.95 | 64.79 | Exact output |
+| logq | 40.35 | 71.59 | Exact output |
+| mlr | 329.60 | 221.08 | Exact output |
+| polars | 488.87 | 452.45 | Exact output |
+| qq | 156.79 | 349.16 | Exact output |
+| qsv | 253.17 | 388.65 | Verified native framing |
+| SuperDB | 218.62 | 614.31 | Exact output |
 | tq | — | — | Failed · Command failed |
-| tq (128 MiB) | 83.57 | 159.05 | Exact output with --max-token-bytes 134217728 |
-| trdsql | 406.28 | 398.62 | Exact output |
-| yq | 244.72 | 526.39 | Exact output |
+| tq (128 MiB) | 80.26 | 158.71 | Exact output with --max-token-bytes 134217728 |
+| trdsql | 398.71 | 398.71 | Exact output |
+| yq | 246.42 | 526.64 | Exact output |
 
 </details>
 
@@ -432,9 +432,9 @@ rjaq -c .usage.total_tokens < wide64.json
 
 | Tool | Wall time (ms) | Peak RSS (MiB) | Outcome |
 |---|---:|---:|---|
-| rjaq | 21.89 | 2.35 | Exact output |
-| dasel | 189.73 | 393.29 | Exact output |
-| dsq | 1058.76 | 977.27 | Verified native framing |
+| rjaq | 19.81 | 2.35 | Exact output |
+| dasel | 185.93 | 393.54 | Exact output |
+| dsq | 387.39 | 837.79 | Verified native framing |
 | sq | — | — | Failed · Command failed |
 
 </details>
