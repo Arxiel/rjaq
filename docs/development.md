@@ -147,9 +147,13 @@ fields and model definitions. Pure formatting and function body edits do
 not require a new baseline. `core` checks the proofs and runs the tests.
 
 Required `checks` also compares the fraction of production functions with
-`ensures` in the tested merge against the PR's exact base. The rule covers
-queue PRs too. A push to `main` uses the previous tip. A manual run uses
-the first parent. Missing history or mismatched parents fail the check.
+`ensures` in the tested merge against its first parent, including queue PRs.
+The checkout must match the event commit and the second parent must match
+the PR head. If the event reports an older base, verify it is the unique
+merge base of both parents. A shallow checkout fetches the pinned commit
+history into a temporary repository for this check. Missing history or a
+mismatch fails the check. A push to `main` uses the previous tip. A manual
+run uses the first parent.
 For example, 66/1109 and 66/1110 both display as 5.95%, but the latter
 is smaller. Adding clauses to one function still counts it once.
 Refreshing the declaration baseline cannot clear a decrease. Specify a
