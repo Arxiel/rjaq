@@ -1459,33 +1459,46 @@ class AgentCLI(unittest.TestCase):
             p = run(self.program, ["--json-errors", *flags, query], data)
             self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
 
-    def test_group_cap_boundaries_and_input_priority(self):
+    def test_distinct_group_limit_and_input_priority(self):
+        query = "group_by(.) | map(length)"
+        for budget in ([], ["--max-group-bytes", "128"]):
+            args = ["--json-errors", "-cs", *budget, "--max-groups"]
+            # At the cap, both the last key and an earlier key must still match.
+            for limit, data, expected in [
+                ("0", b"", b"[]\n"),
+                ("1", b"1 1\n", b"[2]\n"),
+                ("2", b"2 1 2\n", b"[1,2]\n"),
+            ]:
+                p = run(self.program, [*args, limit, query], data)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+            for data, details in [
+                (b"1 1 2\n", dict(category="evaluation", code="group_limit_exceeded",
+                                  message="streaming group limit exceeded (--max-groups 1)")),
+                (b"1 2 [1,]\n", dict(category="input", code="invalid_input", line=1, byte=7,
+                                     message="input starting at line 1: expected JSON value at byte 7")),
+            ]:
+                p = run(self.program, [*args, "1", query], data)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", file="<stdin>", status=5, **details))
+
+    def test_group_cap_unbounded_zero_and_below_limit(self):
         query = "group_by(.) | map(length)"
         for budget in ([], ["--max-group-bytes", "1024"]):
-            for cap, data, output, code in [
-                (None, b"1 2", b"[1,1]\n", None),
-                ("0", b"", b"[]\n", None),
-                ("0", b"1", b"", "group_limit_exceeded"),
-                ("2", b"1 1", b"[2]\n", None),
-                ("1", b"1 1", b"[2]\n", None),
-                ("1", b"1 1 2", b"", "group_limit_exceeded"),
-                ("1", b"1 2 [1,]", b"", "invalid_input"),
+            for cap, data, output in [
+                (None, b"1 2", b"[1,1]\n"),
+                ("0", b"1", b""),
+                ("2", b"1 1", b"[2]\n"),
             ]:
                 limit = [] if cap is None else ["--max-groups", cap]
                 with self.subTest(budget=budget, cap=cap, data=data):
                     p = run(self.program, ["--json-errors", "-cs", *budget, *limit, query], data)
-                    self.assertEqual((p.returncode, p.stdout), (5 if code else 0, output))
-                    if code is None:
-                        self.assertEqual(p.stderr, b"")
-                        continue
-                    event = json.loads(p.stderr)
-                    category = "input" if code == "invalid_input" else "evaluation"
-                    self.assertEqual((event["category"], event["code"]), (category, code))
-                    if code == "invalid_input":
-                        self.assertEqual((event["line"], event["byte"]), (1, 7))
+                    self.assertEqual((p.returncode, p.stdout), (5 if cap == "0" else 0, output))
+                    if cap == "0":
+                        self.assertEqual(json.loads(p.stderr), dict(
+                            kind="diagnostic", file="<stdin>", status=5, category="evaluation",
+                            code="group_limit_exceeded", message="streaming group limit exceeded (--max-groups 0)"))
                     else:
-                        self.assertEqual(event["message"],
-                                         f"streaming group limit exceeded (--max-groups {cap})")
+                        self.assertEqual(p.stderr, b"")
 
     def test_single_row_byte_boundary(self):
         query = "group_by(.) | length"
