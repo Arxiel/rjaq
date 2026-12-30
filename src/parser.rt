@@ -135,25 +135,7 @@ fn word(b: u8) -> bool
     ensures after_underscore { 95 < b → b < 97 → result ≡ false }
     ensures after_lower { 122 < b → result ≡ false }
 {
-    if b < 48 {
-        false
-    } else if b <= 57 {
-        true
-    } else if b < 65 {
-        false
-    } else if b <= 90 {
-        true
-    } else if b < 95 {
-        false
-    } else if b == 95 {
-        true
-    } else if b < 97 {
-        false
-    } else if b <= 122 {
-        true
-    } else {
-        false
-    }
+    b.is_ascii_alphanumeric() || b == b'_'
 }
 
 #[test]
@@ -163,6 +145,7 @@ fn parser_word_accepts_exact_ascii_set() {
         assert_eq!(word(b), expected);
     }
 }
+
 fn guard(depth: usize) -> Parsed<()> {
     if depth >= MAX_DEPTH {
         Err("filter nesting limit exceeded".to_string())
