@@ -5,6 +5,8 @@ src/aggregate.rt	impl Plan::sums_array_lengths	0	2	1	a790e6cb05ea2006454ae7d923d
 src/aggregate/budget.rt	allowance	0	4	1	234b09648115cc35ac3812c0c1265953af3146527a0ec3396a29ac7daf87047f
 src/aggregate/budget.rt	buffer_capacity	0	3	1	aeee13e19079852ca3089a42e6c965c25417b2955ff45eaa66689b3ca4f83b01
 src/aggregate/budget.rt	update	0	5	1	9271e4b93db1837c1dbabf201b76303931e90abb1e521a04cfd3e29273328411
+src/aggregate/failure.rt	impl Failure::coded	0	3	1	1a7cc132016569b5298cc92a289dc388d5172f3f2edbcf5c64ea3bb04c91339d
+src/aggregate/group_index.rt	check_room	0	3	1	685c268883808cd083ad3804f20f8ee58a316563d97484ffc4c1b88bc4af2532
 src/aggregate/group_index.rt	within_limit	0	2	1	c13101c1d58833cb57100239964571d41f443b5c3191ad595b2ee81f068b941f
 src/aggregate/groups.rt	impl Grouping::array_result	0	1	1	b33c68c96bbbe7a6bac7b09adb76f33191f22bdacc4cad7ba8255b098fff5a29
 src/aggregate/groups.rt	impl Grouping::counts_rows	0	2	1	bd799a34235fed21f099759a3e6fab82a8eced4180919652268add8e7069bea7
@@ -61,6 +63,7 @@ src/cli_formats/text.rt	item	0	1	1	806616133601d55aaaac109b708458294f7d9ee78f3f6
 src/cli_formats/text/scalar_rules.rt	extend	0	6	1	85db660924b275afc8efb427591525dc2143827387c7197b312ace96c695dd77
 src/cli_formats/text/scalar_rules.rt	indent	0	7	1	a5d3753d7e617099c327f63b8cb4c6e08a2ee6540e5df18b5bafc9c4faff0387
 src/cli_formats/text/scalar_rules.rt	reject_radix_sign	0	3	1	f6c4c10ab75412b2c06a408324e33fcca79a24c18a5a0843ea2f51c9e0c95cd5
+src/cli_formats/text/toml_lines.rt	quote_run	0	4	1	8824208f53899830984d6b5891778fa5177c28cfec47e8d94f3e37e4df24481a
 src/cli_formats/text/yaml_stream.rt	starts_next_document	0	5	1	6446411839751474fc317325290b1c4abbbc9feeef19f4f12e0c259f4e7ea28a
 src/cli_formats/xml.rt	name_extra	0	1	1	a83745b00a5025b52bf2a39b6b384a6c3aaf25e7cd19ff29f794d039a51322a4
 src/cli_formats/xml.rt	name_start	0	1	1	831e3cdc147e75b32feb4b093ebb1cd7d547d3c05fd5f45102ad8c03eaec0db4
@@ -73,6 +76,7 @@ src/eval/calls.rt	halt_range	0	3	1	c0514ec2db62db5193834ee9702bc4ff051721de9fa0c
 src/eval/fold.rt	stream_sum	0	2	1	ff6fbd86c5f4fa6d2a249df439ff7e2fb697573434eb8f1aa51438479283e16a
 src/eval/paths.rt	offset	0	5	1	3acb8d99bdddf0cdd36518b5f5c07ad21fae829fb0e8ffb309aac741796f2c08
 src/index.rt	clamp	0	5	1	6cc0d84f44f75f85dc37a0f415c1c4c8b99d49e744b663c28c2275a0d1659aeb
+src/index.rt	impl Slice::range	0	5	1	f7b7fa41f2e7ab89e949cc656b14eec230307b17ca549314e9f1d92d96ddbf43
 src/index.rt	increment	0	4	1	442c4b976d3ab3b132bebe336cb8c0a381b972e420c83b1dee4943300c11c262
 src/index.rt	offset	0	6	1	438754759e1ad05aba334916ff1a66839adf649d5d9bd9f8396f6882d76c317a
 src/json.rt	impl < S : Source > Reader < S >::embedded	0	1	1	d47926cc7186e81c279845412ca5d5312e058058f65515ec5b28cbfed799ff06

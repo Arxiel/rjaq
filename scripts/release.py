@@ -441,7 +441,12 @@ def check_upgrade_report(data, identity, old_inventory, new_inventory, changes):
     def unique(pairs):
         return unique_fields(pairs, "upgrade.json duplicate field")
 
-    report = json.loads(data, object_pairs_hook=unique)
+    # json.loads on bytes also accepts a BOM and detects UTF-16/32.
+    try:
+        text = data if isinstance(data, str) else data.decode("utf-8")
+        report = json.loads(text, object_pairs_hook=unique)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError("upgrade.json expected UTF-8 JSON without a BOM") from error
     require(isinstance(report, dict), "upgrade.json expected an object")
     rows = report.pop("cases", None)
     cases = UPGRADE_CASES
