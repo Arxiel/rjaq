@@ -16,6 +16,10 @@
   异常退出。`$ENV` 和 `env` 只跳过该变量。
 - 使用 `--max-group-bytes` 时，分组条件计数现在可以回收落盘输出的写缓冲。
   修复了部分情况下提高预算反而触发 `group_budget_exceeded` 的问题。
+  输入和落盘目录同时有误时，脚本应处理实际报告的首个错误。
+  在[五键测试](tests/spill.py)中，预算为 416–422 字节时，rjaq 现在会在落盘前
+  读到格式错误的末行，退出码为 5（`invalid_input`）。此前会先因目录不存在
+  以状态码 2（`spill_io_error`）退出。
   使用 `--no-spill` 时，[三键示例](https://github.com/Constantine3/rjaq/issues/686)在 345–385 字节下仍以状态码 5 退出。
   诊断从 `spill_disabled` 变为 `group_budget_exceeded`。在 72–271 字节下变化方向相反。
   按错误码分支的脚本请兼容两者。64 KiB 下两版均成功，

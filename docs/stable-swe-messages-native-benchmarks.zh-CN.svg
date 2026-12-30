@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1008" width="960" height="1008" role="img" aria-labelledby="title desc">
+<title id="title">统计 SWE-smith 消息数 · 原生等价查询 · 文件路径 · 候选版 · 2026-12-30</title>
+<desc id="desc">对数刻度 · 圆点为中位数，线段为最小值至最大值。越靠左越好。 18 项通过，另 5 项见结果表</desc>
+<style>
+text { font: 18px system-ui, "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums; fill: #252421 }
+.paper { fill: #faf9f5; stroke: #ded9d1 }
+.band { fill: #f2efe9 } .rule { stroke: #e2ded6 }
+.heading { font-size: 17px; font-weight: 600 }
+.tool { font-family: ui-monospace, "Liberation Mono", monospace }
+.name, .focus { font-weight: 700 }
+.detail, .unit, .foot { fill: #615c55; font-size: 16px }
+.foot { font-size: 15px }
+.focus { fill: #8f472f }
+.track, .bar { stroke-linecap: round; stroke-width: 9 }
+.track { stroke: #f1ede7 } .bar { stroke: #86817a } .accent { stroke: #b8745d }
+.icon { fill: none; stroke: #8f472f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+@media (max-width: 600px) {
+  text { font-family: Arial, "Liberation Sans", "Noto Sans CJK SC", sans-serif; font-size: 23px }
+  .heading, .name, .unit, .detail { font-size: 20px }
+  .foot { font-size: 18px }
+}
+@media (prefers-color-scheme: dark) {
+  text { fill: #f6f3ed } .paper { fill: #1e1c1a; stroke: #48433f }
+  .band { fill: #2b2724 } .rule { stroke: #403b36 }
+  .detail, .unit, .foot { fill: #bfb8af } .icon { stroke: #d9957e }
+  .focus { fill: #efb8a4 }
+  .track { stroke: #37322d } .bar { stroke: #9e978f } .accent { stroke: #d9957e }
+}
+</style>
+<style>
+.grid { stroke: #ded9d1; stroke-dasharray: 3 5 }
+.interval { stroke: #526a77; stroke-width: 3; stroke-linecap: round }
+.point { fill: #526a77 }
+.interval.selected { stroke: #a73f1d }
+.point.selected { fill: #a73f1d }
+@media (prefers-color-scheme: dark) {
+  .grid { stroke: #595753 }
+  .interval { stroke: #a9c8d4 } .point { fill: #a9c8d4 }
+  .interval.selected { stroke: #ffb18e } .point.selected { fill: #ffb18e }
+}
+</style>
+<rect class="paper" x=".5" y=".5" width="959" height="1007" rx="14"/>
+<text x="24" y="37" class="name" text-anchor="start">统计 SWE-smith 消息数</text>
+<text x="936" y="37" class="foot" text-anchor="end">候选版 · 2026-12-30</text>
+<text x="24" y="69" class="detail" text-anchor="start">原生等价查询 · 文件路径</text>
+<text x="24" y="112" class="heading" text-anchor="start">工具</text>
+<text x="254" y="112" class="heading" text-anchor="start">耗时 (ms)</text>
+<text x="254.0" y="143" class="unit" text-anchor="middle">100</text>
+<path class="grid" d="M254.0 155V952"/>
+<text x="329.33" y="143" class="unit" text-anchor="middle">1000</text>
+<path class="grid" d="M329.33 155V952"/>
+<text x="404.67" y="143" class="unit" text-anchor="middle">10000</text>
+<path class="grid" d="M404.67 155V952"/>
+<text x="480.0" y="143" class="unit" text-anchor="middle">100000</text>
+<path class="grid" d="M480.0 155V952"/>
+<text x="620" y="112" class="heading" text-anchor="start">峰值常驻内存 (MiB)</text>
+<text x="620.0" y="143" class="unit" text-anchor="middle">1</text>
+<path class="grid" d="M620.0 155V952"/>
+<text x="733.0" y="143" class="unit" text-anchor="middle">100</text>
+<path class="grid" d="M733.0 155V952"/>
+<text x="846.0" y="143" class="unit" text-anchor="middle">10000</text>
+<path class="grid" d="M846.0 155V952"/>
+<text x="24" y="188" class="tool focus" text-anchor="start">rjaq</text>
+<g><title>耗时 · 347.59 ms (346.59–350.69)</title><path class="interval selected" d="M294.67 182H295.05"/><circle class="point selected" cx="294.76" cy="182" r="5.5"/></g>
+<text x="574" y="188" class="focus" text-anchor="end">347.59</text>
+<g><title>峰值常驻内存 · 2.60 MiB (2.60–2.60)</title><path class="interval selected" d="M643.46 182H643.46"/><circle class="point selected" cx="643.46" cy="182" r="5.5"/></g>
+<text x="940" y="188" class="focus" text-anchor="end">2.60</text>
+<text x="24" y="232" class="tool" text-anchor="start">dsq</text>
+<g><title>耗时 · 30064.51 ms (30019.06–30086.46)</title><path class="interval" d="M440.63 226H440.70"/><circle class="point" cx="440.68" cy="226" r="5.5"/></g>
+<text x="574" y="232" class="" text-anchor="end">30064.51</text>
+<g><title>峰值常驻内存 · 2295.46 MiB (2188.59–3059.12)</title><path class="interval" d="M808.72 226H816.94"/><circle class="point" cx="809.89" cy="226" r="5.5"/></g>
+<text x="940" y="232" class="" text-anchor="end">2295.46</text>
+<text x="24" y="276" class="tool" text-anchor="start">DuckDB 1 线程</text>
+<g><title>耗时 · 1248.40 ms (1229.21–1285.13)</title><path class="interval" d="M336.09 270H337.54"/><circle class="point" cx="336.59" cy="270" r="5.5"/></g>
+<text x="574" y="276" class="" text-anchor="end">1248.40</text>
+<g><title>峰值常驻内存 · 298.14 MiB (297.34–298.21)</title><path class="interval" d="M759.74 270H759.81"/><circle class="point" cx="759.80" cy="270" r="5.5"/></g>
+<text x="940" y="276" class="" text-anchor="end">298.14</text>
+<text x="24" y="320" class="tool" text-anchor="start">DuckDB 2 线程</text>
+<g><title>耗时 · 904.31 ms (893.02–917.02)</title><path class="interval" d="M325.63 314H326.50"/><circle class="point" cx="326.04" cy="314" r="5.5"/></g>
+<text x="574" y="320" class="" text-anchor="end">904.31</text>
+<g><title>峰值常驻内存 · 345.22 MiB (344.50–375.73)</title><path class="interval" d="M763.35 314H765.48"/><circle class="point" cx="763.40" cy="314" r="5.5"/></g>
+<text x="940" y="320" class="" text-anchor="end">345.22</text>
+<text x="24" y="364" class="tool" text-anchor="start">DuckDB 8 线程</text>
+<g><title>耗时 · 682.76 ms (677.71–688.68)</title><path class="interval" d="M316.61 358H317.13"/><circle class="point" cx="316.85" cy="358" r="5.5"/></g>
+<text x="574" y="364" class="" text-anchor="end">682.76</text>
+<g><title>峰值常驻内存 · 779.71 MiB (778.11–785.89)</title><path class="interval" d="M783.34 358H783.59"/><circle class="point" cx="783.39" cy="358" r="5.5"/></g>
+<text x="940" y="364" class="" text-anchor="end">779.71</text>
+<text x="24" y="408" class="tool" text-anchor="start">fq</text>
+<g><title>耗时 · 4740.21 ms (4641.91–4747.22)</title><path class="interval" d="M379.56 402H380.29"/><circle class="point" cx="380.24" cy="402" r="5.5"/></g>
+<text x="574" y="408" class="" text-anchor="end">4740.21</text>
+<g><title>峰值常驻内存 · 3121.49 MiB (2509.41–3122.06)</title><path class="interval" d="M812.08 402H817.44"/><circle class="point" cx="817.43" cy="402" r="5.5"/></g>
+<text x="940" y="408" class="" text-anchor="end">3121.49</text>
+<text x="24" y="452" class="tool" text-anchor="start">fx</text>
+<g><title>耗时 · 3733.89 ms (3689.35–3839.41)</title><path class="interval" d="M372.04 446H373.35"/><circle class="point" cx="372.44" cy="446" r="5.5"/></g>
+<text x="574" y="452" class="" text-anchor="end">3733.89</text>
+<g><title>峰值常驻内存 · 2534.21 MiB (2082.65–2543.71)</title><path class="interval" d="M807.50 446H812.41"/><circle class="point" cx="812.32" cy="446" r="5.5"/></g>
+<text x="940" y="452" class="" text-anchor="end">2534.21</text>
+<text x="24" y="496" class="tool" text-anchor="start">jello</text>
+<g><title>耗时 · 994.23 ms (987.40–1004.01)</title><path class="interval" d="M328.92 490H329.46"/><circle class="point" cx="329.14" cy="490" r="5.5"/></g>
+<text x="574" y="496" class="" text-anchor="end">994.23</text>
+<g><title>峰值常驻内存 · 25.97 MiB (25.88–26.05)</title><path class="interval" d="M699.83 490H699.99"/><circle class="point" cx="699.92" cy="490" r="5.5"/></g>
+<text x="940" y="496" class="" text-anchor="end">25.97</text>
+<text x="24" y="540" class="tool" text-anchor="start">jg</text>
+<g><title>耗时 · 1154.97 ms (1114.78–1173.98)</title><path class="interval" d="M332.89 534H334.58"/><circle class="point" cx="334.05" cy="534" r="5.5"/></g>
+<text x="574" y="540" class="" text-anchor="end">1154.97</text>
+<g><title>峰值常驻内存 · 3.17 MiB (2.93–3.35)</title><path class="interval" d="M646.34 534H649.68"/><circle class="point" cx="648.32" cy="534" r="5.5"/></g>
+<text x="940" y="540" class="" text-anchor="end">3.17</text>
+<text x="24" y="584" class="tool" text-anchor="start">logq</text>
+<g><title>耗时 · 2688.11 ms (2662.05–2848.52)</title><path class="interval" d="M361.37 578H363.58"/><circle class="point" cx="361.68" cy="578" r="5.5"/></g>
+<text x="574" y="584" class="" text-anchor="end">2688.11</text>
+<g><title>峰值常驻内存 · 525.88 MiB (524.52–528.51)</title><path class="interval" d="M773.67 578H773.85"/><circle class="point" cx="773.73" cy="578" r="5.5"/></g>
+<text x="940" y="584" class="" text-anchor="end">525.88</text>
+<text x="24" y="628" class="tool" text-anchor="start">mlr</text>
+<g><title>耗时 · 3202.06 ms (3187.99–3215.01)</title><path class="interval" d="M367.26 622H367.54"/><circle class="point" cx="367.41" cy="622" r="5.5"/></g>
+<text x="574" y="628" class="" text-anchor="end">3202.06</text>
+<g><title>峰值常驻内存 · 710.09 MiB (676.82–721.44)</title><path class="interval" d="M779.92 622H781.49"/><circle class="point" cx="781.10" cy="622" r="5.5"/></g>
+<text x="940" y="628" class="" text-anchor="end">710.09</text>
+<text x="24" y="672" class="tool" text-anchor="start">polars</text>
+<g><title>耗时 · 388.35 ms (385.84–400.35)</title><path class="interval" d="M298.18 666H299.38"/><circle class="point" cx="298.39" cy="666" r="5.5"/></g>
+<text x="574" y="672" class="" text-anchor="end">388.35</text>
+<g><title>峰值常驻内存 · 477.07 MiB (474.50–494.25)</title><path class="interval" d="M771.21 666H772.21"/><circle class="point" cx="771.34" cy="666" r="5.5"/></g>
+<text x="940" y="672" class="" text-anchor="end">477.07</text>
+<text x="24" y="716" class="tool" text-anchor="start">qq</text>
+<g><title>耗时 · 18789.00 ms (18750.06–18828.74)</title><path class="interval" d="M425.23 710H425.37"/><circle class="point" cx="425.30" cy="710" r="5.5"/></g>
+<text x="574" y="716" class="" text-anchor="end">18789.00</text>
+<g><title>峰值常驻内存 · 1286.64 MiB (1286.16–1286.66)</title><path class="interval" d="M795.68 710H795.68"/><circle class="point" cx="795.68" cy="710" r="5.5"/></g>
+<text x="940" y="716" class="" text-anchor="end">1286.64</text>
+<text x="24" y="760" class="tool" text-anchor="start">qsv</text>
+<g><title>耗时 · 121.59 ms (115.07–125.15)</title><path class="interval" d="M258.59 754H261.34"/><circle class="point" cx="260.40" cy="754" r="5.5"/></g>
+<text x="574" y="760" class="" text-anchor="end">121.59</text>
+<g><title>峰值常驻内存 · 478.02 MiB (460.37–479.33)</title><path class="interval" d="M770.47 754H771.46"/><circle class="point" cx="771.39" cy="754" r="5.5"/></g>
+<text x="940" y="760" class="" text-anchor="end">478.02</text>
+<text x="24" y="804" class="tool" text-anchor="start">SuperDB</text>
+<g><title>耗时 · 599.03 ms (583.94–608.55)</title><path class="interval" d="M311.73 798H313.08"/><circle class="point" cx="312.57" cy="798" r="5.5"/></g>
+<text x="574" y="804" class="" text-anchor="end">599.03</text>
+<g><title>峰值常驻内存 · 1820.94 MiB (1781.51–1934.68)</title><path class="interval" d="M803.67 798H805.69"/><circle class="point" cx="804.21" cy="798" r="5.5"/></g>
+<text x="940" y="804" class="" text-anchor="end">1820.94</text>
+<text x="24" y="848" class="tool" text-anchor="start">tq</text>
+<g><title>耗时 · 894.57 ms (890.95–903.06)</title><path class="interval" d="M325.56 842H326.00"/><circle class="point" cx="325.69" cy="842" r="5.5"/></g>
+<text x="574" y="848" class="" text-anchor="end">894.57</text>
+<g><title>峰值常驻内存 · 638.67 MiB (638.59–638.90)</title><path class="interval" d="M778.50 842H778.51"/><circle class="point" cx="778.50" cy="842" r="5.5"/></g>
+<text x="940" y="848" class="" text-anchor="end">638.67</text>
+<text x="24" y="892" class="tool" text-anchor="start">trdsql</text>
+<g><title>耗时 · 3359.54 ms (3341.17–3381.98)</title><path class="interval" d="M368.80 886H369.20"/><circle class="point" cx="368.98" cy="886" r="5.5"/></g>
+<text x="574" y="892" class="" text-anchor="end">3359.54</text>
+<g><title>峰值常驻内存 · 248.34 MiB (188.79–269.74)</title><path class="interval" d="M748.59 886H757.35"/><circle class="point" cx="755.32" cy="886" r="5.5"/></g>
+<text x="940" y="892" class="" text-anchor="end">248.34</text>
+<text x="24" y="936" class="tool" text-anchor="start">yq</text>
+<g><title>耗时 · 4072.04 ms (4037.80–4078.41)</title><path class="interval" d="M375.00 930H375.32"/><circle class="point" cx="375.27" cy="930" r="5.5"/></g>
+<text x="574" y="936" class="" text-anchor="end">4072.04</text>
+<g><title>峰值常驻内存 · 1900.05 MiB (1875.96–1941.78)</title><path class="interval" d="M804.94 930H805.78"/><circle class="point" cx="805.25" cy="930" r="5.5"/></g>
+<text x="940" y="936" class="" text-anchor="end">1900.05</text>
+<path class="rule" d="M24 956H936"/>
+<text x="24" y="988" class="foot" text-anchor="start">对数刻度 · 圆点为中位数，线段为最小值至最大值。越靠左越好。</text>
+<text x="936" y="988" class="foot" text-anchor="end">18 项通过，另 5 项见结果表</text>
+</svg>

@@ -17,6 +17,11 @@ where you can download the binaries and checksums. Dates are in UTC.
 - With `--max-group-bytes`, grouped conditional counts can now reclaim the
   write buffer for spilled output. This fixes cases where raising the limit
   caused `group_budget_exceeded`.
+  When both the input and spill directory are invalid, scripts should
+  handle the first error reported. In the [five-key test](tests/spill.py),
+  at 416–422 bytes rjaq now reaches the malformed last row and exits 5
+  (`invalid_input`) before trying to spill. The previous release exited 2
+  (`spill_io_error`) on the missing directory.
   With `--no-spill`, the [three-key example](https://github.com/Constantine3/rjaq/issues/686) still exits 5 at
   345–385 bytes. Its diagnostic changes from `spill_disabled` to
   `group_budget_exceeded`. At 72–271 bytes the change goes the other way.

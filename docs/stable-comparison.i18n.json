@@ -8,8 +8,56 @@
     "path": [
       "Benchmark comparison [1]"
     ],
-    "en": "8ab6fa7c3dddad7cd3b8a7085f320620a2657d8847efbfd2733dc2cda811e2d2",
-    "zh-CN": "df131f33951db422eb9b9abbdaecdd789af68983e7a33f1e768f3e3194824ef9"
+    "en": "cad6e815fb0763cce6101bc75572dceb9db9b725c78bd3471c584a303943a0af",
+    "zh-CN": "2b4070c172269f3a51eb347fd7f258c474d8929d00481c847bb881ba73281be3"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Count SWE-smith messages [1]"
+    ],
+    "en": "812fa943ef7d265beada8d2e999ae23b5b8934ea51c3e92542e0595d61194d2b",
+    "zh-CN": "2cfc9ad6378a6754cd2eabb6bcd9d1989bda4a37565d449d52240ed6c0f1667a"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Group SWE-smith attempts by model [1]"
+    ],
+    "en": "70f99b188b0a980d053ede3629eb0dfce8b4d49923cc764c1612b2632a5409f8",
+    "zh-CN": "3acf9eba2890c8afc4e3a7d42da3d08307298cd6ac3bd17f28474b2d1622624b"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Count BFCL turns [1]"
+    ],
+    "en": "5e20f240df2acf1b1c75ac331f3b562a07b1701ff21d88fe0a840b0d08038577",
+    "zh-CN": "a6b594c7ca14f20e0180f3ff52dee95a41d64ec4b7ed5c5ce7fb6f53951cf02a"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Project JSONL token counts [1]"
+    ],
+    "en": "9e691958177b2ce1be5dcef108d98cf9654290195375f5e3ef4942e6a39d9301",
+    "zh-CN": "fc5501c680b3899acef5c006f6d7e2921546740c04684d3e87b5ec12e3fcb667"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Skip a 64 MiB trailing field [1]"
+    ],
+    "en": "0e3a3b484263e99ec844987852d2bb89ff1c82dc81961e918850e46b15001b7f",
+    "zh-CN": "58cc1ce39ea0f2bbc03d9dbd5865aa1d83e8183cce2ae7880c114bf8fe146127"
+  },
+  {
+    "path": [
+      "Benchmark comparison [1]",
+      "Reproduce this comparison [1]"
+    ],
+    "en": "7288289142b46a89466af4cea89f1fc19e2adfe9aba5dfafdfdd26c04aa3b758",
+    "zh-CN": "91cb63d9dff6671e876dc70239dddd3bba96d0da8ffd1c4ed5d0d9ee87247cf2"
   },
   {
     "path": [
