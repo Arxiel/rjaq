@@ -1025,6 +1025,81 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(sorted(os.listdir(tmp)), ["out.json", "pipe"])
 
 
+    @unittest.skipUnless(sys.platform == "linux", "Linux byte arguments")
+    def test_non_utf8_arguments(self):
+        def disable_core():
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+        program = os.path.abspath(self.program) if os.path.dirname(self.program) else self.program
+        with tempfile.TemporaryDirectory() as tmp:
+            def invoke(args, data=b""):
+                return subprocess.run([program, *args], cwd=tmp, input=data,
+                                      capture_output=True, timeout=5, preexec_fn=disable_core)
+
+            def files():
+                return {p.name: (p.stat().st_ino, p.read_bytes()) for p in Path(tmp).iterdir()}
+
+            # Lossy decoding would select a different, existing file.
+            bad = b"row-\xff.json"
+            valid = {"row-\ufffd.json": b"37\n", "雪.json": b"41\n", "a\nb.json": b"43\n"}
+            csv = b"1,2\n"
+            bad_csv = b"row-\xff.csv"
+            good_csv = "row-\ufffd.csv".encode()
+            fixtures = {**valid, os.fsdecode(bad): b"23\n", "in.json": b"47\n",
+                        os.fsdecode(bad_csv): csv, os.fsdecode(good_csv): csv}
+            for name, data in fixtures.items():
+                Path(tmp, name).write_bytes(data)
+            before = files()
+            invalid = "command-line argument is not valid UTF-8"
+
+            def usage(args, message, machine, data=b""):
+                flags = [b"--json-errors"] if machine else []
+                with self.subTest(args=args, flags=flags):
+                    p = invoke(flags + args, data)
+                    self.assertEqual((p.returncode, p.stdout), (2, b""), p.stderr)
+                    if machine:
+                        self.assertEqual(len(p.stderr.splitlines()), 1)
+                        event = json.loads(p.stderr, object_pairs_hook=unique, parse_constant=invalid_constant)
+                        self.assert_diagnostic_fields(event, dict(
+                            kind="diagnostic", category="usage", status=2, message=message))
+                    else:
+                        self.assertEqual(p.stderr, f"Error: {message}\n".encode())
+                    self.assertEqual(files(), before)
+
+            for args, message in [
+                ([bad, "--json-errors"], invalid),
+                ([".", bad], invalid),
+                ([".", "--", bad], invalid),
+                (["--arg", "k", bad, "."], invalid),
+                (["--args", ".", bad], invalid),
+                (["--jsonargs", ".", bad], invalid),
+                (["--run-tests", "--json-errors", bad], invalid),
+                (["-o", bad, ".", "in.json"], invalid),
+                (["-o", "row-\ufffd.json", ".", bad], invalid),
+                (["-o", "new.json", ".", bad], invalid),
+                (["-i", ". + 1", "in.json", bad], invalid),
+                (["--bad-option", "--json-errors", bad], "unknown option: bad-option"),
+                (["--indent", "x", bad], "--indent expects an integer"),
+            ]:
+                for machine in (False, True):
+                    usage(args, message, machine)
+
+            # An invalid option value and a bad path after a valid limit
+            # reach different parts of the argument parser.
+            limit = [b"--max-row-bytes"]
+            query = [b"--from", b"csv", b"."]
+            usage(limit + [b"\xff"] + query, invalid, True, csv)
+            usage(limit + [b"bad"] + query, "--max-row-bytes expects a positive byte count", True, csv)
+            args = limit + [b"8"] + query
+            usage(args + [bad_csv], invalid, True)
+            p = invoke([b"--json-errors"] + args + [good_csv])
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"[\n  1,\n  2\n]\n", b""))
+            self.assertEqual(files(), before)
+
+            for name, data in valid.items():
+                p = invoke([".", name])
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, data, b""), name)
+
     def test_option_shaped_operands(self):
         # Global scans for mode switches can misinterpret values and filenames.
         for name in ("--version", "--capabilities"):
