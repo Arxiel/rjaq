@@ -146,6 +146,21 @@ even if the totals stay constant. The baseline also covers named `ghost`
 fields and model definitions. Pure formatting and function body edits do
 not require a new baseline. `core` checks the proofs and runs the tests.
 
+Required `checks` also compares the fraction of production functions with
+`ensures` in the tested merge against the PR's exact base. The rule covers
+queue PRs too. A push to `main` uses the previous tip. A manual run uses
+the first parent. Missing history or mismatched parents fail the check.
+For example, 66/1109 and 66/1110 both display as 5.95%, but the latter
+is smaller. Adding clauses to one function still counts it once.
+Refreshing the declaration baseline cannot clear a decrease. Specify a
+meaningful guarantee on a real caller path and test that a wrong result
+fails the proof. Compare a committed local merge with its first parent
+using two levels of history. Source-only checks still work without Git.
+
+```sh
+python3 scripts/contract_delta.py --base "$(git rev-parse HEAD^1)"
+```
+
 For a deliberate contract change, generate a proposal. `diff` exits with
 status 1 when the files differ.
 
