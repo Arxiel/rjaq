@@ -373,6 +373,44 @@ class Flags(unittest.TestCase):
         self.check(["--from", "toml", "-c"], toml, expected)
         self.check(["-c", "totoml | fromtoml"], data, expected)
 
+    def test_toml_closing_quotes(self):
+        for quote in ('"', "'"):
+            opening = "k=" + quote * 3 + "v"
+            for args in (["--from", "toml", "-c", "."], ["-Rsc", "fromtoml"]):
+                for run, ending in enumerate((quote + "x", quote * 2 + "x", "", quote, quote * 2), 1):
+                    suffix = "x" + quote * 3 if run < 3 else ""
+                    data = (opening + quote * run + suffix + "\n").encode()
+                    expected = json.dumps({"k": "v" + ending}, separators=(",", ":"))
+                    self.check(args, data, (expected + "\n").encode())
+                self.check(args, ("k=" + quote + "v" + quote + "\n").encode(), b'{"k":"v"}\n')
+                for run in range(2, 8):
+                    self.check(args, ("k=" + quote + "v" + quote * run + "\n").encode(), status=5)
+
+    def test_toml_excess_quotes_preserve_input(self):
+        for quote in (b'"', b"'"):
+            for run in (6, 7):
+                source = b"k=" + quote * 3 + b"v" + quote * run + b"\n"
+                for args, category in ((["--from", "toml", "."], "input"), (["-Rs", "fromtoml"], "evaluation")):
+                    with self.subTest(source=source, args=args), tempfile.TemporaryDirectory() as tmp:
+                        path = Path(tmp, "config.toml")
+                        path.write_bytes(source)
+                        path.chmod(0o640)
+                        before = path.stat()
+                        edit = ["-i", "--to", "toml", *args, path]
+                        for command, data, file in [(args, source, "<stdin>"), (edit, b"", str(path))]:
+                            p = subprocess.run([self.program, "--json-errors", *command],
+                                               input=data, capture_output=True, timeout=5)
+                            self.assertEqual((p.returncode, p.stdout), (5, b""))
+                            expected = dict(kind="diagnostic", status=5, file=file, category=category,
+                                            message="too many quotes closing a TOML string")
+                            if category == "input":
+                                expected["code"] = "invalid_input"
+                            self.assertEqual(json.loads(p.stderr), expected)
+                        self.assertEqual(path.read_bytes(), source)
+                        self.assertEqual(path.stat().st_mode, before.st_mode)
+                        self.assertEqual(path.stat().st_ino, before.st_ino)
+                        self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_signed_json_tokens(self):
         self.check(["-c"], b"-012 -00 012 +012 -0.12 -0e1", b"-12\n0\n12\n12\n-0.12\n-0e1\n")
         self.check(["-cs", "."], b"-042", b"[-42]\n")
