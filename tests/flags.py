@@ -1397,6 +1397,7 @@ class Flags(unittest.TestCase):
             ('.c=[{"comment":"valid"},{"comment":"bad--dash"}]',
              "invalid XML comment content"),
             (r'.a={title:"a\u0001b"}', "invalid XML character"),
+            (r'.c=["valid", "a\ufffeb"]', "invalid XML character"),
         ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
