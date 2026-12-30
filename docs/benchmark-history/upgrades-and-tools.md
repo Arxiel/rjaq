@@ -151,6 +151,21 @@ For fixed paths in JSON event streams, see the
 [subtree survey](../ai-benchmarks.md#other-readers-on-the-subtree-workload) for the distinction
 between column projection, ordered path events and recovery after an error.
 
+On 2026-12-29 we [checked the release sources and ran untimed probes](../benchmarks/peer-review-2026-12-29.json).
+We updated jello and sq and retained the DuckDB thread controls.
+[SuperDB](https://github.com/superdb/super/blob/b57661b49662d9ccc352f0d2940d082e905451ed/book/src/command/input.md#L23-L32)
+matched the expected bytes on each file using native queries and compact JSON.
+Missing fields and truncated input behaved differently from rjaq.
+
+[flatjsonl](https://github.com/vearutop/flatjsonl/blob/af23716c5a658284a90333fb240582717eaacb01/README.md#L333-L336)
+matched the projected values but still wrote [status messages](https://github.com/vearutop/flatjsonl/blob/af23716c5a658284a90333fb240582717eaacb01/flatjsonl/processor.go#L548-L550)
+to stderr with progress disabled. The wide record also needed a larger buffer.
+We left these projections unranked. Extracting a column alone cannot produce
+the required totals or grouped counts.
+
+jqp and jless are interactive. gron outputs assignments, jonq delegates to jq,
+and PyYAML is a library. The survey lists tools without a verified runtime separately.
+
 ### Completed comparison of raw line status
 
 On 2026-12-26 we checked a Linux script that accepts `ready` with LF or

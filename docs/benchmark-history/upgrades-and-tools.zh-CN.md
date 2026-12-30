@@ -133,6 +133,20 @@ done
 对于 JSON 事件流中的固定路径，[子树调研](../ai-benchmarks.zh-CN.md#其他读取工具执行子树任务的表现)
 介绍了列投影、有序路径事件和出错后恢复之间的区别。
 
+2026-12-29，我们[核对了发布来源并进行了不计时的验证](../benchmarks/peer-review-2026-12-29.json)。
+我们更新了 jello 和 sq，保留了 DuckDB 不同线程数的对照。
+[SuperDB](https://github.com/superdb/super/blob/b57661b49662d9ccc352f0d2940d082e905451ed/book/src/command/input.md#L23-L32)
+用原生查询直接读取各个文件，以紧凑 JSON 输出，结果与预期逐字节一致。
+遇到字段缺失或输入截断时，它的行为与 rjaq 不同。
+
+[flatjsonl](https://github.com/vearutop/flatjsonl/blob/af23716c5a658284a90333fb240582717eaacb01/README.md#L333-L336)
+提取的值与预期一致，但关闭进度显示后仍向标准错误写入[状态消息](https://github.com/vearutop/flatjsonl/blob/af23716c5a658284a90333fb240582717eaacb01/flatjsonl/processor.go#L548-L550)。
+处理长记录还需要增大缓冲区。这些投影结果不参与排名。
+单独提取一列无法算出所需的总数或分组计数。
+
+jqp 和 jless 用于交互操作。gron 输出赋值语句，jonq 调用 jq，PyYAML 是程序库。
+调研记录单独列出了未核验运行环境的工具。
+
 ### 原始行状态的完整对比
 
 2026-12-26，我们在 Linux 上检查了一个脚本。它接受以 LF 或 CRLF 结尾的 `ready`，

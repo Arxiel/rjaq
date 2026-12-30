@@ -33,7 +33,7 @@
     "files": {}
   },
   "schema": 1,
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "platform": "Linux x86-64",
   "cpu": "AMD EPYC",
   "cores": 8,
@@ -42,13 +42,13 @@
     2,
     4,
     6,
-    16,
-    18,
-    20,
-    22
+    8,
+    10,
+    12,
+    14
   ],
   "seed": 617,
   "formula_sha256": "cfbae442721455cd23a69f8fe2b7cad6c18ac7641d947cc96ac7fc9937346874",
-  "raw_sha256": "c0712561f2fd000794ff0d1323af12450a54f5829fa60c0ea17d6d92f96bf43b",
-  "tools_sha256": "489839584b5315c78ac089c1725896773e4104f76b0af24f0be8585e6eceb6b9"
+  "raw_sha256": "ca0c712fafa05e8a4c86a4b4058b14789cdb5cd7837d5b9d765813dc11e0bb98",
+  "tools_sha256": "1736f25aca68fd123751b487b50345a01efb49c1e7253a63c7524843db1b16f0"
 }
