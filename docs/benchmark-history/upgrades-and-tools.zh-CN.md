@@ -154,6 +154,25 @@ jqp 和 jless 用于交互操作。gron 输出赋值语句，jonq 调用 jq，Py
 [运行清单](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.json)记录程序和机器信息。
 [原始日志](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.jsonl)保留含预热在内的全部 960 次调用。
 
+2026-12-30，我们[复核了 28 个工具和另外 9 个项目](../benchmarks/peer-review-2026-12-30.json)。
+仅 sq 发布了新版。两个 sq 版本在 9 项不计时验证中的退出码、标准输出和
+标准错误完全一致。2 项数组计数仍排除在外。先前的计时记录保留原始工具清单。
+
+用重定向输入按模型汇总 SWE-smith 时，qj 和 jaq 在[首轮](../benchmarks/stable-repeat-2026-12-30/first.json)的
+第 3 至 5 次正式测量中都变慢了。我们保留了[全部 960 次调用](../benchmarks/stable-repeat-2026-12-30/first.jsonl)。
+在重新运行整套横评之前，我们已[决定展示复测结果](../benchmarks/stable-repeat-2026-12-30/selection.json)，
+不受排名影响。首次复测于 UTC 03:47 启动，在写出原始样本和清单前中断，
+我们于 UTC 03:52 从头重跑。两轮完整测量使用相同的工具、输入和 CPU。
+每轮数据都完整保留，未跨轮拼接样本。
+
+| 工具 | 首轮耗时范围（ms） | 复测耗时范围（ms） |
+|---|---:|---:|
+| rjaq | 354.69–356.40 | 349.09–361.18 |
+| qj | 311.10–2489.73 | 307.75–312.68 |
+| jaq | 1077.23–5510.94 | 1064.68–1084.61 |
+
+每个范围均覆盖 5 次正式测量，不含预热。
+
 ### 原始行状态的完整对比
 
 2026-12-26，我们在 Linux 上检查了一个脚本。它接受以 LF 或 CRLF 结尾的 `ready`，

@@ -2407,24 +2407,24 @@
   "sq": {
     "source": "https://github.com/neilotoole/sq",
     "project": "neilotoole/sq",
-    "tag": "v0.60.0",
-    "build": "ad2daa2e31a3b0133cf646026eb5b73fa0e1988a",
-    "commit_url": "https://github.com/neilotoole/sq/commit/ad2daa2e31a3b0133cf646026eb5b73fa0e1988a",
-    "observed_utc": "2026-12-29T13:22:58Z",
-    "release": "https://github.com/neilotoole/sq/releases/tag/v0.60.0",
+    "tag": "v0.60.1",
+    "build": "68bfe89e1da7054e5e0194c15b37f77bfe980f68",
+    "commit_url": "https://github.com/neilotoole/sq/commit/68bfe89e1da7054e5e0194c15b37f77bfe980f68",
+    "observed_utc": "2026-12-30T03:17:00Z",
+    "release": "https://github.com/neilotoole/sq/releases/tag/v0.60.1",
     "latest": "https://github.com/neilotoole/sq/releases/latest",
-    "released_utc": "2026-12-29T07:41:43Z",
-    "url": "https://github.com/neilotoole/sq/releases/download/v0.60.0/sq-0.60.0-linux-amd64.tar.gz",
-    "sha256": "0247567dde9b9796932c32c2db12540cadb34c9e664e2ac4523a787aa661d8c5",
-    "archive_sha256": "3b986483568c70c381b647c22873800fe2247c2060d43eb0d7a339802ce7c3d3",
-    "asset_listing": "https://github.com/neilotoole/sq/releases/expanded_assets/v0.60.0",
+    "released_utc": "2026-12-29T21:00:14Z",
+    "url": "https://github.com/neilotoole/sq/releases/download/v0.60.1/sq-0.60.1-linux-amd64.tar.gz",
+    "sha256": "521354497ffba04f4413b4ae6ed277bffd993990426ccd09c24a169f1356f206",
+    "archive_sha256": "405c132727ecc785d6687e03ce7ecd204deb93da2be447fc2a08d1592e54b312",
+    "asset_listing": "https://github.com/neilotoole/sq/releases/expanded_assets/v0.60.1",
     "assets": [
       {
-        "name": "sq-0.60.0-linux-amd64.tar.gz",
-        "url": "https://github.com/neilotoole/sq/releases/download/v0.60.0/sq-0.60.0-linux-amd64.tar.gz",
-        "sha256": "3b986483568c70c381b647c22873800fe2247c2060d43eb0d7a339802ce7c3d3",
-        "bytes": 56660305,
-        "published_sha256": "3b986483568c70c381b647c22873800fe2247c2060d43eb0d7a339802ce7c3d3",
+        "name": "sq-0.60.1-linux-amd64.tar.gz",
+        "url": "https://github.com/neilotoole/sq/releases/download/v0.60.1/sq-0.60.1-linux-amd64.tar.gz",
+        "sha256": "405c132727ecc785d6687e03ce7ecd204deb93da2be447fc2a08d1592e54b312",
+        "bytes": 56660699,
+        "published_sha256": "405c132727ecc785d6687e03ce7ecd204deb93da2be447fc2a08d1592e54b312",
         "member": "sq"
       }
     ],
@@ -2435,10 +2435,10 @@
     "version_args": [
       "--version"
     ],
-    "version": "v0.60.0",
-    "version_output": "sq v0.60.0",
+    "version": "v0.60.1",
+    "version_output": "sq v0.60.1",
     "files": {},
-    "build_id": "41e5c84894dc873165b385e5a3d1578df9bb3bd4",
+    "build_id": "fd25f2953cb85605c1e569c55535085c300ef1fa",
     "queries": {
       "swe-messages": {
         "args": [

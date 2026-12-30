@@ -173,6 +173,28 @@ output and 3 failed. Only exact matches received timings in the tables.
 The [manifest](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.json) identifies the executable and machine.
 The [raw log](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.jsonl) retains all 960 invocations, including warm-ups.
 
+On 2026-12-30 we [rechecked 28 tools and 9 other projects](../benchmarks/peer-review-2026-12-30.json).
+Only sq had a new release. Both sq builds gave identical exit codes, stdout and
+stderr on 9 untimed probes. The 2 array counts remain excluded.
+The earlier timed results retain their original tools.
+
+During SWE-smith grouping on redirected input, qj and jaq slowed in trials
+3 through 5 of the [first run](../benchmarks/stable-repeat-2026-12-30/first.json).
+We preserved [all 960 calls](../benchmarks/stable-repeat-2026-12-30/first.jsonl).
+Before repeating the full comparison, we [chose to display the repeat](../benchmarks/stable-repeat-2026-12-30/selection.json)
+regardless of rank. The first attempt to repeat the run began at 03:47 UTC and
+stopped before writing any raw samples or manifest. We restarted from scratch at
+03:52 UTC. Both complete runs used the same tools, inputs and CPUs. We kept each
+run intact and never combined samples from different runs.
+
+| Tool | First run range (ms) | Repeat range (ms) |
+|---|---:|---:|
+| rjaq | 354.69–356.40 | 349.09–361.18 |
+| qj | 311.10–2489.73 | 307.75–312.68 |
+| jaq | 1077.23–5510.94 | 1064.68–1084.61 |
+
+Each range covers 5 timed trials and excludes the warm-up.
+
 ### Completed comparison of raw line status
 
 On 2026-12-26 we checked a Linux script that accepts `ready` with LF or
