@@ -166,6 +166,13 @@ the required totals or grouped counts.
 jqp and jless are interactive. gron outputs assignments, jonq delegates to jq,
 and PyYAML is a library. The survey lists tools without a verified runtime separately.
 
+The separate timed comparison on 2026-12-29 used the published rjaq executable and
+[these tools](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable-tools.json).
+Of 180 entries, 153 matched the expected bytes, 20 were inapplicable, 4 had different
+output and 3 failed. Only exact matches received timings in the tables.
+The [manifest](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.json) identifies the executable and machine.
+The [raw log](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.jsonl) retains all 960 invocations, including warm-ups.
+
 ### Completed comparison of raw line status
 
 On 2026-12-26 we checked a Linux script that accepts `ready` with LF or

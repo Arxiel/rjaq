@@ -147,6 +147,13 @@ done
 jqp 和 jless 用于交互操作。gron 输出赋值语句，jonq 调用 jq，PyYAML 是程序库。
 调研记录单独列出了未核验运行环境的工具。
 
+2026-12-29 的独立计时使用当时公开下载的 rjaq 和
+[这些工具](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable-tools.json)。
+180 项中，153 项输出逐字节一致，20 项不适用，4 项输出不同，3 项运行失败。
+表格只列出输出完全一致时的耗时。
+[运行清单](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.json)记录程序和机器信息。
+[原始日志](https://github.com/Constantine3/rjaq/blob/8f7ceb33b1aa5f75acb272698345c6515fd3e58c/docs/benchmarks/stable.jsonl)保留含预热在内的全部 960 次调用。
+
 ### 原始行状态的完整对比
 
 2026-12-26，我们在 Linux 上检查了一个脚本。它接受以 LF 或 CRLF 结尾的 `ready`，
