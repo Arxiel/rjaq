@@ -10,7 +10,7 @@ For interpreter changes, [build rjaq](#build) before running the [tests](#tests)
 
 ## Build
 
-Run the commands below from the root of a `v0.18.0` checkout.
+Run the commands below from the root of a `v0.19.0` checkout.
 Use x86-64 Linux with AVX2. Install Git, GCC, [rustup](https://rustup.rs/)
 and [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. The
 [upstream bootstrap](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
@@ -22,7 +22,7 @@ machine. Rattle is a research preview and is unsuitable for production deploymen
 ./scripts/setup.sh
 export PATH="$PWD/bazel-bin:$PATH"
 rjaq --version
-# rjaq 0.18.0
+# rjaq 0.19.0
 rjaq --help
 ```
 
@@ -146,6 +146,25 @@ even if the totals stay constant. The baseline also covers named `ghost`
 fields and model definitions. Pure formatting and function body edits do
 not require a new baseline. `core` checks the proofs and runs the tests.
 
+Required `checks` also compares the fraction of production functions with
+`ensures` in the tested merge against its first parent, including queue PRs.
+The checkout must match the event commit and the second parent must match
+the PR head. If the event reports an older base, verify it is the unique
+merge base of both parents. A shallow checkout fetches the pinned commit
+history into a temporary repository for this check. Missing history or a
+mismatch fails the check. A push to `main` uses the previous tip. A manual
+run uses the first parent.
+For example, 66/1109 and 66/1110 both display as 5.95%, but the latter
+is smaller. Adding clauses to one function still counts it once.
+Refreshing the declaration baseline cannot clear a decrease. Specify a
+meaningful guarantee on a real caller path and test that a wrong result
+fails the proof. Compare a committed local merge with its first parent
+using two levels of history. Source-only checks still work without Git.
+
+```sh
+python3 scripts/contract_delta.py --base "$(git rev-parse HEAD^1)"
+```
+
 For a deliberate contract change, generate a proposal. `diff` exits with
 status 1 when the files differ.
 
@@ -261,6 +280,20 @@ The local suites cover all Unicode scalars, malformed encodings, signed
 index limits, large integers, streaming order, lazy cancellation, format
 conversion, file replacement, regexes and time zones.
 
+To review a branch sync offline, call `compare(base, candidate)` in
+[the native test comparison](../scripts/native_loss.py). Supply two complete
+maps from repository-relative `src/**/*.rt` paths to file bytes. The helper
+follows modules from `src/main.rt` without executing either tree. It compares
+explicit `#[test]` functions and direct `check`, `assert!`, `assert_eq!` and
+`assert_ne!` calls, including repeated calls and literal arguments.
+A `loss` names a missing test or removed checks. For `review`, inspect both
+bodies and any suggested replacement. Changes to loop expressions or
+initializers can prompt review. Unsupported conditional attributes on
+items or statements raise `ValueError`. The comparison does not evaluate
+loop bounds, determine which branches or closures run, establish equivalent
+coverage or detect changes inside called helpers. Run
+`python3 tests/native_loss_checks.py` to exercise the offline cases.
+
 The [upstream test driver](../tests/upstream/README.md) runs the original
 Rust workspace as a control and exercises the Rattle executable through
 adapted integration tests, the REPL and the manual. It also checks all
@@ -371,8 +404,19 @@ and `prlimit`. Set `BEFORE` and `AFTER` to trusted executables. Supply the
 full source commit for each in `OLD_SHA` and `NEW_SHA`, even if both print
 the same version. Set `OLD_HASH` and `NEW_HASH` to the corresponding
 executable SHA-256 digests from the release or verified build. The runner
-checks both files before the version probes and again after the last case.
+checks both digests before the version probes and after the last case.
 Use a new output file for every run.
+
+Before hashing, the runner records each resolved file's device, inode,
+size, modification time and status change time. It compares both files
+with these records before and after each digest, version probe, warm-up
+and measured call. The checks run outside the timer. A detected change
+stops the run without publishing a report and identifies the side and
+phase. Restoring the original bytes can still leave a different change
+time. These checks cannot detect a temporary swap that leaves no observable
+metadata difference, such as moving a parent directory aside and restoring
+it between checks. Keep the programs in a stable directory dedicated to
+the comparison.
 
 ```sh
 python3 scripts/compare_builds.py run \
@@ -584,15 +628,15 @@ cannot identify the execution plan.
 Before a release, use a clean, trusted checkout on a quiet Linux x86-64
 machine with AVX2, the [build prerequisites](#build), the test tools above,
 GNU time and curl. Allow space under `TMPDIR` for large inputs and spill
-files. To check the upgrade to 0.18.0 separately, run these commands.
-Set `BEFORE` to the verified 0.17.0 release and use a fresh output directory.
-Both programs support preflight.
-Only 0.18.0 lists options. These checks do not seal an archive.
+files. To check the upgrade to 0.19.0, set `BEFORE` to the verified 0.18.0
+release and use a fresh output directory. Both programs support preflight
+and list options. Expect 22 passes and one inventory addition for
+`--max-row-bytes`. These checks do not seal an archive.
 
 ```sh
 ./scripts/ci.sh verify
 ./scripts/ci.sh bench
-python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
+python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery both --output out/dev-upgrade
 ```
 
 GitHub Actions enables `RJAQ_CI_SCALE=1` in the required `core` job.

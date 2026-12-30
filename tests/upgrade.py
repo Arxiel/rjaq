@@ -1,6 +1,8 @@
 """Compare synthetic scripting workflows across two local rjaq builds, offline."""
 
 import argparse
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -21,6 +23,8 @@ PROBE_STDIN = b"1\n"
 DISCOVERY_ENTRIES = 16
 DISCOVERY_FILE_BYTES = 4096
 DISCOVERY_TOTAL_BYTES = 16384
+# Release checks also call individual probes outside a two-program comparison.
+COMPARED = ContextVar("compared_programs", default=())
 
 
 @dataclass
@@ -65,9 +69,10 @@ def cases():
     inputs = {"a.json": b"1 2\n", "b.json": b"3\n"}
     yield Case("per-file", ["-cs", ".", *inputs], b"", Result(0, b"[1,2]\n[3]\n", files=inputs), inputs)
     original = {"keep.json": b"9\n"}
+    modes = {"keep.json": 0o640}
     yield Case("stage-failure", ["-c", "-o", "keep.json", "."], b"1\n[1,]\n",
                Result(5, stderr=b"Error: input starting at line 2: expected JSON value at byte 3\n",
-                      files=original), original)
+                      files=original, modes=modes), original, initial_modes=modes)
     yield Case("in-place-conflict", ["-c", "-i", "-o", "keep.json", ".", "keep.json"], b"",
                Result(2, stderr=b"Error: --output keep.json conflicts with --in-place input keep.json\n",
                       files=original), original, legacy=Result(0, files={"keep.json": b""}))
@@ -174,6 +179,29 @@ def event_cases():
                Result(0, events={"stdout": [plan]}), unread_stdin=True)
 
 
+def program_stamp(side, path, phase):
+    try:
+        info = path.stat()
+    except OSError:
+        raise OSError(f"{side}: program unavailable during {phase}") from None
+    # Renaming a program back can restore its inode, length and mtime.
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@contextmanager
+def unchanged(phase):
+    def check():
+        for side, path, original in COMPARED.get():
+            if program_stamp(side, path, phase) != original:
+                raise OSError(f"{side}: program changed during {phase}")
+
+    check()
+    try:
+        yield
+    finally:
+        check()
+
+
 def invoke(program, args, data, cwd, timeout):
     # Do not forward the caller's configuration, secrets or startup files.
     return subprocess.run([program, *args], cwd=cwd, env=PROBE_ENV,
@@ -196,15 +224,25 @@ def invoke_unread(program, args, data, cwd, timeout):
     return result, unread
 
 
+@unchanged("version")
 def identity(program, timeout):
     with tempfile.TemporaryDirectory() as tmp:
-        p = invoke(program, ["--version"], b"", tmp, timeout)
+        result, unread = invoke_unread(program, ["--version"], PROBE_STDIN, tmp, timeout)
+        if result.status is None:
+            raise ValueError("rjaq --version timed out")
+        if not unread:
+            raise ValueError("rjaq --version read stdin")
+        leftovers = sorted(path.name for path in Path(tmp).iterdir())
+        if leftovers:
+            raise ValueError("rjaq --version left files")
+        p = subprocess.CompletedProcess(program, result.status, result.stdout, result.stderr)
     match = re.fullmatch(rb"rjaq ([0-9]+\.[0-9]+\.[0-9]+)\n?", p.stdout)
     if p.returncode or p.stderr or not match:
         raise ValueError("expected rjaq --version to report a numeric release")
     return dict(version=match[1].decode(), sha256=hashlib.sha256(program.read_bytes()).hexdigest())
 
 
+@unchanged("preflight")
 def probe_preflight(program, timeout):
     # The published control and newer builds can print the same version.
     # Use a separate, silent operation so a damaged --explain result cannot
@@ -243,9 +281,11 @@ def execute(program, case, timeout):
             (cwd / name).write_bytes(data)
         for name, mode in case.initial_modes.items():
             (cwd / name).chmod(mode)
-        result = capture(case.args, case.data, unread=case.unread_stdin)
+        with unchanged(case.name):
+            result = capture(case.args, case.data, unread=case.unread_stdin)
         if case.readback and result.status == 0 and result.files.get(case.readback[-1]) is not None:
-            result.readback = capture(case.readback, b"")
+            with unchanged(case.name + " readback"):
+                result.readback = capture(case.readback, b"")
         return result
 
 
@@ -305,6 +345,9 @@ def compare(case, programs, builds, out, timeout, allow_known):
         replay = dict(args=case.args, stdin_hex=case.data.hex(), initial_hex=file_bytes(case.initial),
                       before=snapshot(actual[0]), after=snapshot(actual[1]),
                       expected_before=snapshot(expected[0]), expected_after=snapshot(expected[1]))
+        if case.unread_stdin:
+            replay["before"]["stdin_unread"] = actual[0].stdin_unread
+            replay["after"]["stdin_unread"] = actual[1].stdin_unread
         if case.initial_modes:
             replay.update(initial_modes=case.initial_modes, readback_args=case.readback)
         write_json(out / (case.name + ".json"), replay)
@@ -349,6 +392,7 @@ def discovery_files(directory):
     return files, False
 
 
+@unchanged("discovery")
 def probe_discovery(program, required, timeout, *, current=False):
     with tempfile.TemporaryDirectory() as tmp:
         directory = os.open(tmp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -431,9 +475,20 @@ def main():
         parser.error("--case discovery requires --discovery")
     if args.current_inventory and args.discovery != "both":
         parser.error("--current-inventory requires --discovery both")
-    programs = [args.before.resolve(), args.after.resolve()]
     try:
-        builds = [identity(p, 5) for p in programs]
+        programs = [args.before.resolve(), args.after.resolve()]
+        pins = tuple((side, p, program_stamp(side, p, "setup"))
+                     for side, p in zip(("before", "after"), programs))
+    except OSError as error:
+        parser.error(str(error))
+    token = COMPARED.set(pins)
+    try:
+        builds = []
+        for side, program in zip(("before", "after"), programs):
+            try:
+                builds.append(identity(program, 5))
+            except ValueError as error:
+                raise ValueError(f"{side}: {error}") from error
         for side, build, program in zip(("before", "after"), builds, programs):
             result, errors = probe_preflight(program, 5)
             labels = ["timeout", *errors] if result.status is None else errors
@@ -464,9 +519,15 @@ def main():
                 build["discovery"] = args.discovery in (side, "both")
             results.append(compare_discovery(programs, builds, args.output, 5, current=args.current_inventory))
         report = dict(schema=3 if check_discovery else 2, before=builds[0], after=builds[1], cases=results)
+        with unchanged("final digest"):
+            for (side, path, _), build in zip(pins, builds):
+                if hashlib.sha256(path.read_bytes()).hexdigest() != build["sha256"]:
+                    raise ValueError(f"{side}: program changed during final digest")
         write_json(args.output / "report.json", report)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         parser.error(str(e))
+    finally:
+        COMPARED.reset(token)
     failures = [row["id"] for row in results if row["outcome"] == "fail"]
     for row in results:
         for side in ("before", "after"):

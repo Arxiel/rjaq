@@ -28,7 +28,20 @@ fn field(bytes: Vec<u8>, quoted: bool, log: bool) -> Value {
     cli::raw(bytes)
 }
 
-fn escape(c: u8, log: bool) -> Option<u8> {
+#[total]
+fn escape(c: u8, log: bool) -> Option<u8>
+    ensures newline { c ≡ 110 → result ≡ Some 10 }
+    ensures tab { c ≡ 116 → result ≡ Some 9 }
+    ensures carriage { c ≡ 114 → result ≡ Some 13 }
+    ensures backslash { c ≡ 92 → result ≡ Some 92 }
+    ensures tsv_nul { c ≡ 48 → log ≡ false → result ≡ Some 0 }
+    ensures log_nul { c ≡ 48 → log ≡ true → result ≡ None }
+    ensures tsv_quote { c ≡ 34 → log ≡ false → result ≡ None }
+    ensures log_quote { c ≡ 34 → log ≡ true → result ≡ Some 34 }
+    ensures other {
+        c ≢ 110 → c ≢ 116 → c ≢ 114 → c ≢ 92 → c ≢ 48 → c ≢ 34 → result ≡ None
+    }
+{
     match c {
         b'n' => Some(b'\n'),
         b't' => Some(b'\t'),
@@ -37,6 +50,22 @@ fn escape(c: u8, log: bool) -> Option<u8> {
         b'"' if log => Some(b'"'),
         b'\\' => Some(b'\\'),
         _ => None,
+    }
+}
+
+#[test]
+fn row_escapes_cover_every_byte_in_both_formats() {
+    let mut tsv = [None; 256];
+    let mut logfmt = [None; 256];
+    for (code, byte) in [(b'n', b'\n'), (b't', b'\t'), (b'r', b'\r'), (b'\\', b'\\')] {
+        tsv[usize::from(code)] = Some(byte);
+        logfmt[usize::from(code)] = Some(byte);
+    }
+    tsv[usize::from(b'0')] = Some(0);
+    logfmt[usize::from(b'"')] = Some(b'"');
+    for code in 0..=255 {
+        assert_eq!(escape(code, false), tsv[usize::from(code)]);
+        assert_eq!(escape(code, true), logfmt[usize::from(code)]);
     }
 }
 
@@ -114,7 +143,13 @@ struct Scan {
 }
 
 impl Scan {
-    fn keep(&self, query: RowQuery) -> bool {
+    #[total]
+    fn keep(&self, query: RowQuery) -> bool
+        ensures selected {
+            result ≡ true ↔ (query ≡ types.cli_formats-rows-RowQuery.Full ⊎
+                              query ≡ types.cli_formats-rows-RowQuery.Column self.now.column)
+        }
+    {
         matches!(query, RowQuery::Full) || matches!(query, RowQuery::Column(i) if i == self.column)
     }
 
@@ -649,6 +684,19 @@ fn limited_rows_charge_long_plain_spans_before_the_next_delimiter() {
                 assert_eq!(err.0, 5);
                 assert!(err.1.ends_with(format!("byte offset {}", limit).as_str()));
             }
+        }
+    }
+}
+
+#[test]
+fn projection_retains_only_the_requested_column() {
+    for column in [0usize, 1, 17, usize::MAX] {
+        let mut scan = Scan::default();
+        scan.column = column;
+        assert!(scan.keep(RowQuery::Full));
+        assert!(!scan.keep(RowQuery::Count));
+        for wanted in [0usize, 1, 17, usize::MAX] {
+            assert!(scan.keep(RowQuery::Column(wanted)) == (wanted == column));
         }
     }
 }
