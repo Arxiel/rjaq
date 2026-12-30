@@ -7,6 +7,7 @@ import re
 import resource
 from pathlib import Path
 import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -1933,6 +1934,46 @@ class AgentCLI(unittest.TestCase):
             p = run(self.program, ["--json-errors", *args, *names], cwd=tmp)
             self.assertEqual(p.returncode, 2)
             self.assertEqual(json.loads(p.stderr)["file"], "missing.json")
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux byte environment")
+    def test_non_utf8_environment(self):
+        def disable_core():
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+        program = os.path.abspath(shutil.which(self.program))
+        with tempfile.TemporaryDirectory() as tmp:
+            def invoke(args, entries):
+                return subprocess.run([program, *args], input=b"", cwd=tmp, env=dict(entries),
+                                      capture_output=True, timeout=5, preexec_fn=disable_core)
+
+            bad_key = (b"RQCHECK\xff", b"invalid")
+            bad_value = (b"RQCHECK", b"x\xffy")
+            valid = ("RQCHECK\ufffd".encode(), b"kept")
+            later = [(b"UNICODE", "雪".encode()), (b"EMPTY", b""), (b"NEXT", b"ok")]
+            query = '[$ENV, env] | map([has("RQCHECK"), .RQCHECK, .])'
+            for entries in [[bad_value], [bad_key], [bad_key, valid], [valid, bad_key]]:
+                with self.subTest(entries=entries):
+                    p = invoke(["-nc", query], entries + later)
+                    self.assertEqual((p.returncode, p.stderr), (0, b""))
+                    expected = {"UNICODE": "雪", "EMPTY": "", "NEXT": "ok"}
+                    if valid in entries:
+                        expected["RQCHECK\ufffd"] = "kept"
+                    actual = json.loads(p.stdout.decode("utf-8"), object_pairs_hook=unique,
+                                        parse_constant=invalid_constant)
+                    self.assertTrue(same(actual, [[False, None, expected]] * 2))
+
+            bindings = "[$RQCHECK, $ARGS.named.RQCHECK, $ENV.RQCHECK, env.RQCHECK]"
+            p = invoke(["-nc", "--arg", "RQCHECK", "--json-errors", bindings], [bad_value, *later])
+            self.assertEqual((p.returncode, p.stdout, p.stderr),
+                             (0, b'["--json-errors","--json-errors",null,null]\n', b""))
+
+            for args, status in [(["--json-errors", "-n", "."], 0), (["--check", "-n", "true"], 0),
+                                 (["--json-errors", "--not-an-option"], 2), (["--version"], 0)]:
+                with self.subTest(args=args):
+                    clean = invoke(args, later)
+                    self.assertEqual(clean.returncode, status)
+                    p = invoke(args, [bad_key, bad_value, *later])
+                    self.assertEqual((p.returncode, p.stdout, p.stderr), (status, clean.stdout, clean.stderr))
 
     def test_binding_error_file(self):
         with tempfile.TemporaryDirectory() as tmp:

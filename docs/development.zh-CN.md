@@ -9,7 +9,7 @@
 
 ## 构建
 
-检出 `v0.18.0` 后，在仓库根目录运行以下命令。
+检出 `v0.19.0` 后，在仓库根目录运行以下命令。
 请使用支持 AVX2 的 x86-64 Linux 系统。安装 Git、GCC、
 [rustup](https://rustup.rs/) 和 [Bazelisk](https://github.com/bazelbuild/bazelisk)，
 并确保可以通过 `bazel` 命令调用 Bazelisk。
@@ -22,7 +22,7 @@
 ./scripts/setup.sh
 export PATH="$PWD/bazel-bin:$PATH"
 rjaq --version
-# rjaq 0.18.0
+# rjaq 0.19.0
 rjaq --help
 ```
 
@@ -506,14 +506,14 @@ python3 scripts/bench-queries.py --suite equivalent --rjaq ./bazel-bin/rjaq \
 
 发布前，在支持 AVX2、负载较低的 Linux x86-64 机器上检出可信提交，保持工作区干净。
 准备好[构建环境](#构建)、上述测试工具、GNU time 和 curl，在 `TMPDIR` 下为大文件和溢写
-预留空间。要单独检查升级到 0.18.0 时的变化，请分别运行以下命令。
-把 `BEFORE` 设为已经核验的 0.17.0 发行版，并使用全新的输出目录。两端都支持预检，
-只有 0.18.0 能列出选项。这些检查不会封存验证包。
+预留空间。要检查升级到 0.19.0 时的变化，把 `BEFORE` 设为已经核验的 0.18.0
+发行版，并使用全新的输出目录。两端都支持预检和选项查询。预期 22 项通过，
+选项清单因新增 `--max-row-bytes` 记为一项新增。这些检查不会封存验证包。
 
 ```sh
 ./scripts/ci.sh verify
 ./scripts/ci.sh bench
-python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
+python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery both --output out/dev-upgrade
 ```
 
 GitHub Actions 在必需的 `core` 任务中启用 `RJAQ_CI_SCALE=1`。如需单独重放规模检查，
