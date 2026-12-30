@@ -2132,6 +2132,8 @@ class ReportChecks(unittest.TestCase):
         for label, raw in [
             ("bom", valid_text.encode("utf-8-sig")),
             ("duplicate-key", ('{"tag": "v1.2.3", ' + valid_text[1:]).encode("utf-8")),
+            ("duplicate-stage-field", valid_text.replace(
+                '"stage": "direct"', '"stage": "direct", "stage": "direct"', 1).encode("utf-8")),
             ("nan", json.dumps(nonfinite).encode("utf-8")),
             ("array", b"[]"),
             ("null", b"null"),
