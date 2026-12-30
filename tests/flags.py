@@ -1452,6 +1452,7 @@ class Flags(unittest.TestCase):
             ('.c=[{"comment":"valid"},{"comment":"bad--dash"}]',
              "invalid XML comment content"),
             (r'.a={title:"a\u0001b"}', "invalid XML character"),
+            (r'.c=["valid", "a\ufffeb"]', "invalid XML character"),
         ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -2601,6 +2602,17 @@ class Flags(unittest.TestCase):
             data.write_bytes(b'1\n"two"\n')
             self.check(["-nc", "--slurpfile", "x", data, "$x"], expected=b'[1,"two"]\n')
             self.check(["-cs", ".", data, data], expected=b'[1,"two"]\n' * 2)
+
+    def test_filter_word_boundaries(self):
+        self.check(["-n", "def def_x: 7; def_x"], expected=b"7\n")
+        self.check(["-n", "def def7: 9; def7-2"], expected=b"7\n")
+        self.check(["-n", "def foo::bar_x: 8; foo::bar_x"], expected=b"8\n")
+        bad = subprocess.run([self.program, "--json-errors", "-n", "a::"],
+                             input=b"", capture_output=True, timeout=10)
+        self.assertEqual((bad.returncode, bad.stdout), (3, b""))
+        error = json.loads(bad.stderr)
+        self.assertEqual((error["code"], error["byte"], error["message"]),
+                         ("invalid_filter", 3, "expected a qualified name at byte 3"))
 
     def test_module_declaration_order(self):
         with tempfile.TemporaryDirectory() as directory:
