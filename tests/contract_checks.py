@@ -245,6 +245,83 @@ class CoverageChange(unittest.TestCase):
             with self.subTest(event=event, head=head, parents=parents), self.assertRaises(ValueError):
                 delta.event_base(event, body, c, head, parents)
 
+    def test_behind_pr_checks_actual_merge_parent(self):
+        # Pin both sides of the real merge even if the event names the fork
+        # point. The tip of main has higher coverage than the fork point.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            for who in ("AUTHOR", "COMMITTER"):
+                env[f"GIT_{who}_NAME"] = "fixture"
+                env[f"GIT_{who}_EMAIL"] = "test@example.invalid"
+
+            def git(*args, data=""):
+                return subprocess.check_output(["git", *args], cwd=root, env=env,
+                                               input=data, text=True).strip()
+
+            def revision(source, subject, *parents):
+                blob = git("hash-object", "-w", "--stdin", data=source)
+                src = git("mktree", data=f"100644 blob {blob}\tmain.rt\n")
+                tree = git("mktree", data=f"040000 tree {src}\tsrc\n")
+                links = [arg for p in parents for arg in ("-p", p)]
+                return git("commit-tree", tree, *links, "-m", subject)
+
+            git("init", "--bare", "--quiet")
+            plain = "fn a() {}\n"
+            proved = "fn a() ensures rule { true } {}\n"
+            old = revision(plain, "older")
+            fork = revision(plain, "fork", old)
+            base = revision(proved, "main", fork)
+            tip = revision(plain, "feature", fork)
+            good = revision(proved, "merge", base, tip)
+            bad = revision(proved + "fn b() {}\n", "dilution", base, tip)
+            another = revision(plain, "same tree", old)
+            left = revision(plain, "left", base, tip)
+            right = revision(plain, "right", tip, base)
+            cross = revision(plain, "ambiguous", left, right)
+            git("update-ref", "refs/heads/integration", good)
+            git("update-ref", "refs/heads/ambiguous", cross)
+            git("update-ref", "refs/heads/diluted", bad)
+            shallow = root / "shallow.git"
+            git("clone", "--bare", "--quiet", "--depth=2", "--no-single-branch", root.as_uri(), str(shallow))
+            # Route the history fetch to the fixture. Forbid any network transport.
+            path = root / "event.json"
+            env.update(GITHUB_EVENT_NAME="pull_request", GITHUB_EVENT_PATH=str(path),
+                       GITHUB_STEP_SUMMARY=str(root / "summary.md"),
+                       GITHUB_REPOSITORY="fixture/project", GIT_ALLOW_PROTOCOL="file",
+                       GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{root.as_uri()}.insteadOf",
+                       GIT_CONFIG_VALUE_0="https://github.com/fixture/project.git")
+            self.assertEqual(git("-C", str(shallow), "rev-parse", "--is-shallow-repository"), "true")
+
+            def compare(sha, expected=None, *, reported=fork, pr_head=tip,
+                        ref="refs/pull/17/merge", folder=shallow):
+                git("-C", str(folder), "update-ref", "--no-deref", "HEAD", sha)
+                path.write_text(json.dumps({"number": 17, "pull_request": {
+                    "base": {"sha": reported}, "head": {"sha": pr_head},
+                }}), encoding="utf-8")
+                run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/contract_delta.py"), "--ci"],
+                                     cwd=folder, env=dict(env, GITHUB_SHA=sha, GITHUB_REF=ref),
+                                     text=True, capture_output=True)
+                self.assertEqual(run.returncode, int(expected is not None), run)
+                if expected:
+                    self.assertIn(expected, run.stderr)
+                return run.stdout
+
+            self.assertIn(f"{base} -> {good}", compare(good))
+            self.assertIn(f"{base} -> {good}", compare(good, folder=root))
+            self.assertIn("1/1 (100.00%) -> 1/2", compare(bad, "coverage decreased"))
+            for mismatched in (old, another, tip):
+                compare(good, "parents differ", reported=mismatched)
+            for point in (base, tip):
+                compare(cross, "parents differ", reported=point, pr_head=right)
+            self.assertEqual((root / "summary.md").read_text().count("decreased"), 1)
+            compare(good, "parents differ", pr_head=another)
+            compare(good, "parents differ", ref="refs/pull/18/merge")
+            self.assertEqual(git("-C", str(shallow), "rev-parse", "--is-shallow-repository"), "true")
+            env["GIT_CONFIG_KEY_0"] = f"url.{(root / 'missing').as_uri()}.insteadOf"
+            compare(good, "comparison failed")
+            self.assertIn(f"{base} -> {good}", compare(good, reported=base))
+
     def test_trees_and_fresh_declaration_baseline(self):
         # Synthetic objects only. No checkout, user repository or network needed.
         with tempfile.TemporaryDirectory() as tmp:

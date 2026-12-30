@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 from contract_coverage import inventory_sources
 
@@ -21,14 +22,39 @@ def commit(value):
     return value
 
 
+def merge_bases(sha, parents):
+    # A depth-two checkout contains the trees we measure, but stops at both
+    # parents. Fetch only the ancestry of this immutable merge in a separate
+    # object store. Never resolve a moving branch or run code from either side.
+    if git("rev-parse", "--is-shallow-repository").strip() == b"false":
+        return git("merge-base", "--all", *parents).decode().split()
+    repository = os.environ["GITHUB_REPOSITORY"]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ValueError("invalid event repository")
+    with tempfile.TemporaryDirectory() as tmp:
+        git("init", "--bare", "--quiet", tmp)
+        git("-C", tmp, "fetch", "--quiet", "--no-tags", "--no-recurse-submodules",
+            "--filter=tree:0", f"https://github.com/{repository}.git", sha)
+        return git("-C", tmp, "merge-base", "--all", *parents).decode().split()
+
+
 def event_base(event, payload, sha, head, parents):
     if commit(sha) != head:
         raise ValueError("checkout differs from the event commit")
     if event == "pull_request":
         pr = payload["pull_request"]
-        expected = [commit(pr[name]["sha"]) for name in ("base", "head")]
-        if parents != expected:
+        base, tip = (commit(pr[name]["sha"]) for name in ("base", "head"))
+        if len(parents) != 2 or parents[1] != tip:
             raise ValueError("test merge parents differ from the event base and PR head")
+        if commit(parents[0]) != base:
+            # A behind PR can report its fork point. The event SHA pins both
+            # parents. Accept the reported fork point only after proving it.
+            number = payload.get("number")
+            if (type(number) is not int or number <= 0
+                    or os.getenv("GITHUB_REF") != f"refs/pull/{number}/merge"
+                    or merge_bases(sha, parents) != [base]):
+                raise ValueError("test merge parents differ from the event base and PR head")
+            print(f"Verified PR fork point {base}. Comparing against first parent {parents[0]}.")
     elif event == "push":
         if commit(payload["after"]) != sha or parents[:1] != [commit(payload["before"])]:
             raise ValueError("push does not match the checkout and its first parent")
