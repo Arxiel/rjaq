@@ -10,6 +10,9 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- With `--max-group-bytes`, grouped conditional counts can now reclaim the
+  write buffer for spilled output. This fixes cases where raising the limit
+  caused `group_budget_exceeded`.
 - On Linux, rjaq now reports invalid UTF-8 in a command-line argument
   as a usage error. It exits with status 2 before `-o` or `-i` can create
   or replace a file.
