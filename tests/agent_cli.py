@@ -1535,6 +1535,28 @@ class AgentCLI(unittest.TestCase):
             p = run(self.program, ["--json-errors", *flags, query], data)
             self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
 
+    def test_distinct_group_limit_and_input_priority(self):
+        query = "group_by(.) | map(length)"
+        for budget in ([], ["--max-group-bytes", "128"]):
+            args = ["--json-errors", "-cs", *budget, "--max-groups"]
+            # At the cap, both the last key and an earlier key must still match.
+            for limit, data, expected in [
+                ("0", b"", b"[]\n"),
+                ("1", b"1 1\n", b"[2]\n"),
+                ("2", b"2 1 2\n", b"[1,2]\n"),
+            ]:
+                p = run(self.program, [*args, limit, query], data)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+            for data, details in [
+                (b"1 1 2\n", dict(category="evaluation", code="group_limit_exceeded",
+                                  message="streaming group limit exceeded (--max-groups 1)")),
+                (b"1 2 [1,]\n", dict(category="input", code="invalid_input", line=1, byte=7,
+                                     message="input starting at line 1: expected JSON value at byte 7")),
+            ]:
+                p = run(self.program, [*args, "1", query], data)
+                self.assertEqual((p.returncode, p.stdout), (5, b""))
+                self.assertEqual(json.loads(p.stderr), dict(kind="diagnostic", file="<stdin>", status=5, **details))
+
     def test_single_row_byte_boundary(self):
         query = "group_by(.) | length"
         flags = ["--json-errors", "-cs", "--group-stats", "--max-group-bytes"]
