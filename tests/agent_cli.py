@@ -1958,7 +1958,14 @@ class AgentCLI(unittest.TestCase):
                     expected = {"UNICODE": "雪", "EMPTY": "", "NEXT": "ok"}
                     if valid in entries:
                         expected["RQCHECK\ufffd"] = "kept"
-                    self.assertEqual(json.loads(p.stdout), [[False, None, expected]] * 2)
+                    actual = json.loads(p.stdout.decode("utf-8"), object_pairs_hook=unique,
+                                        parse_constant=invalid_constant)
+                    self.assertTrue(same(actual, [[False, None, expected]] * 2))
+
+            bindings = "[$RQCHECK, $ARGS.named.RQCHECK, $ENV.RQCHECK, env.RQCHECK]"
+            p = invoke(["-nc", "--arg", "RQCHECK", "--json-errors", bindings], [bad_value, *later])
+            self.assertEqual((p.returncode, p.stdout, p.stderr),
+                             (0, b'["--json-errors","--json-errors",null,null]\n', b""))
 
             for args, status in [(["--json-errors", "-n", "."], 0), (["--check", "-n", "true"], 0),
                                  (["--json-errors", "--not-an-option"], 2), (["--version"], 0)]:
@@ -1967,6 +1974,7 @@ class AgentCLI(unittest.TestCase):
                     self.assertEqual(clean.returncode, status)
                     p = invoke(args, [bad_key, bad_value, *later])
                     self.assertEqual((p.returncode, p.stdout, p.stderr), (status, clean.stdout, clean.stderr))
+
     def test_binding_error_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
