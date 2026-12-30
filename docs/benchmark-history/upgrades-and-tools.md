@@ -195,6 +195,12 @@ run intact and never combined samples from different runs.
 
 Each range covers 5 timed trials and excludes the warm-up.
 
+The repeat used the same published rjaq executable and [the refreshed tools](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable-tools.json).
+The [repeat manifest](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.json) records the executable and CPU selection.
+The [repeat log](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.jsonl) retains all 960 runs, including warm-ups.
+Of 180 entries, 153 matched the expected bytes, 20 were inapplicable,
+4 differed and 3 failed. Only verified results enter the rankings.
+
 ### Completed comparison of raw line status
 
 On 2026-12-26 we checked a Linux script that accepts `ready` with LF or

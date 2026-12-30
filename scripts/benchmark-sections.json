@@ -165,7 +165,10 @@
       "docs/benchmarks/peer-review-2026-12-30.json",
       "docs/benchmarks/stable-repeat-2026-12-30/first.json",
       "docs/benchmarks/stable-repeat-2026-12-30/first.jsonl",
-      "docs/benchmarks/stable-repeat-2026-12-30/selection.json"
+      "docs/benchmarks/stable-repeat-2026-12-30/selection.json",
+      "@fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable-tools.json",
+      "@fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.json",
+      "@fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.jsonl"
     ],
     "completed-comparison-of-raw-line-status": [3, "docs/benchmarks/tool-survey-2026-12-26.json"],
     "design-example-without-timing": [3],

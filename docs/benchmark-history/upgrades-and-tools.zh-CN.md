@@ -173,6 +173,12 @@ jqp 和 jless 用于交互操作。gron 输出赋值语句，jonq 调用 jq，Py
 
 每个范围均覆盖 5 次正式测量，不含预热。
 
+复测使用同一个公开发布的 rjaq 程序和[更新后的工具](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable-tools.json)。
+[复测清单](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.json)记录了可执行文件和 CPU 选择。
+[复测日志](https://github.com/Constantine3/rjaq/blob/fe8a7f1ac78094b51746dab42eb0339182937285/docs/benchmarks/stable.jsonl)保留含预热在内的全部 960 次运行。
+180 项中，153 项输出逐字节一致，20 项不适用，4 项输出不同，3 项运行失败。
+只有通过验证的结果参与排名。
+
 ### 原始行状态的完整对比
 
 2026-12-26，我们在 Linux 上检查了一个脚本。它接受以 LF 或 CRLF 结尾的 `ready`，
