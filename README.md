@@ -46,9 +46,7 @@ See the [installation guide](docs/guide.md) for verification, Homebrew trust pro
 
 ## Benchmarks
 
-Stable rjaq grouped 3,013 SWE-smith trajectories (351.94 MiB) with `group_by(.model)` to count attempts and solved tasks by model. Median peak RSS was **2.35 MiB** over 5 measured runs.
-
-2026-12-30 · Linux x86-64 · AMD EPYC · 8 available cores · File redirected to stdin. [Full comparison, commands and samples](docs/stable-comparison.md)
+[Compare the tools](docs/stable-comparison.md) or browse the [earlier runs and raw samples](docs/ai-benchmarks.md#stable-releases).
 
 ## Agent workflows
 

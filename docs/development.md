@@ -10,7 +10,7 @@ For interpreter changes, [build rjaq](#build) before running the [tests](#tests)
 
 ## Build
 
-Run the commands below from the root of a `v0.18.0` checkout.
+Run the commands below from the root of a `v0.19.0` checkout.
 Use x86-64 Linux with AVX2. Install Git, GCC, [rustup](https://rustup.rs/)
 and [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`. The
 [upstream bootstrap](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
@@ -22,7 +22,7 @@ machine. Rattle is a research preview and is unsuitable for production deploymen
 ./scripts/setup.sh
 export PATH="$PWD/bazel-bin:$PATH"
 rjaq --version
-# rjaq 0.18.0
+# rjaq 0.19.0
 rjaq --help
 ```
 
@@ -609,15 +609,15 @@ cannot identify the execution plan.
 Before a release, use a clean, trusted checkout on a quiet Linux x86-64
 machine with AVX2, the [build prerequisites](#build), the test tools above,
 GNU time and curl. Allow space under `TMPDIR` for large inputs and spill
-files. To check the upgrade to 0.18.0 separately, run these commands.
-Set `BEFORE` to the verified 0.17.0 release and use a fresh output directory.
-Both programs support preflight.
-Only 0.18.0 lists options. These checks do not seal an archive.
+files. To check the upgrade to 0.19.0, set `BEFORE` to the verified 0.18.0
+release and use a fresh output directory. Both programs support preflight
+and list options. Expect 22 passes and one inventory addition for
+`--max-row-bytes`. These checks do not seal an archive.
 
 ```sh
 ./scripts/ci.sh verify
 ./scripts/ci.sh bench
-python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery after --output out/dev-upgrade
+python3 tests/upgrade.py --before "$BEFORE" --after ./bazel-bin/rjaq --agent-cli both --discovery both --output out/dev-upgrade
 ```
 
 GitHub Actions enables `RJAQ_CI_SCALE=1` in the required `core` job.

@@ -46,9 +46,7 @@ rjaq --version
 
 ## 性能对比
 
-稳定版 rjaq 用 `group_by(.model)` 按模型汇总 3,013 条 SWE-smith 执行轨迹（351.94 MiB），统计尝试次数和解决的任务数。5 次测量的峰值常驻内存中位数为 **2.35 MiB**。
-
-2026-12-30 · Linux x86-64 · AMD EPYC · 8 个可用核心 · 文件重定向到标准输入。[完整对比、命令和原始样本](docs/stable-comparison.zh-CN.md)
+[查看性能对比](docs/stable-comparison.zh-CN.md)或查阅[历史测试和原始样本](docs/ai-benchmarks.zh-CN.md#历史稳定版)。
 
 ## 智能体工作流
 
