@@ -10,6 +10,8 @@ where you can download the binaries and checksums. Dates are in UTC.
 
 ## Unreleased
 
+- On Linux, rjaq no longer aborts at startup if an environment variable
+  has an invalid UTF-8 name or value. `$ENV` and `env` skip just that variable.
 - With `--max-group-bytes`, grouped conditional counts can now reclaim the
   write buffer for spilled output. This fixes cases where raising the limit
   caused `group_budget_exceeded`.
